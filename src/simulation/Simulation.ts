@@ -44,6 +44,7 @@ export class Simulation {
     this.fireReadyTowers(state);
     this.moveProjectiles(state, dt);
     this.resolveProjectileCollisions(state);
+    this.expireProjectiles(state);
     this.applyDamage(state);
     this.applyRewards(state);
     this.cleanupEntities(state);
@@ -123,7 +124,7 @@ export class Simulation {
 
       if (route) {
         enemy.route = route;
-        enemy.routeIndex = 0;
+        enemy.routeIndex = Math.min(1, route.length);
       }
     }
   }
@@ -274,10 +275,11 @@ export class Simulation {
       }
 
       projectile.previousPosition = copyVec2(projectile.position);
-      projectile.position = add(projectile.position, scale(projectile.velocity, dt));
-      projectile.age += dt;
+      const liveDt = Math.min(dt, Math.max(0, projectile.maxAge - projectile.age));
+      projectile.position = add(projectile.position, scale(projectile.velocity, liveDt));
+      projectile.age += liveDt;
 
-      if (projectile.age >= projectile.maxAge) {
+      if (liveDt === 0) {
         projectile.destroyed = true;
       }
     }
@@ -322,6 +324,18 @@ export class Simulation {
         targetId: bestHit.enemy.id,
         amount: projectile.damage
       });
+    }
+  }
+
+  private expireProjectiles(state: GameState): void {
+    for (const projectile of state.projectiles) {
+      if (projectile.destroyed) {
+        continue;
+      }
+
+      if (projectile.age >= projectile.maxAge) {
+        projectile.destroyed = true;
+      }
     }
   }
 

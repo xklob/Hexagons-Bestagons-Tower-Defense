@@ -16,6 +16,7 @@ EDHB starts as an agent-forward template with no language toolchain or runtime c
 - [x] (2026-05-02 18:54Z) Implemented the headless simulation slice and behavior tests.
 - [x] (2026-05-02 18:56Z) Rewrote root control documents around EDHB's current product, roadmap, design direction, architecture, and agent guidance.
 - [x] (2026-05-02 18:59Z) Ran final validation with `npm run validate`; typecheck, 9 Vitest tests, and build passed.
+- [x] (2026-05-02 19:20Z) Addressed review findings for active enemy reroutes and final-segment projectile collisions; `npm run validate` passed with 11 Vitest tests.
 
 ## Surprises & Discoveries
 
@@ -53,7 +54,7 @@ EDHB starts as an agent-forward template with no language toolchain or runtime c
 
 ## Outcomes & Retrospective
 
-The repository is now initialized as EDHB instead of a generic agent-forward template. It has a strict TypeScript npm toolchain, a tested headless simulation core, real axial hex pathfinding, enemy rerouting after valid builds, free non-homing projectiles with swept collision, ordered damage/reward cleanup, snapshots, and updated root control documents. `npm run validate` passed after implementation with 9 Vitest tests.
+The repository is now initialized as EDHB instead of a generic agent-forward template. It has a strict TypeScript npm toolchain, a tested headless simulation core, real axial hex pathfinding, enemy rerouting after valid builds, free non-homing projectiles with swept collision, ordered damage/reward cleanup, snapshots, and updated root control documents. `npm run validate` passed after implementation and review fixes with 11 Vitest tests.
 
 ## Context and Orientation
 

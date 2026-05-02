@@ -51,6 +51,29 @@ describe("hex pathing and tower builds", () => {
     expect(afterMovement.enemies[0]?.route).not.toContain("2,1");
   });
 
+  it("keeps active enemies moving forward after a mid-edge reroute", () => {
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "startWave", commandId: "wave" });
+    run.tick();
+
+    for (let i = 0; i < 20; i += 1) {
+      run.tick();
+    }
+
+    const beforeReroute = run.getSnapshot().enemies[0];
+    expect(beforeReroute?.currentTileId).toBe("0,1");
+    expect(beforeReroute?.routeIndex).toBe(1);
+
+    run.enqueueCommand({ type: "buildTower", tileId: "2,1", commandId: "reroute" });
+    run.tick();
+
+    const afterReroute = run.getSnapshot().enemies[0];
+    expect(afterReroute?.route).not.toContain("2,1");
+    expect(afterReroute?.routeIndex).toBe(1);
+    expect(afterReroute?.position.x).toBeGreaterThan(beforeReroute?.position.x ?? Number.POSITIVE_INFINITY);
+  });
+
   it("rejects a build only when future spawns would have no route to the goal", () => {
     const run = new RunController();
 
@@ -148,6 +171,22 @@ describe("free projectile collision", () => {
     new Simulation().tick(state, [], 1);
 
     expect(state.enemies).toHaveLength(0);
+    expect(state.player.money).toBe(105);
+  });
+
+  it("checks collision on the final live projectile segment before expiry", () => {
+    const state = createCollisionState([makeEnemy("enemy-final-segment", { x: 40, y: 0 })]);
+
+    state.projectiles.push({
+      ...makeProjectile({ x: 0, y: 0 }, { x: 500, y: 0 }, 20),
+      age: 1.9,
+      maxAge: 2
+    });
+
+    new Simulation().tick(state, [], 1);
+
+    expect(state.enemies).toHaveLength(0);
+    expect(state.projectiles).toHaveLength(0);
     expect(state.player.money).toBe(105);
   });
 });
