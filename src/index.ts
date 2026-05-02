@@ -1,3 +1,11 @@
+/**
+ * Package barrel for EDHB's headless simulation core.
+ *
+ * Importers should be able to reach the public run controller, default state
+ * factory, snapshot builder, selected low-level helpers, constants, and shared
+ * types from this single module instead of depending on internal file layout.
+ */
+
 export { FIXED_DT, TICK_RATE } from "./simulation/constants.js";
 export { RunController } from "./game/RunController.js";
 export { createDefaultGameState } from "./game/createDefaultGameState.js";

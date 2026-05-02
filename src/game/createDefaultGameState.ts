@@ -1,9 +1,23 @@
+/**
+ * Builds the starting state used by normal EDHB runs and most tests.
+ *
+ * This file owns the initial board shape, starting resources, initial wave
+ * settings, and the first valid route. It deliberately contains no tick logic;
+ * the simulation systems consume the state after it is created.
+ */
+
 import { axialToWorld, toTileId } from "../math/hex.js";
 import { findPath } from "../simulation/pathing.js";
 import type { BoardState, BoardTile, GameState, HexCoord } from "./types.js";
 
 const TILE_SIZE = 32;
 
+/**
+ * Creates a fresh mutable game state with a valid default path.
+ *
+ * The path is computed instead of hard-coded so board changes fail loudly if
+ * they accidentally remove all entrance-to-goal routes.
+ */
 export function createDefaultGameState(): GameState {
   const board = createDefaultBoard();
   const initialPath = findPath(board, board.entranceTileId, board.goalTileId);
@@ -40,9 +54,11 @@ export function createDefaultGameState(): GameState {
   };
 }
 
+/** Creates the small rectangular axial-hex board used by the first simulation slice. */
 function createDefaultBoard(): BoardState {
   const tiles: Record<string, BoardTile> = {};
 
+  // Generate a compact q-by-r board; each tile keeps both axial and world-space coordinates.
   for (let q = 0; q <= 4; q += 1) {
     for (let r = 0; r <= 2; r += 1) {
       const coord: HexCoord = { q, r };
@@ -64,6 +80,7 @@ function createDefaultBoard(): BoardState {
   const entrance = tiles[entranceTileId];
   const goal = tiles[goalTileId];
 
+  // Entrance and goal remain walkable, but towers cannot be placed on them.
   if (!entrance || !goal) {
     throw new Error("Default board is missing entrance or goal tile.");
   }

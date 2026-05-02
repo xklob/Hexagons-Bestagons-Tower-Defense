@@ -1,8 +1,17 @@
+/**
+ * Behavior tests for EDHB's headless simulation core.
+ *
+ * These tests drive the public `RunController` where possible so they verify
+ * real caller workflows. They use direct `Simulation` ticks only for collision
+ * setups that need precise projectile and enemy placement.
+ */
+
 import { describe, expect, it } from "vitest";
 import { RunController, createDefaultGameState, findPath } from "../src/index.js";
 import { Simulation } from "../src/simulation/Simulation.js";
 import type { EnemyState, GameState, ProjectileState } from "../src/game/types.js";
 
+/** Verifies pathfinding and tower placement behavior on the default board. */
 describe("hex pathing and tower builds", () => {
   it("returns an actual route through the default axial hex board", () => {
     // Verify the default board always yields a non-empty path from entrance to goal.
@@ -151,6 +160,7 @@ describe("hex pathing and tower builds", () => {
   });
 });
 
+/** Verifies swept projectile collision independent of full wave timing. */
 describe("free projectile collision", () => {
   it("hits the first enemy intersected by the movement segment, even when another enemy is farther along the shot", () => {
     // Validate swept-segment collision chooses the earliest hit along projectile travel.
@@ -201,6 +211,7 @@ describe("free projectile collision", () => {
   });
 });
 
+/** Verifies that identical command streams produce identical public snapshots. */
 describe("deterministic run snapshots", () => {
   it("replays the same command sequence into the same snapshot sequence", () => {
     // Deterministic simulation should reproduce byte-identical snapshot streams for identical input.
@@ -208,6 +219,12 @@ describe("deterministic run snapshots", () => {
   });
 });
 
+/**
+ * Runs a fixed public scenario and serializes every snapshot.
+ *
+ * String comparison catches nondeterministic ordering or hidden state changes
+ * across the same command sequence.
+ */
 function runScenario(): string[] {
   const run = new RunController();
   const snapshots: string[] = [];
@@ -226,8 +243,10 @@ function runScenario(): string[] {
   return snapshots;
 }
 
+/** Creates a focused combat state for projectile collision tests. */
 function createCollisionState(enemies: EnemyState[]): GameState {
   const state = createDefaultGameState();
+  // Replace normal wave contents so collision tests control exactly which enemies exist.
   state.enemies = enemies;
   state.towers = [];
   state.projectiles = [];
@@ -235,6 +254,7 @@ function createCollisionState(enemies: EnemyState[]): GameState {
   return state;
 }
 
+/** Builds a stationary test enemy with the same combat stats as a default drone. */
 function makeEnemy(id: string, position: { x: number; y: number }): EnemyState {
   return {
     id,
@@ -254,6 +274,7 @@ function makeEnemy(id: string, position: { x: number; y: number }): EnemyState {
   };
 }
 
+/** Builds a projectile with caller-controlled motion for collision tests. */
 function makeProjectile(
   position: { x: number; y: number },
   velocity: { x: number; y: number },
