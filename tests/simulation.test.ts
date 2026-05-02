@@ -5,6 +5,7 @@ import type { EnemyState, GameState, ProjectileState } from "../src/game/types.j
 
 describe("hex pathing and tower builds", () => {
   it("returns an actual route through the default axial hex board", () => {
+    // Verify the default board always yields a non-empty path from entrance to goal.
     const state = createDefaultGameState();
     const path = findPath(state.board, state.board.entranceTileId, state.board.goalTileId);
 
@@ -14,6 +15,7 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("creates a tower when the build preserves all required routes", () => {
+    // Build on a valid tile and confirm economy, placement, and notices are updated as expected.
     const run = new RunController();
 
     run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "build-ok" });
@@ -27,6 +29,7 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("reroutes an active enemy when a tower is built on its projected path", () => {
+    // Start a wave, block a tile on the active route, then assert rerouting and continued movement.
     const run = new RunController();
 
     run.enqueueCommand({ type: "startWave", commandId: "wave" });
@@ -52,6 +55,7 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("keeps active enemies moving forward after a mid-edge reroute", () => {
+    // Ensure rerouting mid-segment does not reset progress or force enemies to move backward.
     const run = new RunController();
 
     run.enqueueCommand({ type: "startWave", commandId: "wave" });
@@ -75,6 +79,7 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("rejects a build only when future spawns would have no route to the goal", () => {
+    // Confirm the simulator accepts path-preserving builds and rejects the build that fully blocks routing.
     const run = new RunController();
 
     run.enqueueCommand({ type: "buildTower", tileId: "1,1", commandId: "block-center" });
@@ -95,6 +100,7 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("rejects a build on the tile an active enemy currently occupies", () => {
+    // Drive the enemy onto a tile and verify building on that occupied tile is rejected.
     const run = new RunController();
 
     run.enqueueCommand({ type: "startWave", commandId: "wave" });
@@ -125,6 +131,7 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("uses tower projectiles, damage, cleanup, and rewards in a public run", () => {
+    // Run a full wave with one tower and assert terminal status plus combat/economy cleanup outcomes.
     const run = new RunController();
 
     run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "tower" });
@@ -146,6 +153,7 @@ describe("hex pathing and tower builds", () => {
 
 describe("free projectile collision", () => {
   it("hits the first enemy intersected by the movement segment, even when another enemy is farther along the shot", () => {
+    // Validate swept-segment collision chooses the earliest hit along projectile travel.
     const state = createCollisionState([
       makeEnemy("enemy-far", { x: 80, y: 0 }),
       makeEnemy("enemy-near", { x: 35, y: 0 })
@@ -164,6 +172,7 @@ describe("free projectile collision", () => {
   });
 
   it("does not tunnel through enemies when the projectile crosses them in one large tick", () => {
+    // Large dt should still register collision against crossed enemies (anti-tunneling behavior).
     const state = createCollisionState([makeEnemy("enemy-midpoint", { x: 250, y: 0 })]);
 
     state.projectiles.push(makeProjectile({ x: 0, y: 0 }, { x: 500, y: 0 }, 20));
@@ -175,6 +184,7 @@ describe("free projectile collision", () => {
   });
 
   it("checks collision on the final live projectile segment before expiry", () => {
+    // Collision detection must still run on the last segment before projectile lifetime expires.
     const state = createCollisionState([makeEnemy("enemy-final-segment", { x: 40, y: 0 })]);
 
     state.projectiles.push({
@@ -193,6 +203,7 @@ describe("free projectile collision", () => {
 
 describe("deterministic run snapshots", () => {
   it("replays the same command sequence into the same snapshot sequence", () => {
+    // Deterministic simulation should reproduce byte-identical snapshot streams for identical input.
     expect(runScenario()).toEqual(runScenario());
   });
 });
