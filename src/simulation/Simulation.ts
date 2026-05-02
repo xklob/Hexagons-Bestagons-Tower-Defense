@@ -32,6 +32,10 @@ const EPSILON = 0.0001;
 
 export class Simulation {
   tick(state: GameState, commands: GameCommand[], dt: number): void {
+    if (isTerminalStatus(state.status)) {
+      return;
+    }
+
     state.notices = [];
 
     for (const command of commands) {
@@ -443,6 +447,10 @@ function cloneBoardWithBlockedTile(board: BoardState, blockedTileId: TileId): Bo
 
 function isActiveEnemy(enemy: EnemyState): boolean {
   return !enemy.dead && !enemy.reachedGoal;
+}
+
+function isTerminalStatus(status: GameState["status"]): boolean {
+  return status === "won" || status === "lost";
 }
 
 function nextEntityId(state: GameState, prefix: string): EntityId {

@@ -142,6 +142,62 @@ describe("hex pathing and tower builds", () => {
     expect(snapshot.enemies).toHaveLength(0);
     expect(snapshot.projectiles).toHaveLength(0);
   });
+
+  it("keeps terminal run snapshots stable after later commands and ticks", () => {
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "tower" });
+    run.tick();
+    run.enqueueCommand({ type: "startWave", commandId: "wave" });
+
+    for (let i = 0; i < 600; i += 1) {
+      run.tick();
+    }
+
+    const wonSnapshot = JSON.stringify(run.getSnapshot());
+
+    run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "late-build" });
+    run.enqueueCommand({ type: "startWave", commandId: "late-wave" });
+    run.tick();
+    run.tick();
+
+    expect(JSON.stringify(run.getSnapshot())).toBe(wonSnapshot);
+
+    const lostState = createDefaultGameState();
+    lostState.status = "lost";
+
+    const lostRun = new RunController(lostState);
+    const lostSnapshot = JSON.stringify(lostRun.getSnapshot());
+
+    lostRun.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "late-build" });
+    lostRun.enqueueCommand({ type: "startWave", commandId: "late-wave" });
+    lostRun.tick();
+    lostRun.tick();
+
+    expect(JSON.stringify(lostRun.getSnapshot())).toBe(lostSnapshot);
+  });
+
+  it("returns snapshots that cannot corrupt later snapshot reads when mutated by callers", () => {
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "build-ok" });
+    run.tick();
+
+    const snapshot = run.getSnapshot();
+    const originalSnapshot = JSON.stringify(snapshot);
+
+    snapshot.board.currentPath.reverse();
+    snapshot.board.tiles[0]!.center.x = 999;
+    snapshot.notices.push({ code: "waveAlreadyActive", commandId: "mutated", tick: 999 });
+    snapshot.towers.push({
+      id: "mutated-tower",
+      tileId: "mutated-tile",
+      position: { x: 999, y: 999 },
+      cooldownRemaining: 999
+    });
+
+    expect(JSON.stringify(run.getSnapshot())).toBe(originalSnapshot);
+  });
 });
 
 describe("free projectile collision", () => {
