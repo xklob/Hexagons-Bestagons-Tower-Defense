@@ -2,72 +2,79 @@
 
 ## ExecPlans
 
-When writing complex features or significant refactors, use an ExecPlan (as described in `PLANS.md`) from design to implementation.
+When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` and keep their progress, decisions, discoveries, and outcomes current while work proceeds.
 
 ## Core Documents
 
 Treat the root documentation files as durable project control documents:
-- `README.md` explains what the project is, how to run it, and how to validate changes.
+
+- `README.md` explains what EDHB is, how to run it, and how to validate changes.
 - `PRODUCT.md` captures the current user-visible product state, workflows, capability boundaries, and important limitations.
-- `ROADMAP.md` captures the intended product direction, planned capabilities, strategic priorities, and explicit non-priorities.
+- `ROADMAP.md` captures intended product direction, planned capabilities, strategic priorities, and explicit non-priorities.
 - `PLANS.md` defines how ExecPlans must be written and maintained.
-- `DESIGN.md` captures the semantic design system in descriptive language, backed by concrete values where needed.
+- `DESIGN.md` captures the future semantic design system in descriptive language.
 - `ARCHITECTURE.md` captures the high-level codemap, architectural boundaries, and invariants.
 
-When a change materially affects current user-visible capabilities, workflows, scope boundaries, or important product limitations, update `PRODUCT.md` in the same change. When a change materially affects product vision, intended audience, strategic priorities, planned capabilities, sequencing assumptions, or explicit non-priorities, update `ROADMAP.md` in the same change. When a change materially affects product design language, update `DESIGN.md` in the same change. When a change materially affects structure, ownership, or system boundaries, update `ARCHITECTURE.md` in the same change.
+When a change materially affects current capabilities, workflows, scope boundaries, or important limitations, update `PRODUCT.md` in the same change. When a change materially affects future direction or priorities, update `ROADMAP.md`. When a change materially affects design language, update `DESIGN.md`. When a change materially affects structure, ownership, extension points, or system boundaries, update `ARCHITECTURE.md`.
 
-If you introduce a new root-level `ALLCAPS.md` file, treat it as a new control document by default. In the same change:
-- Define the file's purpose and scope inside the file itself.
-- Update this `Core Documents` section so future contributors know the file exists and when it matters.
-- Update `PLANS.md` if ExecPlans are expected to read, update, or validate that file.
-- State what kinds of code or product changes must keep the new file in sync.
+If you introduce a new root-level `ALLCAPS.md` file, treat it as a new control document by default. Define its purpose inside the file, update this section, update `PLANS.md` if ExecPlans must read or validate it, and state what changes must keep it in sync.
 
 ## Project Structure & Module Organization
-This repository is intentionally minimal at the moment. Keep runtime code in `src/`, mirror tests in `tests/`, keep static assets in `assets/`, and leave long-lived documentation in the repository root.
 
-When adding application code, keep the layout simple and predictable:
-- Keep project-scoped Codex configuration in `.codex/config.toml`. The current default model is `gpt-5.5`.
-- Put runtime code in a top-level `src/` directory.
-- Mirror tests under `tests/`.
-- Keep static assets in `assets/` if they are needed later.
-- Leave repository-level documentation in the root.
+Keep runtime TypeScript code in `src/`, mirror tests in `tests/`, keep static assets in `assets/`, and leave long-lived documentation in the repository root.
+
+Current code layout:
+
+- `src/game/` owns public run control, state construction, snapshots, and shared types.
+- `src/simulation/` owns tick orchestration, pathfinding, collision, and simulation constants.
+- `src/math/` owns small reusable math helpers.
+- `tests/` owns Vitest behavior tests.
+- `.codex/config.toml` owns project-scoped Codex defaults. The current default model is `gpt-5.5`.
+
+Do not add a frontend, rendering framework, browser runtime, or persistence layer unless the requested work explicitly calls for it or an approved ExecPlan covers it.
 
 ## Build, Test, and Development Commands
-There is no checked-in build or test toolchain yet. Until one is added, use lightweight repo checks:
 
+- `npm install` installs local dependencies.
+- `npm test` runs the Vitest test suite.
+- `npm run typecheck` runs strict TypeScript checks without emitting files.
+- `npm run build` emits the package to `dist/`.
+- `npm run validate` runs typecheck, tests, and build in order.
 - `git status` shows pending changes before commit or review.
-- `rg --files --hidden -g '!.git/**'` lists the current file set quickly, including `.codex/config.toml`.
-- `git log --oneline` shows the existing commit style.
+- `rg --files --hidden -g '!.git/**'` lists the current file set quickly.
 
-If you introduce a language toolchain, add its canonical commands to this section in the same change. Prefer a single documented entry point such as `make test`, `npm test`, or `pytest`.
+Run `npm run validate` before calling simulation changes complete.
 
 ## Coding Style & Naming Conventions
-Use consistent, readable defaults:
-- Indent with 2 spaces for YAML/JSON/Markdown and 4 spaces for code unless the language ecosystem strongly prefers otherwise.
-- Use descriptive file and module names such as `src/session_store.py` or `tests/test_session_store.py`.
-- Keep functions small and names explicit; prefer `snake_case` for Python-style code and `kebab-case` for Markdown filenames outside conventional root docs such as `README.md`, `AGENTS.md`, `PLANS.md`, `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, and `ARCHITECTURE.md`.
 
-Documentation should also follow clear naming and ownership rules:
-- Keep `PRODUCT.md` focused on current product truth and capability scope, not implementation notes or temporary project status.
-- Keep `ROADMAP.md` focused on durable product direction and priorities, not ticket backlogs or sprint-by-sprint planning.
-- Keep `DESIGN.md` focused on stable visual language, not per-screen implementation notes.
-- Keep `ARCHITECTURE.md` focused on stable structure and boundaries, not low-level algorithm details.
-- Keep `README.md` focused on onboarding, commands, and user-facing project context.
-- Reserve new root-level `ALLCAPS.md` files for durable guidance or control documents, not scratch notes or one-off design dumps.
+Use TypeScript with ESM imports. Keep types explicit at public boundaries and prefer small pure helpers for math, pathing, and collision.
 
-If you add formatters or linters, run them before opening a PR and document them here.
+Use:
+
+- 2 spaces for JSON and Markdown.
+- 2 spaces for TypeScript in this repository.
+- `camelCase` for variables and functions.
+- `PascalCase` for classes, interfaces, and exported type aliases.
+- `kebab-case` for non-root Markdown filenames.
+
+Keep authoritative simulation behavior in ordered systems. Do not add event buses or entity callbacks for gameplay rules. External callers enqueue commands and read snapshots.
+
+Use structured `SimulationNotice` codes for simulation feedback. Do not put human-facing UI strings in core simulation state.
 
 ## Testing Guidelines
-New behavior should ship with tests. Mirror the source layout inside `tests/` and name tests after the unit under test, for example `tests/test_cli.py`.
 
-Because no framework is configured yet, contributors should add a test runner together with any non-trivial code and document how to execute it locally.
+New behavior should ship with tests. Prefer tests that drive the simulation through `RunController`; direct tests of helpers such as pathfinding or collision are appropriate when the algorithm itself is the behavior under test.
+
+Tests should cover deterministic replay when a change affects tick order, command handling, pathing, projectiles, damage, cleanup, rewards, or snapshots.
 
 ## Commit & Pull Request Guidelines
-The current history starts with a short imperative commit message: `Initial commit`. Follow that pattern: concise subject line, imperative mood, no trailing period.
+
+Follow the existing concise imperative commit style, such as `Initial commit`.
 
 Pull requests should explain:
+
 - What changed
 - Why it changed
 - How it was validated
 
-Include linked issues when applicable. Add screenshots only when the change affects rendered output or documentation presentation.
+Include screenshots only when a future change affects rendered output or documentation presentation.
