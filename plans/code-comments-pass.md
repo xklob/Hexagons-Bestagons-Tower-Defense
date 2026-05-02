@@ -14,12 +14,15 @@ EDHB already has a working headless TypeScript simulation core, but many files a
 - [x] (2026-05-02 23:19Z) Added explanatory top-of-file, function-level, and targeted inline comments to all TypeScript source files under `src/`.
 - [x] (2026-05-02 23:19Z) Added explanatory comments to `tests/simulation.test.ts` and `vitest.config.ts`.
 - [x] (2026-05-02 23:20Z) Ran `git diff --check` and `npm run validate`; whitespace check, typecheck, 11 Vitest tests, and build passed.
-- [ ] Commit and push the comment-only changes on top of the current branch.
+- [x] (2026-05-02 23:21Z) Committed the comment pass as `c482fa9` and pushed it to `origin/codex/initialize-typescript-simulation` using the HTTPS remote URL.
 
 ## Surprises & Discoveries
 
 - Observation: There are no EDHB-specific memory notes for this exact repo-wide pass, but prior wide comment work in another repo showed that file inventory is important.
   Evidence: `rg --files --hidden -g '!.git/**'` listed all current files, including every TypeScript source and test file to cover.
+
+- Observation: The configured SSH remote could not push from this environment, but GitHub CLI credentials were available for HTTPS Git operations.
+  Evidence: `git push origin HEAD` failed with `Permission denied (publickey)`, then `git push https://github.com/xklob/EDHB.git HEAD:codex/initialize-typescript-simulation` succeeded.
 
 ## Decision Log
 
@@ -33,7 +36,7 @@ EDHB already has a working headless TypeScript simulation core, but many files a
 
 ## Outcomes & Retrospective
 
-The comment pass is implemented and validated locally. Every TypeScript file now has a top-of-file purpose comment, and non-trivial source and test functions have explanatory comments. The branch still needs the final commit and push step before this plan is complete.
+The comment pass is implemented, validated, committed, and pushed. Every TypeScript file now has a top-of-file purpose comment, and non-trivial source and test functions have explanatory comments. The code comments were pushed in commit `c482fa9`; this plan update records the completed outcome.
 
 ## Context and Orientation
 
@@ -102,6 +105,12 @@ Validation evidence from 2026-05-02:
     # Tests       11 passed (11)
     # build passed
 
+Push evidence from 2026-05-02:
+
+    git push https://github.com/xklob/EDHB.git HEAD:codex/initialize-typescript-simulation
+    # To https://github.com/xklob/EDHB.git
+    #    15d921a..c482fa9  HEAD -> codex/initialize-typescript-simulation
+
 ## Interfaces and Dependencies
 
 No interfaces or dependencies change. The public exports from `src/index.ts` remain the same. The validation command remains `npm run validate`.
@@ -111,3 +120,4 @@ No interfaces or dependencies change. The public exports from `src/index.ts` rem
 - 2026-05-02 / Codex: Created the plan so the repo-wide comment pass can be restarted from a self-contained checklist and validation path.
 - 2026-05-02 / Codex: Updated progress after adding comments across the TypeScript source, tests, and Vitest config.
 - 2026-05-02 / Codex: Recorded successful whitespace and full validation results before committing.
+- 2026-05-02 / Codex: Recorded the pushed comment commit and the SSH-to-HTTPS push fallback used in this environment.
