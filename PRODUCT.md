@@ -95,6 +95,7 @@ EDHB is not currently trying to provide a polished playable browser game, a cont
 - `ROADMAP.md` captures future product direction.
 - `DESIGN.md` captures future visual and interaction language.
 - `ARCHITECTURE.md` captures code boundaries and invariants.
+- `CODESTYLE.md` captures code formatting, naming, commenting, and code-file documentation standards.
 - `PLANS.md` explains how ExecPlans must be written and maintained.
 - `AGENTS.md` explains repository-specific guidance for coding agents.
 
