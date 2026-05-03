@@ -37,6 +37,38 @@ describe("hex pathing and tower builds", () => {
     expect(snapshot.notices).toEqual([]);
   });
 
+  it("exposes render-relevant content values through public snapshots", () => {
+    // The frontend should draw from snapshot data, not from copied gameplay constants.
+    const run = new RunController();
+
+    expect(run.getSnapshot().board.tileRadius).toBe(32);
+
+    run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "content-tower" });
+    run.tick();
+
+    expect(run.getSnapshot().towers[0]).toMatchObject({
+      towerType: "starter",
+      range: 125
+    });
+
+    run.enqueueCommand({ type: "startWave", commandId: "content-wave" });
+    run.tick();
+
+    expect(run.getSnapshot().enemies[0]).toMatchObject({
+      enemyType: "drone",
+      maxHp: 18,
+      radius: 10
+    });
+
+    for (let i = 0; i < 120 && run.getSnapshot().projectiles.length === 0; i += 1) {
+      run.tick();
+    }
+
+    expect(run.getSnapshot().projectiles[0]).toMatchObject({
+      radius: 4
+    });
+  });
+
   it("reroutes an active enemy when a tower is built on its projected path", () => {
     // Start a wave, block a tile on the active route, then assert rerouting and continued movement.
     const run = new RunController();

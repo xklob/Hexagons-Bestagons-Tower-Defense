@@ -12,6 +12,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
+- `src/backend/game/content.ts` - Typed default board, player, wave, tower, enemy, and projectile content definitions.
 - `src/backend/game/createDefaultGameState.ts` - Default board, player, wave, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
@@ -43,7 +44,7 @@ External callers enqueue commands. The backend simulation consumes those command
 1. `src/frontend/main.ts` creates a `RunController` through the public package barrel.
 2. DOM controls and Pixi canvas input enqueue `GameCommand` values such as `startWave` and `buildTower`.
 3. The frontend advances the controller with `FIXED_DT`.
-4. The frontend redraws board cells, paths, towers, enemies, projectiles, and counters from the latest `RunSnapshot`.
+4. The frontend redraws board cells, paths, towers, enemies, projectiles, and counters from the latest `RunSnapshot`, including render-relevant stats such as board tile radius, tower range, enemy maximum health, and projectile radius.
 5. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
 
 ### Build and Reroute
@@ -79,6 +80,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - No event bus, entity callback chain, or UI callback should drive authoritative simulation behavior.
 - Human-facing UI strings do not belong in simulation state. The simulation emits structured `SimulationNotice` codes.
 - Frontend code may translate notice codes, draw snapshots, and enqueue commands, but it must not mutate `GameState` directly.
+- Frontend code should not copy gameplay constants such as tile radius, tower range, enemy health, or projectile radius. Render-relevant values belong in snapshots.
 - Pathfinding must actually compute routes used by enemies; routes are not cosmetic.
 - Projectiles are free objects and collision is based on their movement through space, not instant-hit damage.
 - Tests should prefer public `RunController` behavior unless a low-level algorithm such as collision or pathfinding needs direct coverage.
@@ -101,13 +103,13 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Game constants are currently code constants. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in `src/backend/game/content.ts` as TypeScript records. The frontend receives render-relevant content through `RunSnapshot`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ## How To Extend The System Safely
 
 To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests.
 
-To add a tower or enemy type, add typed definitions first, then route their behavior through existing ordered systems instead of callbacks.
+To add a tower or enemy type, add typed definitions first, route their behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots.
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
@@ -115,6 +117,6 @@ To add frontend code, build it around `RunController.enqueueCommand` and `RunCon
 
 ## Open Questions
 
-- When should content definitions move from code constants to data files?
+- When should TypeScript content definitions move to external data files?
 - How much of `Simulation.ts` should split into separate system modules as behavior grows?
 - Which frontend controls and overlays should become durable tools instead of starter code?

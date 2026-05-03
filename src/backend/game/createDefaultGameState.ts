@@ -8,9 +8,8 @@
 
 import { axialToWorld, toTileId } from "../math/hex.js";
 import { findPath } from "../simulation/pathing.js";
+import { DEFAULT_GAME_CONTENT } from "./content.js";
 import type { BoardState, BoardTile, GameState, HexCoord } from "./types.js";
-
-const TILE_SIZE = 32;
 
 /**
  * Creates a fresh mutable game state with a valid default path.
@@ -21,6 +20,7 @@ const TILE_SIZE = 32;
 export function createDefaultGameState(): GameState {
   const board = createDefaultBoard();
   const initialPath = findPath(board, board.entranceTileId, board.goalTileId);
+  const { player, wave } = DEFAULT_GAME_CONTENT;
 
   if (initialPath.length === 0) {
     throw new Error("Default board must contain a valid entrance-to-goal path.");
@@ -34,14 +34,14 @@ export function createDefaultGameState(): GameState {
     status: "ready",
     board,
     player: {
-      health: 10,
-      money: 100
+      health: player.health,
+      money: player.money
     },
     wave: {
       status: "idle",
-      totalEnemies: 3,
+      totalEnemies: wave.totalEnemies,
       remainingEnemies: 0,
-      spawnInterval: 0.75,
+      spawnInterval: wave.spawnInterval,
       spawnTimer: 0
     },
     enemies: [],
@@ -57,25 +57,26 @@ export function createDefaultGameState(): GameState {
 /** Creates the small rectangular axial-hex board used by the first simulation slice. */
 function createDefaultBoard(): BoardState {
   const tiles: Record<string, BoardTile> = {};
+  const { board } = DEFAULT_GAME_CONTENT;
 
   // Generate a compact q-by-r board; each tile keeps both axial and world-space coordinates.
-  for (let q = 0; q <= 4; q += 1) {
-    for (let r = 0; r <= 2; r += 1) {
+  for (let q = board.qRange.min; q <= board.qRange.max; q += 1) {
+    for (let r = board.rRange.min; r <= board.rRange.max; r += 1) {
       const coord: HexCoord = { q, r };
       const id = toTileId(coord);
 
       tiles[id] = {
         id,
         coord,
-        center: axialToWorld(coord, TILE_SIZE),
+        center: axialToWorld(coord, board.tileRadius),
         buildable: true,
         blockedByTowerId: null
       };
     }
   }
 
-  const entranceTileId = toTileId({ q: 0, r: 1 });
-  const goalTileId = toTileId({ q: 4, r: 1 });
+  const entranceTileId = toTileId(board.entranceCoord);
+  const goalTileId = toTileId(board.goalCoord);
 
   const entrance = tiles[entranceTileId];
   const goal = tiles[goalTileId];
@@ -90,6 +91,7 @@ function createDefaultBoard(): BoardState {
 
   return {
     tiles,
+    tileRadius: board.tileRadius,
     entranceTileId,
     goalTileId,
     currentPath: [],

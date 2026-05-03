@@ -10,6 +10,12 @@
 import { findPath } from "./pathing.js";
 import { findSegmentCircleIntersection } from "./collision.js";
 import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
+import {
+  DEFAULT_GAME_CONTENT,
+  getEnemyDefinition,
+  getTowerDefinition,
+  type TowerContentDefinition
+} from "../game/content.js";
 import type {
   BoardState,
   BuildTowerCommand,
@@ -25,18 +31,6 @@ import type {
   TowerState
 } from "../game/types.js";
 
-const STARTER_TOWER_COST = 10;
-const STARTER_TOWER_RANGE = 125;
-const STARTER_TOWER_FIRE_RATE = 1.5;
-const STARTER_TOWER_DAMAGE = 12;
-const STARTER_PROJECTILE_SPEED = 260;
-const STARTER_PROJECTILE_RADIUS = 4;
-const PROJECTILE_MAX_AGE = 2.5;
-const ENEMY_MAX_HP = 18;
-const ENEMY_SPEED = 42;
-const ENEMY_RADIUS = 10;
-const ENEMY_REWARD = 5;
-const ENEMY_LEAK_DAMAGE = 1;
 const EPSILON = 0.0001;
 
 /** Runs one deterministic simulation tick against the mutable game state. */
@@ -92,6 +86,7 @@ export class Simulation {
    */
   private applyBuildTower(state: GameState, command: BuildTowerCommand): void {
     const tile = state.board.tiles[command.tileId];
+    const towerDefinition = getTowerDefinition(command.towerType ?? "starter");
 
     if (!tile) {
       pushNotice(state, "buildRejectedInvalidTile", command.commandId, command.tileId);
@@ -103,7 +98,7 @@ export class Simulation {
       return;
     }
 
-    if (state.player.money < STARTER_TOWER_COST) {
+    if (state.player.money < towerDefinition.cost) {
       pushNotice(state, "buildRejectedInsufficientMoney", command.commandId, command.tileId);
       return;
     }
@@ -145,11 +140,11 @@ export class Simulation {
     // Every required path is valid now, so commit all placement side effects together.
     const towerId = nextEntityId(state, "tower");
     tile.blockedByTowerId = towerId;
-    state.player.money -= STARTER_TOWER_COST;
+    state.player.money -= towerDefinition.cost;
     state.board.currentPath = futureSpawnPath;
     state.board.pathVersion += 1;
 
-    state.towers.push(createStarterTower(towerId, command.tileId, tile.center));
+    state.towers.push(createTower(towerId, command.tileId, tile.center, towerDefinition));
 
     for (const enemy of state.enemies) {
       const route = reroutes.get(enemy.id);
@@ -204,6 +199,7 @@ export class Simulation {
   private spawnEnemy(state: GameState): void {
     const route = [...state.board.currentPath];
     const entrance = state.board.tiles[state.board.entranceTileId];
+    const enemyDefinition = getEnemyDefinition(DEFAULT_GAME_CONTENT.wave.enemyType);
 
     if (!entrance || route.length === 0) {
       return;
@@ -211,17 +207,17 @@ export class Simulation {
 
     state.enemies.push({
       id: nextEntityId(state, "enemy"),
-      enemyType: "drone",
+      enemyType: enemyDefinition.enemyType,
       position: { ...entrance.center },
       currentTileId: state.board.entranceTileId,
       route,
       routeIndex: 1,
-      hp: ENEMY_MAX_HP,
-      maxHp: ENEMY_MAX_HP,
-      speed: ENEMY_SPEED,
-      radius: ENEMY_RADIUS,
-      reward: ENEMY_REWARD,
-      leakDamage: ENEMY_LEAK_DAMAGE,
+      hp: enemyDefinition.maxHp,
+      maxHp: enemyDefinition.maxHp,
+      speed: enemyDefinition.speed,
+      radius: enemyDefinition.radius,
+      reward: enemyDefinition.reward,
+      leakDamage: enemyDefinition.leakDamage,
       dead: false,
       reachedGoal: false
     });
@@ -320,7 +316,7 @@ export class Simulation {
         radius: tower.projectileRadius,
         damage: tower.damage,
         age: 0,
-        maxAge: PROJECTILE_MAX_AGE,
+        maxAge: tower.projectileMaxAge,
         destroyed: false
       };
 
@@ -481,19 +477,25 @@ export class Simulation {
   }
 }
 
-/** Builds the concrete stats for the current starter tower type. */
-function createStarterTower(id: EntityId, tileId: TileId, position: TowerState["position"]): TowerState {
+/** Builds the concrete mutable tower state from a static tower definition. */
+function createTower(
+  id: EntityId,
+  tileId: TileId,
+  position: TowerState["position"],
+  definition: TowerContentDefinition
+): TowerState {
   return {
     id,
-    towerType: "starter",
+    towerType: definition.towerType,
     tileId,
     position: { ...position },
-    range: STARTER_TOWER_RANGE,
-    fireRate: STARTER_TOWER_FIRE_RATE,
+    range: definition.range,
+    fireRate: definition.fireRate,
     cooldownRemaining: 0,
-    projectileSpeed: STARTER_PROJECTILE_SPEED,
-    projectileRadius: STARTER_PROJECTILE_RADIUS,
-    damage: STARTER_TOWER_DAMAGE
+    projectileSpeed: definition.projectileSpeed,
+    projectileRadius: definition.projectileRadius,
+    projectileMaxAge: definition.projectileMaxAge,
+    damage: definition.damage
   };
 }
 

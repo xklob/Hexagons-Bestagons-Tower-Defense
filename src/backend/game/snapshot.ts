@@ -24,6 +24,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     health: state.player.health,
     money: state.player.money,
     board: {
+      tileRadius: state.board.tileRadius,
       entranceTileId: state.board.entranceTileId,
       goalTileId: state.board.goalTileId,
       currentPath: [...state.board.currentPath],
@@ -52,11 +53,14 @@ function toBoardTileSnapshot(tile: GameState["board"]["tiles"][string]): BoardTi
 function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
   return {
     id: enemy.id,
+    enemyType: enemy.enemyType,
     position: { ...enemy.position },
     currentTileId: enemy.currentTileId,
     route: [...enemy.route],
     routeIndex: enemy.routeIndex,
     hp: enemy.hp,
+    maxHp: enemy.maxHp,
+    radius: enemy.radius,
     dead: enemy.dead,
     reachedGoal: enemy.reachedGoal
   };
@@ -66,8 +70,10 @@ function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
 function toTowerSnapshot(tower: GameState["towers"][number]): TowerSnapshot {
   return {
     id: tower.id,
+    towerType: tower.towerType,
     tileId: tower.tileId,
     position: { ...tower.position },
+    range: tower.range,
     cooldownRemaining: tower.cooldownRemaining
   };
 }
@@ -79,6 +85,7 @@ function toProjectileSnapshot(projectile: GameState["projectiles"][number]): Pro
     position: { ...projectile.position },
     previousPosition: { ...projectile.previousPosition },
     velocity: { ...projectile.velocity },
+    radius: projectile.radius,
     destroyed: projectile.destroyed
   };
 }
