@@ -1,10 +1,10 @@
 # Design System: EDHB
 
-EDHB has no rendered interface today. This document records durable design direction for the future product so frontend work can align with the simulation instead of inventing a visual language from scratch.
+EDHB now has a small Pixi.js starter interface. This document records durable design direction so frontend work can align with the simulation instead of inventing a visual language from scratch.
 
 ## 1. Visual Theme & Atmosphere
 
-The future EDHB interface should feel tactical, readable, and work-focused. The player should immediately understand board state, enemy routes, tower coverage, projectile motion, resources, and wave pressure.
+The EDHB interface should feel tactical, readable, and work-focused. The player should immediately understand board state, enemy routes, tower coverage, projectile motion, resources, and wave pressure.
 
 The interface should feel like a precise strategy tool rather than a decorative landing page. It can use energy and motion for game feedback, but the main screen should prioritize scanability and quick decisions.
 
@@ -12,7 +12,7 @@ It should never feel like a marketing page, a toy dashboard, or a UI where effec
 
 ## 2. Color Palette & Roles
 
-The exact palette is not final because no frontend exists. Use these semantic roles when a renderer is introduced:
+The exact palette is still provisional. The Pixi starter should use these semantic roles and keep them easy to replace as the visual system matures:
 
 ### Foundation
 
@@ -48,9 +48,11 @@ The exact palette is not final because no frontend exists. Use these semantic ro
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.
 
+The current Pixi starter should remain board-first: the canvas gets the main space, while compact DOM controls and snapshot counters sit around it. The starter should not become a marketing page or a decorative dashboard.
+
 ### Buttons
 
-Future controls should use compact icon or icon-plus-label buttons for build, pause, speed, wave, and debug commands. Disabled and invalid states must be visually distinct.
+Controls should use compact icon or icon-plus-label buttons for build, pause, speed, wave, and debug commands. Disabled and invalid states must be visually distinct.
 
 ### Cards / Containers
 
@@ -84,6 +86,6 @@ Motion should be crisp and readable. Projectile and enemy movement should commun
 
 ## 8. Open Questions
 
-- Which rendering framework will consume snapshots?
-- How much debug UI should ship with the first frontend?
+- How much debug UI should ship with the first frontend beyond the starter readout?
+- Which board interactions should become durable controls rather than temporary starter shortcuts?
 - What final product name should replace the working title if EDHB is expanded?

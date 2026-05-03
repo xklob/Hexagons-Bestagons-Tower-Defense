@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EDHB Pixi Starter</title>
+    <link rel="stylesheet" href="/src/frontend/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <h1>EDHB</h1>
+        <div class="stats" aria-live="polite">
+          <span>Status <strong id="status-value">ready</strong></span>
+          <span>Tick <strong id="tick-value">0</strong></span>
+          <span>Health <strong id="health-value">10</strong></span>
+          <span>Money <strong id="money-value">100</strong></span>
+        </div>
+        <nav class="controls" aria-label="Simulation controls">
+          <button id="wave-button" type="button">Wave</button>
+          <button id="pause-button" type="button">Pause</button>
+          <button id="reset-button" type="button">Reset</button>
+        </nav>
+      </header>
+      <main id="stage-host" class="stage-host" aria-label="Pixi simulation board"></main>
+      <aside class="readout" aria-label="Snapshot readout">
+        <dl>
+          <div>
+            <dt>Towers</dt>
+            <dd id="tower-count">0</dd>
+          </div>
+          <div>
+            <dt>Enemies</dt>
+            <dd id="enemy-count">0</dd>
+          </div>
+          <div>
+            <dt>Projectiles</dt>
+            <dd id="projectile-count">0</dd>
+          </div>
+          <div>
+            <dt>Path</dt>
+            <dd id="path-version">1</dd>
+          </div>
+        </dl>
+        <p id="notice-value" class="notice" aria-live="polite">Ready</p>
+      </aside>
+    </div>
+    <script type="module" src="/src/frontend/main.ts"></script>
+  </body>
+</html>

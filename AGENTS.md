@@ -25,13 +25,15 @@ Keep runtime TypeScript code in `src/`, mirror tests in `tests/`, keep static as
 
 Current code layout:
 
-- `src/game/` owns public run control, scenario tooling, state construction, snapshots, and shared types.
-- `src/simulation/` owns tick orchestration, pathfinding, collision, and simulation constants.
-- `src/math/` owns small reusable math helpers.
+- `src/backend/game/` owns public run control, scenario tooling, state construction, snapshots, and shared types.
+- `src/backend/simulation/` owns tick orchestration, pathfinding, collision, and simulation constants.
+- `src/backend/math/` owns small reusable math helpers.
+- `src/frontend/` owns the Pixi.js browser starter and frontend-only UI copy/styling.
+- `index.html` and `vite.config.ts` own the local browser entry point and Vite build/dev-server setup.
 - `tests/` owns Vitest behavior tests.
 - `.codex/config.toml` owns project-scoped Codex defaults. The current default model is `gpt-5.5`.
 
-Do not add a frontend, rendering framework, browser runtime, or persistence layer unless the requested work explicitly calls for it or an approved ExecPlan covers it.
+Do not add another frontend framework, rendering stack, browser runtime, or persistence layer unless the requested work explicitly calls for it or an approved ExecPlan covers it.
 
 ## Build, Test, and Development Commands
 
@@ -39,11 +41,13 @@ Do not add a frontend, rendering framework, browser runtime, or persistence laye
 - `npm test` runs the Vitest test suite.
 - `npm run typecheck` runs strict TypeScript checks without emitting files.
 - `npm run build` emits the package to `dist/`.
-- `npm run validate` runs typecheck, tests, and build in order.
+- `npm run build:frontend` emits the Pixi starter bundle to `dist/frontend/`.
+- `npm run dev` starts the local Vite dev server for the Pixi starter.
+- `npm run validate` runs typecheck, tests, package build, and frontend build in order.
 - `git status` shows pending changes before commit or review.
 - `rg --files --hidden -g '!.git/**'` lists the current file set quickly.
 
-Run `npm run validate` before calling simulation changes complete.
+Run `npm run validate` before calling simulation or frontend changes complete.
 
 ## Coding Style & Naming Conventions
 
@@ -61,6 +65,8 @@ Keep authoritative simulation behavior in ordered systems. Do not add event buse
 
 Use structured `SimulationNotice` codes for simulation feedback. Do not put human-facing UI strings in core simulation state.
 
+Pixi frontend code should consume snapshots and enqueue public commands through `RunController`. Do not let rendering callbacks mutate `GameState` or bypass the backend command boundary.
+
 ## Testing Guidelines
 
 New behavior should ship with tests. Prefer tests that drive the simulation through `RunController`; direct tests of helpers such as pathfinding or collision are appropriate when the algorithm itself is the behavior under test.
@@ -77,4 +83,4 @@ Pull requests should explain:
 - Why it changed
 - How it was validated
 
-Include screenshots only when a future change affects rendered output or documentation presentation.
+Include screenshots only when a change affects rendered output or documentation presentation.

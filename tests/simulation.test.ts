@@ -8,8 +8,8 @@
 
 import { describe, expect, it } from "vitest";
 import { RunController, createDefaultGameState, findPath } from "../src/index.js";
-import { Simulation } from "../src/simulation/Simulation.js";
-import type { EnemyState, GameState, ProjectileState } from "../src/game/types.js";
+import { Simulation } from "../src/backend/simulation/Simulation.js";
+import type { EnemyState, GameState, ProjectileState } from "../src/backend/game/types.js";
 
 /** Verifies pathfinding and tower placement behavior on the default board. */
 describe("hex pathing and tower builds", () => {
