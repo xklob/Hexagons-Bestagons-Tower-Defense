@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { createDefaultGameState, runScenario } from "../src/index.js";
+import { createDefaultGameState, createGameState, runScenario } from "../src/index.js";
 import type { ScenarioDefinition } from "../src/index.js";
 
 /** Verifies that scenarios can drive full public runs and expose useful traces. */
@@ -39,16 +39,17 @@ describe("scenario replay runner", () => {
       name: "same tick build ordering",
       ticks: 1,
       commands: [
-        { atTick: 0, command: { type: "buildTower", tileId: "2,0", commandId: "first" } },
-        { atTick: 0, command: { type: "buildTower", tileId: "2,0", commandId: "second" } }
-      ]
+        { atTick: 0, command: { type: "buildTower", tileId: "-2,-2", commandId: "first" } },
+        { atTick: 0, command: { type: "buildTower", tileId: "-2,-2", commandId: "second" } }
+      ],
+      createInitialState: () => createGameState({ shape: "square", radius: 2 })
     });
 
-    expect(result.finalSnapshot.towers.map((tower) => tower.tileId)).toEqual(["2,0"]);
+    expect(result.finalSnapshot.towers.map((tower) => tower.tileId)).toEqual(["-2,-2"]);
     expect(result.trace[0]?.notices).toContainEqual({
       code: "buildRejectedTileUnavailable",
       commandId: "second",
-      tileId: "2,0",
+      tileId: "-2,-2",
       tick: 0
     });
   });
@@ -56,20 +57,23 @@ describe("scenario replay runner", () => {
   it("records rejected no-path builds in the trace", () => {
     const result = runScenario({
       name: "blocked route rejection",
-      ticks: 3,
+      ticks: 5,
       commands: [
-        { atTick: 0, command: { type: "buildTower", tileId: "1,1", commandId: "block-center" } },
-        { atTick: 1, command: { type: "buildTower", tileId: "1,0", commandId: "block-upper" } },
-        { atTick: 2, command: { type: "buildTower", tileId: "1,2", commandId: "block-lower" } }
-      ]
+        { atTick: 0, command: { type: "buildTower", tileId: "-1,0", commandId: "block-center" } },
+        { atTick: 1, command: { type: "buildTower", tileId: "-1,-1", commandId: "block-upper" } },
+        { atTick: 2, command: { type: "buildTower", tileId: "-1,1", commandId: "block-lower" } },
+        { atTick: 3, command: { type: "buildTower", tileId: "-1,-2", commandId: "block-corner" } },
+        { atTick: 4, command: { type: "buildTower", tileId: "-1,2", commandId: "block-final" } }
+      ],
+      createInitialState: () => createGameState({ shape: "square", radius: 2 })
     });
 
-    expect(result.finalSnapshot.towers.map((tower) => tower.tileId)).toEqual(["1,1", "1,0"]);
-    expect(result.trace[2]?.notices).toContainEqual({
+    expect(result.finalSnapshot.towers.map((tower) => tower.tileId)).toEqual(["-1,0", "-1,-1", "-1,1", "-1,-2"]);
+    expect(result.trace[4]?.notices).toContainEqual({
       code: "buildRejectedNoPath",
-      commandId: "block-lower",
-      tileId: "1,2",
-      tick: 2
+      commandId: "block-final",
+      tileId: "-1,2",
+      tick: 4
     });
   });
 
@@ -79,14 +83,15 @@ describe("scenario replay runner", () => {
       ticks: 2,
       commands: [
         { atTick: 0, command: { type: "startRun", commandId: "run" } },
-        { atTick: 1, command: { type: "buildTower", tileId: "2,1", commandId: "reroute" } }
-      ]
+        { atTick: 1, command: { type: "buildTower", tileId: "-1,0", commandId: "reroute" } }
+      ],
+      createInitialState: () => createGameState({ shape: "square", radius: 2 })
     });
 
     expect(result.trace[0]?.enemyCount).toBe(1);
     expect(result.finalSnapshot.notices).toEqual([]);
-    expect(result.finalSnapshot.towers[0]?.tileId).toBe("2,1");
-    expect(result.finalSnapshot.enemies[0]?.route).not.toContain("2,1");
+    expect(result.finalSnapshot.towers[0]?.tileId).toBe("-1,0");
+    expect(result.finalSnapshot.enemies[0]?.route).not.toContain("-1,0");
   });
 
   it("uses a custom initial state factory for focused engine scenarios", () => {

@@ -24,15 +24,15 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus canvas HUD starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts from a single canvas surface.
+EDHB is in the simulation foundation plus generated-map and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts from a single canvas surface.
 
 ## 5. Near-Term Priorities
 
 - Expand content definitions for multiple tower types and enemy types, then make the existing twenty-wave sequence more varied.
 - Add status effects and upgrade rules through the same ordered tick pipeline.
-- Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
+- Improve generated map and pathing rules with explicit terrain, blocked-tile policy, route-cost tests, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the Pixi starter from its current canvas HUD toward richer selection tools, tower choices, and debug overlays that stay on the command/snapshot boundary.
+- Expand the Pixi starter from its current canvas HUD and generated-map setup toward richer selection tools, tower choices, and debug overlays that stay on the command/snapshot boundary.
 
 ## 6. Later Opportunities
 
@@ -40,6 +40,7 @@ EDHB is in the simulation foundation plus canvas HUD starter phase. The current 
 - Replay viewer or simulation debugger.
 - Content authoring workflows.
 - Data-file scenario and content formats.
+- Seeded map generation, saved maps, or an editor workflow.
 - Save/load and scenario serialization.
 - Performance profiling with larger waves, more towers, and more projectiles.
 

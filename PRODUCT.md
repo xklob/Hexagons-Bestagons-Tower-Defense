@@ -27,7 +27,11 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Hex Pathfinding and Rerouting
 
-`Core`: The default board uses axial hex coordinates. Builds preview the board, run pathfinding, and commit only when future spawned enemies and active enemies still have routes to the goal. If a tower is built on an enemy's projected route, the enemy reroutes when possible.
+`Core`: Generated boards use axial hex coordinates. Builds preview the board, run pathfinding, and commit only when future spawned enemies and active enemies still have routes to the goal. If a tower is built on an enemy's projected route, the enemy reroutes when possible.
+
+### Generated Maps
+
+`Core`: Fresh runs are created from deterministic map settings. The supported shapes are square, hexagon, and spiral. Square and hexagon maps accept radius values from `2` through `6`; spiral maps accept radius values from `4` through `6`. The default run uses `{ shape: "spiral", radius: 4 }`. Spiral maps start from a true hex outline and remove an interior spiral wall so the remaining board routes from an outside entrance to the exact center goal tile `0,0`.
 
 ### Projectiles and Collision
 
@@ -43,7 +47,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Snapshots and Notices
 
-`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, path, towers, tower catalog, enemies, projectiles, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower cost, tower range, tower fire rate, tower damage, projectile speed, projectile radius, projectile max age, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
+`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, generated map settings, path, towers, tower catalog, enemies, projectiles, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower cost, tower range, tower fire rate, tower damage, projectile speed, projectile radius, projectile max age, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
 
 ### Scenario Replay Tooling
 
@@ -51,7 +55,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Pixi Frontend Starter
 
-`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter creates a `RunController`, renders the default board, route, towers, enemies, projectiles, canvas HUD, wave percentage, selected-tile details, tower catalog stats, notices, and canvas controls for start, pause/resume, reset, and build. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command. Gameplay scale, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
+`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter previews the generated default spiral map, offers pre-run canvas controls for square, hexagon, or spiral shape plus radius, creates a `RunController` from the selected settings when Start is pressed, and then renders the board, route, towers, enemies, projectiles, canvas HUD, wave percentage, selected-tile details, tower catalog stats, notices, and canvas controls for start, pause/resume, reset, and build. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command after setup is locked. Gameplay scale, map settings, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
 
 ### Agent Runtime Defaults
 
@@ -65,7 +69,7 @@ A contributor installs dependencies with `npm install`, runs `npm run validate`,
 
 ### Run a Headless Scenario
 
-A caller creates a `RunController`, enqueues build and `startRun` commands, advances ticks with `tick(FIXED_DT)`, and reads `getSnapshot()` to inspect the result. The workflow ends at a snapshot, not at a rendered screen.
+A caller creates a `RunController`, optionally creates an initial state with public map settings through `createGameState`, enqueues build and `startRun` commands, advances ticks with `tick(FIXED_DT)`, and reads `getSnapshot()` to inspect the result. The workflow ends at a snapshot, not at a rendered screen.
 
 ### Run a Scenario Definition
 
@@ -73,13 +77,13 @@ A contributor defines a scenario with a name, tick count, and commands scheduled
 
 ### Run the Pixi Starter
 
-A contributor runs `npm run dev`, opens the local Vite URL, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board, and builds from the selected-tile HUD panel. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
+A contributor runs `npm run dev`, opens the local Vite URL, chooses generated map settings before the first start, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board, and builds from the selected-tile HUD panel after setup is locked. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
 
 ## 5. Product Constraints and Known Limits
 
 - The frontend is a small Pixi.js and `@pixi/ui` starter, not a full playable game UI, polished renderer, editor, accessible final interface, or deployed application.
 - There is no audio layer, VFX layer, persistence, save/load system, content editor, or deployed application.
-- Only one small default board, one starter tower, and one enemy type are implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
+- Only deterministic square, hexagon, and spiral generated map shapes are implemented. There is no seeded terrain, live map regeneration, map editor, or saved map format. Only one starter tower and one enemy type are implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
 - The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
 - `SimulationNotice` codes are not end-user copy. Frontend layers translate them into readable messages.
@@ -87,7 +91,7 @@ A contributor runs `npm run dev`, opens the local Vite URL, uses canvas controls
 
 ## 6. Non-Goals
 
-EDHB is not currently trying to provide a polished playable browser game, a content authoring tool, a complete tower-defense ruleset, or a production deployment. Those are roadmap concerns.
+EDHB is not currently trying to provide a polished playable browser game, a content authoring tool or map editor, a complete tower-defense ruleset, or a production deployment. Those are roadmap concerns.
 
 ## 7. Relationship To Other Control Documents
 

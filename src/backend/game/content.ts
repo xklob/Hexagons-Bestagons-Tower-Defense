@@ -1,27 +1,17 @@
 /**
  * Typed content definitions for EDHB's current default run.
  *
- * These records are the source of truth for starter board dimensions, player
+ * These records are the source of truth for shared board scale, player
  * resources, wave sequence setup, tower stats, and enemy stats. Simulation code
  * consumes the definitions, and render-relevant values are later exposed through
  * snapshots instead of being copied into frontend constants.
  */
 
-import type { EnemyTypeId, HexCoord, TowerTypeId, WaveId } from "./types.js";
+import type { EnemyTypeId, TowerTypeId, WaveId } from "./types.js";
 
-/** Inclusive numeric range for one stored axial board axis. */
-export interface InclusiveRange {
-  min: number;
-  max: number;
-}
-
-/** Static board content used to construct the first default map. */
+/** Static board content shared by generated maps. */
 export interface BoardContentDefinition {
   tileRadius: number;
-  qRange: InclusiveRange;
-  rRange: InclusiveRange;
-  entranceCoord: HexCoord;
-  goalCoord: HexCoord;
 }
 
 /** Static player resources for a fresh run. */
@@ -83,14 +73,10 @@ const DEFAULT_WAVES: readonly WaveDefinition[] = Array.from({ length: DEFAULT_WA
   startDelay: index === 0 ? 0 : 3
 }));
 
-/** Default content for EDHB's first board, starter tower, drone enemy, and wave sequence. */
+/** Default content for EDHB's generated boards, starter tower, drone enemy, and wave sequence. */
 export const DEFAULT_GAME_CONTENT = {
   board: {
-    tileRadius: 32,
-    qRange: { min: 0, max: 4 },
-    rRange: { min: 0, max: 2 },
-    entranceCoord: { q: 0, r: 1 },
-    goalCoord: { q: 4, r: 1 }
+    tileRadius: 32
   },
   player: {
     health: 10,

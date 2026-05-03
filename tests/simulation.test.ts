@@ -7,10 +7,64 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { RunController, createDefaultGameState, findPath } from "../src/index.js";
+import {
+  DEFAULT_MAP_GENERATION_SETTINGS,
+  MAP_RADIUS_LIMITS,
+  RunController,
+  createDefaultGameState,
+  createGameState,
+  createGeneratedBoard,
+  findPath,
+  normalizeMapGenerationSettings
+} from "../src/index.js";
 import { DEFAULT_GAME_CONTENT } from "../src/backend/game/content.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
 import type { EnemyState, GameState, ProjectileState } from "../src/backend/game/types.js";
+
+/** Verifies deterministic map generation before simulation systems consume the board. */
+describe("generated maps", () => {
+  it("normalizes public map settings and rejects unsupported radii", () => {
+    expect(normalizeMapGenerationSettings()).toEqual(DEFAULT_MAP_GENERATION_SETTINGS);
+    expect(MAP_RADIUS_LIMITS.spiral).toEqual({ min: 4, max: 6 });
+    expect(() => normalizeMapGenerationSettings({ shape: "spiral", radius: 3 })).toThrow(RangeError);
+    expect(() => normalizeMapGenerationSettings({ shape: "square", radius: 1 })).toThrow(RangeError);
+    expect(() => normalizeMapGenerationSettings({ shape: "hexagon", radius: 6.5 })).toThrow(RangeError);
+  });
+
+  it("creates deterministic square and hexagon maps with expected endpoints and tile counts", () => {
+    const square = createGameState({ shape: "square", radius: 2 });
+    const squareAgain = createGameState({ shape: "square", radius: 2 });
+    const hexagon = createGameState({ shape: "hexagon", radius: 3 });
+
+    expect(Object.keys(square.board.tiles)).toHaveLength(25);
+    expect(square.board.entranceTileId).toBe("-2,0");
+    expect(square.board.goalTileId).toBe("2,0");
+    expect(JSON.stringify(square.board)).toBe(JSON.stringify(squareAgain.board));
+    expect(Object.keys(hexagon.board.tiles)).toHaveLength(37);
+    expect(hexagon.board.currentPath).toEqual(["-3,0", "-2,0", "-1,0", "0,0", "1,0", "2,0", "3,0"]);
+  });
+
+  it("creates a spiral with an outside entrance, center goal, long route, and buildable cells", () => {
+    const board = createGeneratedBoard({ shape: "spiral", radius: 4 });
+    const state = createGameState({ shape: "spiral", radius: 4 });
+    const buildableCount = Object.values(state.board.tiles).filter((tile) => tile.buildable).length;
+
+    expect(board.mapSettings).toEqual({ shape: "spiral", radius: 4 });
+    expect(board.entranceTileId).toBe("-4,0");
+    expect(board.goalTileId).toBe("0,0");
+    expect(board.tiles["0,0"]?.buildable).toBe(false);
+    expect(state.board.currentPath[0]).toBe("-4,0");
+    expect(state.board.currentPath.at(-1)).toBe("0,0");
+    expect(state.board.currentPath.length).toBeGreaterThan(12);
+    expect(buildableCount).toBeGreaterThan(20);
+  });
+
+  it("exposes generated map settings through public snapshots", () => {
+    const run = new RunController(createGameState({ shape: "hexagon", radius: 3 }));
+
+    expect(run.getSnapshot().board.mapSettings).toEqual({ shape: "hexagon", radius: 3 });
+  });
+});
 
 /** Verifies pathfinding and tower placement behavior on the default board. */
 describe("hex pathing and tower builds", () => {
@@ -19,21 +73,22 @@ describe("hex pathing and tower builds", () => {
     const state = createDefaultGameState();
     const path = findPath(state.board, state.board.entranceTileId, state.board.goalTileId);
 
-    expect(path[0]).toBe("0,1");
-    expect(path.at(-1)).toBe("4,1");
-    expect(path.length).toBeGreaterThan(1);
+    expect(state.board.mapSettings).toEqual(DEFAULT_MAP_GENERATION_SETTINGS);
+    expect(path[0]).toBe("-4,0");
+    expect(path.at(-1)).toBe("0,0");
+    expect(path.length).toBeGreaterThan(DEFAULT_MAP_GENERATION_SETTINGS.radius * 2);
   });
 
   it("creates a tower when the build preserves all required routes", () => {
     // Build on a valid tile and confirm economy, placement, and notices are updated as expected.
     const run = new RunController();
 
-    run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "build-ok" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "build-ok" });
     run.tick();
 
     const snapshot = run.getSnapshot();
     expect(snapshot.towers).toHaveLength(1);
-    expect(snapshot.towers[0]?.tileId).toBe("2,0");
+    expect(snapshot.towers[0]?.tileId).toBe("-1,0");
     expect(snapshot.money).toBe(90);
     expect(snapshot.notices).toEqual([]);
   });
@@ -57,7 +112,7 @@ describe("hex pathing and tower builds", () => {
       }
     ]);
 
-    run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "content-tower" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "content-tower" });
     run.tick();
 
     expect(run.getSnapshot().towers[0]).toMatchObject({
@@ -98,33 +153,33 @@ describe("hex pathing and tower builds", () => {
 
   it("reroutes an active enemy when a tower is built on its projected path", () => {
     // Start a run, block a tile on the active route, then assert rerouting and continued movement.
-    const run = new RunController();
+    const run = new RunController(createGameState({ shape: "square", radius: 2 }));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
     run.tick();
 
-    expect(run.getSnapshot().enemies[0]?.route).toContain("2,1");
+    expect(run.getSnapshot().enemies[0]?.route).toContain("-1,0");
 
-    run.enqueueCommand({ type: "buildTower", tileId: "2,1", commandId: "reroute" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "reroute" });
     run.tick();
 
     const afterBuild = run.getSnapshot();
     expect(afterBuild.notices).toEqual([]);
-    expect(afterBuild.towers[0]?.tileId).toBe("2,1");
-    expect(afterBuild.enemies[0]?.route).not.toContain("2,1");
+    expect(afterBuild.towers[0]?.tileId).toBe("-1,0");
+    expect(afterBuild.enemies[0]?.route).not.toContain("-1,0");
 
     for (let i = 0; i < 180; i += 1) {
       run.tick();
     }
 
     const afterMovement = run.getSnapshot();
-    expect(afterMovement.enemies[0]?.currentTileId).not.toBe("0,1");
-    expect(afterMovement.enemies[0]?.route).not.toContain("2,1");
+    expect(afterMovement.enemies[0]?.currentTileId).not.toBe("-2,0");
+    expect(afterMovement.enemies[0]?.route).not.toContain("-1,0");
   });
 
   it("keeps active enemies moving forward after a mid-edge reroute", () => {
     // Ensure rerouting mid-segment does not reset progress or force enemies to move backward.
-    const run = new RunController();
+    const run = new RunController(createGameState({ shape: "square", radius: 2 }));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
     run.tick();
@@ -134,42 +189,46 @@ describe("hex pathing and tower builds", () => {
     }
 
     const beforeReroute = run.getSnapshot().enemies[0];
-    expect(beforeReroute?.currentTileId).toBe("0,1");
+    expect(beforeReroute?.currentTileId).toBe("-2,0");
     expect(beforeReroute?.routeIndex).toBe(1);
 
-    run.enqueueCommand({ type: "buildTower", tileId: "2,1", commandId: "reroute" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "reroute" });
     run.tick();
 
     const afterReroute = run.getSnapshot().enemies[0];
-    expect(afterReroute?.route).not.toContain("2,1");
+    expect(afterReroute?.route).not.toContain("-1,0");
     expect(afterReroute?.routeIndex).toBe(1);
     expect(afterReroute?.position.x).toBeGreaterThan(beforeReroute?.position.x ?? Number.POSITIVE_INFINITY);
   });
 
   it("rejects a build only when future spawns would have no route to the goal", () => {
     // Confirm the simulator accepts path-preserving builds and rejects the build that fully blocks routing.
-    const run = new RunController();
+    const run = new RunController(createGameState({ shape: "square", radius: 2 }));
 
-    run.enqueueCommand({ type: "buildTower", tileId: "1,1", commandId: "block-center" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "block-center" });
     run.tick();
-    run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "block-upper" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,-1", commandId: "block-upper" });
     run.tick();
-    run.enqueueCommand({ type: "buildTower", tileId: "1,2", commandId: "block-lower" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,1", commandId: "block-lower" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,-2", commandId: "block-corner" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,2", commandId: "block-final" });
     run.tick();
 
     const snapshot = run.getSnapshot();
-    expect(snapshot.towers.map((tower) => tower.tileId)).toEqual(["1,1", "1,0"]);
+    expect(snapshot.towers.map((tower) => tower.tileId)).toEqual(["-1,0", "-1,-1", "-1,1", "-1,-2"]);
     expect(snapshot.notices).toContainEqual({
       code: "buildRejectedNoPath",
-      commandId: "block-lower",
-      tileId: "1,2",
-      tick: 2
+      commandId: "block-final",
+      tileId: "-1,2",
+      tick: 4
     });
   });
 
   it("rejects a build on the tile an active enemy currently occupies", () => {
     // Drive the enemy onto a tile and verify building on that occupied tile is rejected.
-    const run = new RunController();
+    const run = new RunController(createGameState({ shape: "square", radius: 2 }));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
     run.tick();
@@ -180,20 +239,20 @@ describe("hex pathing and tower builds", () => {
       run.tick();
       occupiedTile = run.getSnapshot().enemies[0]?.currentTileId;
 
-      if (occupiedTile === "1,1") {
+      if (occupiedTile === "-1,0") {
         break;
       }
     }
 
-    expect(occupiedTile).toBe("1,1");
+    expect(occupiedTile).toBe("-1,0");
 
-    run.enqueueCommand({ type: "buildTower", tileId: "1,1", commandId: "occupied" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "occupied" });
     run.tick();
 
     expect(run.getSnapshot().notices).toContainEqual({
       code: "buildRejectedOccupiedTile",
       commandId: "occupied",
-      tileId: "1,1",
+      tileId: "-1,0",
       tick: run.getSnapshot().tick - 1
     });
   });
@@ -204,15 +263,23 @@ describe("hex pathing and tower builds", () => {
     state.wave.totalWaves = 1;
     const run = new RunController(state);
 
-    run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "tower" });
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "tower" });
     run.tick();
-    run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "tower-2" });
+    run.enqueueCommand({ type: "buildTower", tileId: "0,-1", commandId: "tower-2" });
     run.tick();
-    run.enqueueCommand({ type: "buildTower", tileId: "3,0", commandId: "tower-3" });
+    run.enqueueCommand({ type: "buildTower", tileId: "1,-1", commandId: "tower-3" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "tower-4" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "-3,1", commandId: "tower-5" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "-3,3", commandId: "tower-6" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "-4,4", commandId: "tower-7" });
     run.tick();
     run.enqueueCommand({ type: "startRun", commandId: "run" });
 
-    for (let i = 0; i < 900; i += 1) {
+    for (let i = 0; i < 1500; i += 1) {
       run.tick();
     }
 
@@ -499,7 +566,7 @@ function runScenario(): string[] {
   const run = new RunController();
   const snapshots: string[] = [];
 
-  run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "build" });
+  run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "build" });
   run.tick();
   snapshots.push(JSON.stringify(run.getSnapshot()));
 
