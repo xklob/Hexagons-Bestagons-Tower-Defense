@@ -71,6 +71,7 @@ const BUILD_BUTTON_WIDTH = 156;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
 const HUD_MARGIN = 16;
+const HUD_PANEL_GAP = 12;
 const PANEL_RADIUS = 8;
 const PROGRESS_HEIGHT = 14;
 
@@ -87,6 +88,7 @@ interface HudMetrics {
   width: number;
   height: number;
   isCompact: boolean;
+  isNarrowDesktop: boolean;
   topPanel: HudHitArea;
   selectedPanel: HudHitArea;
   noticePanel: HudHitArea;
@@ -661,7 +663,8 @@ function buildHudMetrics(): HudMetrics {
   const width = Math.max(app.screen.width, 1);
   const height = Math.max(app.screen.height, 1);
   const isCompact = width < 760;
-  const topHeight = isCompact ? 176 : 72;
+  const isNarrowDesktop = !isCompact && width < 1040;
+  const topHeight = isCompact ? 176 : isNarrowDesktop ? 128 : 72;
   const topPanel = { x: HUD_MARGIN, y: HUD_MARGIN, width: Math.max(0, width - HUD_MARGIN * 2), height: topHeight - 4 };
   const compactBottomMargin = HUD_MARGIN;
   const compactNoticeGap = 10;
@@ -676,7 +679,8 @@ function buildHudMetrics(): HudMetrics {
     compactPreferredSelectedHeight,
     Math.max(compactMinSelectedHeight, compactAvailableBelowTop - compactMinBoardHeight)
   );
-  const selectedHeight = isCompact ? compactSelectedHeight : Math.min(362, Math.max(300, height - topHeight - 124));
+  const nonCompactContentY = topPanel.y + topPanel.height + HUD_PANEL_GAP;
+  const selectedHeight = isCompact ? compactSelectedHeight : Math.min(362, Math.max(300, height - nonCompactContentY - 74));
   const selectedWidth = isCompact ? Math.max(0, width - HUD_MARGIN * 2) : 300;
   const selectedPanel = isCompact
     ? {
@@ -687,7 +691,7 @@ function buildHudMetrics(): HudMetrics {
       }
     : {
         x: Math.max(HUD_MARGIN, width - selectedWidth - HUD_MARGIN),
-        y: topHeight + HUD_MARGIN,
+        y: nonCompactContentY,
         width: selectedWidth,
         height: selectedHeight
       };
@@ -713,14 +717,14 @@ function buildHudMetrics(): HudMetrics {
       }
     : {
         x: HUD_MARGIN,
-        y: topHeight + HUD_MARGIN,
+        y: nonCompactContentY,
         width: Math.max(180, selectedPanel.x - HUD_MARGIN * 2),
-        height: Math.max(180, noticePanel.y - topHeight - HUD_MARGIN * 2)
+        height: Math.max(180, noticePanel.y - HUD_PANEL_GAP - nonCompactContentY)
       };
   const controlsX = isCompact
     ? HUD_MARGIN
     : Math.max(HUD_MARGIN + 360, width - HUD_MARGIN - (CONTROL_BUTTON_WIDTH * 3 + BUTTON_GAP * 2));
-  const controlsY = isCompact ? 82 : 30;
+  const controlsY = isCompact ? 82 : isNarrowDesktop ? 76 : 30;
   const progressWidth = isCompact ? Math.max(120, width - HUD_MARGIN * 2 - 88) : 220;
   const progressX = isCompact ? HUD_MARGIN + 14 : HUD_MARGIN + 390;
   const progressY = isCompact ? 146 : 46;
@@ -729,6 +733,7 @@ function buildHudMetrics(): HudMetrics {
     width,
     height,
     isCompact,
+    isNarrowDesktop,
     topPanel,
     selectedPanel,
     noticePanel,

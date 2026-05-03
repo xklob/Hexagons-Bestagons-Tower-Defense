@@ -130,6 +130,8 @@ Before calling code changes complete, run:
 npm run validate
 ```
 
+For frontend-visible code changes, also run a browser smoke pass with the local `agent-browser` skill. Capture and inspect screenshots across desktop, narrow desktop or tablet, and mobile viewports, and record videos when changed behavior involves animation or a multi-step visible workflow.
+
 For documentation-only changes to this file or other Markdown files, at minimum run:
 
 ```sh

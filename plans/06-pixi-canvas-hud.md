@@ -21,6 +21,8 @@ This work also proves whether `@pixi/ui` is useful for EDHB's HUD direction from
 - [x] (2026-05-03 19:47Z) Ran validation and recorded final outcomes.
 - [x] (2026-05-03 20:10Z) Reviewed desktop and compact browser screenshots, fixed compact HUD overlap, reserved selected-panel button space, cleaned idle wave copy, and reduced selected-range visual weight.
 - [x] (2026-05-03 20:10Z) Re-ran validation and captured updated desktop and mobile screenshots.
+- [x] (2026-05-03 20:21Z) Captured plan-local before screenshots, fixed remaining desktop panel spacing and narrow-desktop top-bar overlap, captured after screenshots across desktop, narrow desktop, mobile, and mobile selected-tile states, and saved an after-implementation workflow video.
+- [x] (2026-05-03 20:21Z) Updated `AGENTS.md`, `PLANS.md`, `README.md`, and `CODESTYLE.md` with durable `agent-browser`, screenshot, and video validation guidance for frontend-visible work.
 
 ## Surprises & Discoveries
 
@@ -32,6 +34,9 @@ This work also proves whether `@pixi/ui` is useful for EDHB's HUD direction from
 
 - Observation: The first compact HUD layout placed controls, wave copy, and resource text too close together, and the selected-tile panel did not reserve vertical space for the Build Tower button.
   Evidence: Browser screenshots at 390x844 showed Start/Pause/Reset overlapping the resource row and wave label, plus the Build Tower button covering the final tower-stat row.
+
+- Observation: The first desktop follow-up still left only a four-pixel gap between the top HUD panel and right-side selected-tile panel, and the 900px-wide layout let the Start button overlap the wave percentage.
+  Evidence: `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png` shows the cramped desktop side-panel gap, and `plans/06-pixi-canvas-hud/screenshots/before-implementation-3.png` shows the narrow-desktop top-bar overlap.
 
 ## Decision Log
 
@@ -51,6 +56,10 @@ This work also proves whether `@pixi/ui` is useful for EDHB's HUD direction from
   Rationale: A canvas HUD with a Build Tower button needs a selected tile context. Selection also gives the player a chance to inspect tower cost and range before spending money.
   Date/Author: 2026-05-03 / Codex.
 
+- Decision: Add an explicit `HUD_PANEL_GAP` and a narrow-desktop top-bar layout.
+  Rationale: Panel spacing should be a deliberate layout rule, not an accidental four-pixel remainder from top-panel height math. Narrow desktop widths still have room for the right-side selected-tile panel, but the top bar needs a taller two-row control layout so the wave percentage and buttons do not collide.
+  Date/Author: 2026-05-03 / Codex.
+
 ## Outcomes & Retrospective
 
 Implemented the Pixi-only canvas HUD. The visible DOM UI is now a single canvas mount; Start, Pause/Resume, Reset, selected-tile details, tower stats, Build Tower, wave percentage, and notices are drawn inside Pixi. `@pixi/ui` was a clean fit for generated-graphics `FancyButton` controls and the wave `ProgressBar`.
@@ -60,6 +69,8 @@ Validation passed with `npm run validate`: strict typecheck, 30 Vitest tests, pa
 Remaining follow-up: this canvas-only starter is not a final accessible UI. A future plan should decide whether to add hidden DOM accessibility mirrors, keyboard navigation, or a separate debug/accessibility shell.
 
 Follow-up UI validation fixed the screenshot issues found after the initial implementation. Compact top-panel rows now separate title/status, resources, controls, and wave progress. The compact selected-tile panel keeps tower stats above a reserved Build Tower button footer, idle runs show `Wave 0/20`, and the selected-tile range preview is lighter so it reads as contextual feedback instead of dominating the board.
+
+Second follow-up UI validation fixed the remaining panel-spacing issues. Desktop now keeps a visible gap between the top HUD and right-side selected-tile panel. The 900px narrow-desktop layout now gives the top bar enough height to put controls below the wave progress row, avoiding overlap. Mobile screenshots still show clean vertical spacing and selected-tile controls.
 
 ## Context and Orientation
 
@@ -150,6 +161,34 @@ Follow-up validation evidence:
     # /tmp/edhb-pixi-hud-fixed-selected.png
     # /tmp/edhb-pixi-hud-fixed-mobile.png
     # /tmp/edhb-pixi-hud-fixed-mobile-selected.png
+
+Plan-local visual evidence:
+
+    plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png
+    # 1280x720 before the final spacing fix; top and selected panels were too close.
+
+    plans/06-pixi-canvas-hud/screenshots/before-implementation-2.png
+    # 390x844 mobile before the final spacing fix; used as a regression baseline.
+
+    plans/06-pixi-canvas-hud/screenshots/before-implementation-3.png
+    # 900x700 before the final spacing fix; Start overlapped the wave percentage.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-1.png
+    # 1280x720 after the final spacing fix; desktop panel gap is visually comfortable.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-2.png
+    # 900x700 after the final spacing fix; top-bar controls no longer overlap wave progress.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-3.png
+    # 390x844 after the final spacing fix; mobile layout remains clean.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-4.png
+    # 390x844 selected-tile state after the final spacing fix; Build Tower is clear.
+
+    plans/06-pixi-canvas-hud/videos/after-implementation-1.webm
+    # Desktop workflow video after the final spacing fix; demonstrates select, build, and start controls.
+
+Revision note: on 2026-05-03, the plan was updated after screenshot review found lingering desktop spacing and narrow-desktop overlap issues. The change records the visual artifacts, the `HUD_PANEL_GAP` and narrow-top-bar decision, and the new repository-wide browser evidence guidance.
 
 ## Interfaces and Dependencies
 
