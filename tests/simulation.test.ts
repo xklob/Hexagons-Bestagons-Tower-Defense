@@ -275,6 +275,38 @@ describe("wave content library", () => {
     });
   });
 
+  it("does not schedule another wave after a losing leak clears the current wave", () => {
+    const run = new RunController(createFastLeakState(2, 10));
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick(10);
+
+    expect(run.getSnapshot()).toMatchObject({
+      status: "lost",
+      health: 0,
+      enemies: [],
+      wave: {
+        status: "spawning",
+        currentWaveNumber: 1,
+        remainingEnemies: 0
+      }
+    });
+
+    run.tick(13);
+
+    expect(run.getSnapshot()).toMatchObject({
+      status: "lost",
+      health: 0,
+      enemies: [],
+      wave: {
+        status: "spawning",
+        currentWaveNumber: 1,
+        remainingEnemies: 0,
+        nextWaveIn: 0
+      }
+    });
+  });
+
   it("moves enemies only for the elapsed post-delay time when a waiting wave starts mid-tick", () => {
     const state = createDefaultGameState();
     state.status = "running";
@@ -430,10 +462,10 @@ function createCollisionState(enemies: EnemyState[]): GameState {
 }
 
 /** Creates a run state where spawned enemies leak immediately so wave sequencing is fast to test. */
-function createFastLeakState(totalWaves: number): GameState {
+function createFastLeakState(totalWaves: number, health = 1000): GameState {
   const state = createDefaultGameState();
 
-  state.player.health = 1000;
+  state.player.health = health;
   state.wave.totalWaves = totalWaves;
   state.board.currentPath = [state.board.entranceTileId];
 

@@ -47,6 +47,10 @@ export function advanceWaveSpawning(
   dt: number,
   allocateEntityId: EntityAllocator
 ): WaveAdvanceResult {
+  if (state.status !== "running") {
+    return { enemyMovementDt: 0 };
+  }
+
   // `spawnDt` is the amount of this tick that can contribute to spawn cadence.
   // It starts as the full tick, then shrinks to only the leftover time if this
   // tick first finishes an inter-wave delay.
@@ -98,6 +102,8 @@ export function advanceWaveSpawning(
 /** Moves the wave cursor forward after a fully spawned wave has cleared. */
 export function advanceClearedWaves(state: GameState): void {
   if (
+    state.status !== "running" ||
+    state.player.health <= 0 ||
     state.wave.status !== "spawning" ||
     state.wave.remainingEnemies > 0 ||
     state.enemies.some(isActiveEnemy)
