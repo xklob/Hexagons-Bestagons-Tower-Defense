@@ -64,6 +64,8 @@ Use the local `agent-browser` skill for browser interaction, screenshots, and vi
 
 For UI changes, start the Vite dev server with `npm run dev`, capture several screenshots across desktop, tablet/narrow desktop, and mobile-sized viewports, and inspect them for regressions, awkward spacing, overlaps, clipping, unreadable text, missing states, and small quality-of-life issues. Also exercise important interactive states such as selected tiles, disabled buttons, active waves, notices, and any newly changed workflow.
 
+Apply the UX quality bar from `DESIGN.md` during that inspection. Do not stop at "nothing overlaps"; check whether controls are centered or intentionally aligned, whether buttons have enough padding from panel borders, whether repeated spacing feels consistent, whether disabled states still read as controls, and whether the interface would pass a professional product-design review.
+
 For ExecPlan-driven frontend work, save before and after screenshots under the plan artifact directory, using paths such as `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png` and `plans/06-pixi-canvas-hud/screenshots/after-implementation-1.png`. Record before and after videos for visible workflows under a sibling `videos/` directory, using names such as `before-implementation-1.webm` and `after-implementation-1.webm`. Compare the before and after artifacts before calling the plan complete, and fix any visible regressions or obvious UX issues that the comparison reveals.
 
 ## Coding Style & Naming Conventions

@@ -66,11 +66,12 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
 // Frame catch-up is a browser-loop safeguard. The simulation still advances in
 // fixed steps so identical commands produce deterministic snapshots.
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
-const CONTROL_BUTTON_WIDTH = 96;
+const CONTROL_BUTTON_WIDTH = 92;
 const BUILD_BUTTON_WIDTH = 156;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
 const HUD_MARGIN = 16;
+const HUD_CONTENT_PADDING = 16;
 const HUD_PANEL_GAP = 12;
 const PANEL_RADIUS = 8;
 const PROGRESS_HEIGHT = 14;
@@ -540,7 +541,7 @@ function drawRunBar(metrics: HudMetrics, currentSnapshot: RunSnapshot): void {
       ? `Wave 0/${currentSnapshot.wave.totalWaves}`
       : `Wave ${currentSnapshot.wave.currentWaveNumber}/${currentSnapshot.wave.totalWaves}`;
   const wavePercent = `${Math.round(currentSnapshot.wave.progressRatio * 100)}%`;
-  const baseX = metrics.topPanel.x + 14;
+  const baseX = metrics.topPanel.x + HUD_CONTENT_PADDING;
   const baseY = metrics.topPanel.y + 10;
   const secondRowY = baseY + 30;
   const waveLabelY = metrics.isCompact ? metrics.progressY - 24 : metrics.progressY - 20;
@@ -571,8 +572,8 @@ function drawSelectedTilePanel(
   tower: TowerCatalogEntrySnapshot | undefined
 ): void {
   const panel = metrics.selectedPanel;
-  const x = panel.x + 14;
-  const y = panel.y + 14;
+  const x = panel.x + HUD_CONTENT_PADDING;
+  const y = panel.y + HUD_CONTENT_PADDING;
   const tileState = selectedTile ? formatTileState(selectedTile) : "Select a tile";
 
   addHudText(selectedTile ? `Tile ${selectedTile.id}` : "No Tile Selected", x, y, "heading");
@@ -584,7 +585,7 @@ function drawSelectedTilePanel(
   }
 
   addHudText(`${formatTowerType(tower.towerType)} Tower`, x, y + 58, "heading");
-  addStatGrid(x, y + 88, panel.width - 28, metrics.isCompact ? 28 : 34, [
+  addStatGrid(x, y + 88, panel.width - HUD_CONTENT_PADDING * 2, metrics.isCompact ? 28 : 34, [
     ["Cost", tower.cost.toString()],
     ["Range", tower.range.toString()],
     ["Damage", tower.damage.toString()],
@@ -603,8 +604,8 @@ function drawSelectedTilePanel(
  * visible until another notice or reset replaces it.
  */
 function drawNotice(metrics: HudMetrics): void {
-  addHudText("Notice", metrics.noticePanel.x + 14, metrics.noticePanel.y + 11, "label");
-  addHudText(latestNotice, metrics.noticePanel.x + 82, metrics.noticePanel.y + 11, "value");
+  addHudText("Notice", metrics.noticePanel.x + HUD_CONTENT_PADDING, metrics.noticePanel.y + 11, "label");
+  addHudText(latestNotice, metrics.noticePanel.x + 84, metrics.noticePanel.y + 11, "value");
 }
 
 /**
@@ -622,8 +623,8 @@ function updateHudControls(
   pauseButton.position.set(metrics.controlsX + CONTROL_BUTTON_WIDTH + BUTTON_GAP, metrics.controlsY);
   resetButton.position.set(metrics.controlsX + (CONTROL_BUTTON_WIDTH + BUTTON_GAP) * 2, metrics.controlsY);
   buildButton.position.set(
-    metrics.selectedPanel.x + metrics.selectedPanel.width - BUILD_BUTTON_WIDTH - 14,
-    metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - 14
+    metrics.selectedPanel.x + (metrics.selectedPanel.width - BUILD_BUTTON_WIDTH) / 2,
+    metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
   );
 
   startButton.enabled = snapshot.status === "ready";
@@ -708,6 +709,7 @@ function buildHudMetrics(): HudMetrics {
         width: Math.max(220, selectedPanel.x - HUD_MARGIN * 2),
         height: 42
       };
+  const controlGroupWidth = CONTROL_BUTTON_WIDTH * 3 + BUTTON_GAP * 2;
   const boardViewport = isCompact
     ? {
         x: HUD_MARGIN,
@@ -722,9 +724,13 @@ function buildHudMetrics(): HudMetrics {
         height: Math.max(180, noticePanel.y - HUD_PANEL_GAP - nonCompactContentY)
       };
   const controlsX = isCompact
-    ? HUD_MARGIN
-    : Math.max(HUD_MARGIN + 360, width - HUD_MARGIN - (CONTROL_BUTTON_WIDTH * 3 + BUTTON_GAP * 2));
-  const controlsY = isCompact ? 82 : isNarrowDesktop ? 76 : 30;
+    ? topPanel.x + (topPanel.width - controlGroupWidth) / 2
+    : topPanel.x + topPanel.width - HUD_CONTENT_PADDING - controlGroupWidth;
+  const controlsY = isCompact
+    ? 82
+    : isNarrowDesktop
+      ? topPanel.y + topPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
+      : topPanel.y + (topPanel.height - BUTTON_HEIGHT) / 2;
   const progressWidth = isCompact ? Math.max(120, width - HUD_MARGIN * 2 - 88) : 220;
   const progressX = isCompact ? HUD_MARGIN + 14 : HUD_MARGIN + 390;
   const progressY = isCompact ? 146 : 46;

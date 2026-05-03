@@ -23,6 +23,7 @@ This work also proves whether `@pixi/ui` is useful for EDHB's HUD direction from
 - [x] (2026-05-03 20:10Z) Re-ran validation and captured updated desktop and mobile screenshots.
 - [x] (2026-05-03 20:21Z) Captured plan-local before screenshots, fixed remaining desktop panel spacing and narrow-desktop top-bar overlap, captured after screenshots across desktop, narrow desktop, mobile, and mobile selected-tile states, and saved an after-implementation workflow video.
 - [x] (2026-05-03 20:21Z) Updated `AGENTS.md`, `PLANS.md`, `README.md`, and `CODESTYLE.md` with durable `agent-browser`, screenshot, and video validation guidance for frontend-visible work.
+- [x] (2026-05-03 20:31Z) Captured fresh before screenshots and video for the button alignment/padding review, updated `DESIGN.md`, `AGENTS.md`, `PLANS.md`, and `CODESTYLE.md` with a UX-professional-grade quality bar, centered compact and footer buttons, added consistent button insets, and captured after screenshots plus an after workflow video.
 
 ## Surprises & Discoveries
 
@@ -37,6 +38,9 @@ This work also proves whether `@pixi/ui` is useful for EDHB's HUD direction from
 
 - Observation: The first desktop follow-up still left only a four-pixel gap between the top HUD panel and right-side selected-tile panel, and the 900px-wide layout let the Start button overlap the wave percentage.
   Evidence: `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png` shows the cramped desktop side-panel gap, and `plans/06-pixi-canvas-hud/screenshots/before-implementation-3.png` shows the narrow-desktop top-bar overlap.
+
+- Observation: The next UI review found professional-polish issues even after overlap was resolved: compact top buttons were left-biased, desktop and narrow-desktop top buttons sat too close to the right panel edge, and the Build Tower button was edge-aligned instead of centered in its footer.
+  Evidence: `plans/06-pixi-canvas-hud/screenshots/before-implementation-4.png`, `before-implementation-5.png`, and `before-implementation-6.png` show the current branch before the alignment pass.
 
 ## Decision Log
 
@@ -60,6 +64,10 @@ This work also proves whether `@pixi/ui` is useful for EDHB's HUD direction from
   Rationale: Panel spacing should be a deliberate layout rule, not an accidental four-pixel remainder from top-panel height math. Narrow desktop widths still have room for the right-side selected-tile panel, but the top bar needs a taller two-row control layout so the wave percentage and buttons do not collide.
   Date/Author: 2026-05-03 / Codex.
 
+- Decision: Add a UX quality bar to `DESIGN.md` and enforce centered or intentionally railed button placement with shared padding constants.
+  Rationale: The remaining issues were not hard rendering bugs; they were product-design polish failures. Control documents need to require a professional UX review, and the HUD code needs named spacing rules so button placement, footer alignment, and panel padding are deliberate across breakpoints.
+  Date/Author: 2026-05-03 / Codex.
+
 ## Outcomes & Retrospective
 
 Implemented the Pixi-only canvas HUD. The visible DOM UI is now a single canvas mount; Start, Pause/Resume, Reset, selected-tile details, tower stats, Build Tower, wave percentage, and notices are drawn inside Pixi. `@pixi/ui` was a clean fit for generated-graphics `FancyButton` controls and the wave `ProgressBar`.
@@ -71,6 +79,8 @@ Remaining follow-up: this canvas-only starter is not a final accessible UI. A fu
 Follow-up UI validation fixed the screenshot issues found after the initial implementation. Compact top-panel rows now separate title/status, resources, controls, and wave progress. The compact selected-tile panel keeps tower stats above a reserved Build Tower button footer, idle runs show `Wave 0/20`, and the selected-tile range preview is lighter so it reads as contextual feedback instead of dominating the board.
 
 Second follow-up UI validation fixed the remaining panel-spacing issues. Desktop now keeps a visible gap between the top HUD and right-side selected-tile panel. The 900px narrow-desktop layout now gives the top bar enough height to put controls below the wave progress row, avoiding overlap. Mobile screenshots still show clean vertical spacing and selected-tile controls.
+
+Third follow-up UI validation raised the project standard and corrected the remaining button placement issues. `DESIGN.md` now defines a UX quality bar for frontend work, and the HUD uses shared internal padding, centered compact control groups, a right-side top-control rail with real inset on desktop, and centered Build Tower footer actions. The after screenshots show improved balance at 1280x720, 900x700, 390x844, mobile selected-tile, and desktop selected-tile states.
 
 ## Context and Orientation
 
@@ -188,7 +198,41 @@ Plan-local visual evidence:
     plans/06-pixi-canvas-hud/videos/after-implementation-1.webm
     # Desktop workflow video after the final spacing fix; demonstrates select, build, and start controls.
 
+UX quality pass evidence:
+
+    plans/06-pixi-canvas-hud/screenshots/before-implementation-4.png
+    # 1280x720 before button alignment and padding polish; top controls were too close to the right panel edge.
+
+    plans/06-pixi-canvas-hud/screenshots/before-implementation-5.png
+    # 900x700 before button alignment and padding polish; top controls needed a clearer rail and padding rhythm.
+
+    plans/06-pixi-canvas-hud/screenshots/before-implementation-6.png
+    # 390x844 before button alignment and padding polish; top controls were left-biased.
+
+    plans/06-pixi-canvas-hud/videos/before-implementation-1.webm
+    # Before video baseline for the button alignment and padding review.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-5.png
+    # 1280x720 after button polish; top controls have right inset and Build Tower is centered.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-6.png
+    # 900x700 after button polish; top controls are aligned to a clear rail with padding.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-7.png
+    # 390x844 after button polish; top controls are centered in the panel.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-8.png
+    # 390x844 selected-tile state after button polish; Build Tower is centered in the selected panel footer.
+
+    plans/06-pixi-canvas-hud/screenshots/after-implementation-9.png
+    # 1280x720 selected-tile state after button polish; footer action is centered and readable.
+
+    plans/06-pixi-canvas-hud/videos/after-implementation-2.webm
+    # After video for the centered select, build, and start workflow.
+
 Revision note: on 2026-05-03, the plan was updated after screenshot review found lingering desktop spacing and narrow-desktop overlap issues. The change records the visual artifacts, the `HUD_PANEL_GAP` and narrow-top-bar decision, and the new repository-wide browser evidence guidance.
+
+Revision note: on 2026-05-03, the plan was updated again after UX review found button centering and container-padding issues. The change records the new design quality bar, the before and after artifacts, and the alignment/padding implementation decisions.
 
 ## Interfaces and Dependencies
 

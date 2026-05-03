@@ -62,6 +62,8 @@ Validation is not optional. Include instructions to run tests, to start the syst
 
 For frontend-visible validation, include exact `agent-browser` commands or clearly described browser steps for screenshots and video recordings. The plan should specify the viewport sizes, interaction states, and artifact paths to capture, and acceptance should require a human inspection pass for spacing, overlap, clipping, readability, regressions, and small UX issues.
 
+That inspection pass must apply the UX quality bar in `DESIGN.md`. It should explicitly review whether panels and controls feel intentionally composed, whether button groups are centered or aligned to a clear rail with adequate internal padding, whether repeated gaps follow a consistent rhythm, and whether the result would satisfy a professional product-design review rather than merely compiling or avoiding hard overlap.
+
 Documentation changes that are part of the feature are also subject to validation. If the ExecPlan includes updates to `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, `CODESTYLE.md`, or another in-scope root-level `ALLCAPS.md` file, specify what a reviewer should check to confirm those files match the implemented behavior and remain consistent with the code layout and user-visible result.
 
 Capture evidence. When your steps produce terminal output, short diffs, or logs, include them inside the single fenced block as indented examples. Keep them concise and focused on what proves success. If you need to include a patch, prefer file-scoped diffs or small excerpts that a reader can recreate by following your instructions rather than pasting large blobs.

@@ -44,6 +44,16 @@ The exact palette is still provisional. The Pixi starter should use these semant
 
 ## 4. Component Stylings
 
+### UX Quality Bar
+
+Every frontend or UI-facing change must include a UX quality pass before it is called complete. Treat this as a professional product-design review, not a quick visual smoke test. The pass must inspect alignment, spacing, padding, visual hierarchy, readability, control affordance, disabled and active states, interaction feedback, and responsive behavior across desktop, narrow desktop or tablet, and mobile viewports.
+
+Panels and controls should feel intentionally placed. Buttons must have visible breathing room inside their containing panel, and button groups should either be centered in their container or aligned to a clear layout rail with equal internal padding from the nearest panel edge. A button should not sit flush against a panel border, drift visually off-center in a footer, or crowd adjacent text. Repeated gaps should use named layout constants rather than one-off numbers.
+
+Text should fit its container without overlap, clipping, or awkward wrapping. Numeric readouts should align consistently enough that scanning values feels deliberate. Empty space is acceptable when it preserves hierarchy, but it should read as intentional composition rather than unbalanced leftover area.
+
+Before and after screenshots are review artifacts. For each UI change, compare the images directly and look for issues at the same level as a human product review: uneven padding, uncentered controls, cramped rows, inconsistent spacing between panels, weak disabled-state contrast, hidden affordances, or any interaction state that feels unfinished. Fix issues of that caliber before final validation.
+
 ### Board and Simulation Views
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.
@@ -53,6 +63,8 @@ The current Pixi starter should remain board-first: the canvas gets the full vis
 ### Buttons
 
 Controls should use compact canvas buttons for build, pause, wave, reset, and debug commands. Disabled and invalid states must be visually distinct. The current starter uses `@pixi/ui` controls backed by simple generated Pixi graphics rather than bitmap art assets.
+
+Button groups must have enough internal padding from their containing panel to read as intentionally placed. On compact layouts, primary control groups should be centered horizontally unless a stronger layout rail exists. Footer actions such as Build Tower should be centered within the footer area, not merely pushed to the nearest edge. Label text must remain centered inside the button in every state.
 
 ### Cards / Containers
 
@@ -65,6 +77,8 @@ Snapshot/debug views should show current tick when needed, health, money, wave s
 ## 5. Layout Principles
 
 The default gameplay layout should be board-first. Supporting panels should preserve board visibility and avoid hiding active routes or enemies. Desktop can use side panels; smaller layouts should collapse controls around the board without turning the board into a tiny preview.
+
+Use a consistent spacing rhythm. Adjacent HUD panels should have a deliberate gap. Internal panel padding should be large enough that text and controls do not feel attached to the border. When the layout changes at a breakpoint, verify that the new arrangement still respects the same visual rhythm instead of only avoiding hard overlap.
 
 ## 6. Motion & Interaction Notes
 
