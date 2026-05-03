@@ -241,6 +241,19 @@ export interface ProjectileSnapshot {
   destroyed: boolean;
 }
 
+/** Copy-safe tower catalog entry exposed so UI can describe available builds. */
+export interface TowerCatalogEntrySnapshot {
+  towerType: TowerTypeId;
+  cost: number;
+  range: number;
+  fireRate: number;
+  damage: number;
+  projectileSpeed: number;
+  projectileRadius: number;
+  projectileMaxAge: number;
+  canAfford: boolean;
+}
+
 /** Copy-safe wave-sequence debug view exposed in snapshots. */
 export interface WaveSnapshot {
   status: WaveStatus;
@@ -252,6 +265,10 @@ export interface WaveSnapshot {
   remainingEnemies: number;
   nextSpawnIn: number;
   nextWaveIn: number;
+  currentWaveEnemyCount: number | null;
+  spawnedEnemyCount: number;
+  clearedEnemyCount: number;
+  progressRatio: number;
 }
 
 /** Complete immutable-facing view returned to external callers after each tick. */
@@ -265,6 +282,7 @@ export interface RunSnapshot {
   board: BoardSnapshot;
   enemies: EnemySnapshot[];
   towers: TowerSnapshot[];
+  towerCatalog: TowerCatalogEntrySnapshot[];
   projectiles: ProjectileSnapshot[];
   notices: SimulationNotice[];
 }

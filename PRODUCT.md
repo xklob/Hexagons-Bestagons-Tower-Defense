@@ -43,7 +43,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Snapshots and Notices
 
-`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, path, towers, enemies, projectiles, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, and countdowns for the next spawn or wave. The render-relevant stats include the board tile radius, tower type and range, enemy type, enemy maximum health, enemy radius, and projectile radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
+`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, path, towers, tower catalog, enemies, projectiles, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower cost, tower range, tower fire rate, tower damage, projectile speed, projectile radius, projectile max age, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
 
 ### Scenario Replay Tooling
 
@@ -51,7 +51,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Pixi Frontend Starter
 
-`Frontend`: `npm run dev` serves a Vite-powered Pixi.js starter from `index.html` and `src/frontend/`. The starter creates a `RunController`, renders the default board, route, towers, enemies, projectiles, snapshot counters, and wave progress, and sends `buildTower` and `startRun` commands through the public controller boundary. Gameplay scale, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots. It is a local development surface, not a deployed application or complete UI.
+`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter creates a `RunController`, renders the default board, route, towers, enemies, projectiles, canvas HUD, wave percentage, selected-tile details, tower catalog stats, notices, and canvas controls for start, pause/resume, reset, and build. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command. Gameplay scale, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
 
 ### Agent Runtime Defaults
 
@@ -73,11 +73,11 @@ A contributor defines a scenario with a name, tick count, and commands scheduled
 
 ### Run the Pixi Starter
 
-A contributor runs `npm run dev`, opens the local Vite URL, starts the run, and clicks buildable hexes. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
+A contributor runs `npm run dev`, opens the local Vite URL, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board, and builds from the selected-tile HUD panel. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
 
 ## 5. Product Constraints and Known Limits
 
-- The frontend is a small Pixi.js starter, not a full playable game UI, polished renderer, editor, or deployed application.
+- The frontend is a small Pixi.js and `@pixi/ui` starter, not a full playable game UI, polished renderer, editor, accessible final interface, or deployed application.
 - There is no audio layer, VFX layer, persistence, save/load system, content editor, or deployed application.
 - Only one small default board, one starter tower, and one enemy type are implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.

@@ -48,11 +48,11 @@ The exact palette is still provisional. The Pixi starter should use these semant
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.
 
-The current Pixi starter should remain board-first: the canvas gets the main space, while compact DOM controls and snapshot counters sit around it. The starter should not become a marketing page or a decorative dashboard.
+The current Pixi starter should remain board-first: the canvas gets the full visible application surface, and compact HUD panels sit inside that canvas. The starter should not become a marketing page or a decorative dashboard.
 
 ### Buttons
 
-Controls should use compact icon or icon-plus-label buttons for build, pause, speed, wave, and debug commands. Disabled and invalid states must be visually distinct.
+Controls should use compact canvas buttons for build, pause, wave, reset, and debug commands. Disabled and invalid states must be visually distinct. The current starter uses `@pixi/ui` controls backed by simple generated Pixi graphics rather than bitmap art assets.
 
 ### Cards / Containers
 
@@ -60,7 +60,7 @@ Use cards only for repeated items, modals, or focused tools. Avoid card-in-card 
 
 ### Data Display
 
-Snapshot/debug views should show current tick, health, money, wave state, selected entity, notices, and pathing status in a restrained panel.
+Snapshot/debug views should show current tick when needed, health, money, wave state, wave percentage, selected tile, tower catalog stats, notices, and pathing status in restrained canvas panels.
 
 ## 5. Layout Principles
 

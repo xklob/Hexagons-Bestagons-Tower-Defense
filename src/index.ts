@@ -38,6 +38,7 @@ export type {
   SimulationNotice,
   SimulationNoticeCode,
   TileId,
+  TowerCatalogEntrySnapshot,
   TowerTypeId,
   TowerState,
   TowerSnapshot,
