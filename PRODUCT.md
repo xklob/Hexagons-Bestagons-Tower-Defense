@@ -40,6 +40,10 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 `Core`: `RunSnapshot` exposes tick, time, status, health, money, board, path, towers, enemies, projectiles, and structured `SimulationNotice` records. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
 
+### Scenario Replay Tooling
+
+`Core`: `runScenario` accepts named TypeScript scenario definitions with scheduled `GameCommand` values, advances a `RunController` for a fixed number of ticks, and returns compact per-tick trace frames plus the final `RunSnapshot`. Scenario tooling is for deterministic engine tests and debugging, not for saved replay files or content authoring.
+
 ### Agent Runtime Defaults
 
 `Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model.
@@ -54,10 +58,15 @@ A contributor installs dependencies with `npm install`, runs `npm run validate`,
 
 A caller creates a `RunController`, enqueues build and wave commands, advances ticks with `tick(FIXED_DT)`, and reads `getSnapshot()` to inspect the result. The workflow ends at a snapshot, not at a rendered screen.
 
+### Run a Scenario Definition
+
+A contributor defines a scenario with a name, tick count, and commands scheduled by tick, then calls `runScenario`. The workflow ends with a final snapshot and trace frames that can be compared in tests.
+
 ## 5. Product Constraints and Known Limits
 
 - There is no frontend, renderer, audio layer, VFX layer, persistence, save/load system, editor, or deployed application.
 - Only one small default board, one starter tower, one enemy type, and one deterministic wave are implemented.
+- Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
 - The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
 - `SimulationNotice` codes are not end-user copy. A future UI must translate them into readable messages.
 - The current pathfinding is unweighted BFS over axial hex neighbors. Terrain weights, flying enemies, and per-enemy movement rules are not implemented.
@@ -81,4 +90,4 @@ When current behavior changes, update this file in the same change.
 
 - What does `EDHB` stand for in product-facing copy?
 - Which rendering stack should eventually consume simulation snapshots?
-- How rich should the first content set be before frontend work begins?
+- How rich should the TypeScript scenario suite and first content set be before frontend work begins?

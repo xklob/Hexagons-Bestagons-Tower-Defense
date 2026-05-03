@@ -14,6 +14,7 @@ There is no web, canvas, or rendering framework yet. Frontend work is intentiona
 - Fires free, non-homing projectiles that use swept collision detection against enemies.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
 - Produces read-only snapshots for tests and future UI/rendering layers.
+- Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
 
 ## Repository Layout
 
@@ -66,6 +67,26 @@ const snapshot = run.getSnapshot();
 ```
 
 `RunController` owns mutable simulation state. Callers submit commands and read `RunSnapshot`; they should not mutate internal state directly.
+
+For repeatable engine scenarios, use `runScenario`:
+
+```ts
+import { runScenario } from "edhb";
+
+const result = runScenario({
+  name: "starter tower wave",
+  ticks: 601,
+  commands: [
+    { atTick: 0, command: { type: "buildTower", tileId: "1,0" } },
+    { atTick: 1, command: { type: "startWave" } }
+  ]
+});
+
+const finalStatus = result.finalSnapshot.status;
+const trace = result.trace;
+```
+
+Scenario definitions run through the same public command and snapshot boundary as direct `RunController` callers.
 
 ## Development Conventions
 
