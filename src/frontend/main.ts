@@ -89,8 +89,8 @@ const entityLayer = new Graphics();
 
 app.stage.addChild(boardLayer, pathLayer, rangeLayer, entityLayer);
 
-let run = new RunController();
-let snapshot = run.getSnapshot();
+let controller = new RunController();
+let snapshot = controller.getSnapshot();
 let paused = false;
 let accumulator = 0;
 let latestNotice = "Ready";
@@ -107,8 +107,8 @@ pauseButton.addEventListener("click", () => {
 });
 
 resetButton.addEventListener("click", () => {
-  run = new RunController();
-  snapshot = run.getSnapshot();
+  controller = new RunController();
+  snapshot = controller.getSnapshot();
   paused = false;
   accumulator = 0;
   latestNotice = "Ready";
@@ -138,11 +138,11 @@ app.ticker.add((ticker) => {
   accumulator = Math.min(accumulator + ticker.deltaMS / 1000, MAX_FRAME_CATCHUP_SECONDS);
 
   while (accumulator >= FIXED_DT) {
-    run.tick(FIXED_DT);
+    controller.tick(FIXED_DT);
     accumulator -= FIXED_DT;
   }
 
-  snapshot = run.getSnapshot();
+  snapshot = controller.getSnapshot();
   render();
 });
 
@@ -161,10 +161,10 @@ function getRequiredElement<T extends HTMLElement>(id: string): T {
 
 /** Applies one public command and advances a single deterministic tick. */
 function enqueueAndStep(command: Parameters<RunController["enqueueCommand"]>[0]): void {
-  run.enqueueCommand(command);
-  run.tick(FIXED_DT);
+  controller.enqueueCommand(command);
+  controller.tick(FIXED_DT);
   accumulator = 0;
-  snapshot = run.getSnapshot();
+  snapshot = controller.getSnapshot();
   render();
 }
 
