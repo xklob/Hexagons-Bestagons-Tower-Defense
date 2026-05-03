@@ -33,6 +33,7 @@ import type {
   TileId,
   Vec2
 } from "../index.js";
+import { drawHex, findTileAtPoint, squaredDistance, toScreen, type BoardLayout } from "./lib.js";
 
 // Pixi colors are plain numeric RGB hex values. Keeping them together makes it
 // easier to tune the starter's visual language without hunting through drawing
@@ -72,18 +73,6 @@ const WORLD_TILE_RADIUS = 32;
 const STARTER_TOWER_RANGE = 125;
 const DRONE_MAX_HP = 18;
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
-
-/** Screen transform used to draw backend world coordinates into the Pixi canvas. */
-interface BoardLayout {
-  /** Pixel-space X translation applied after scaling a world-space point. */
-  offsetX: number;
-  /** Pixel-space Y translation applied after scaling a world-space point. */
-  offsetY: number;
-  /** Multiplier from backend world units to canvas pixels. */
-  scale: number;
-  /** Rendered hex radius in pixels after scaling and visual spacing. */
-  tileRadius: number;
-}
 
 // `index.html` owns these elements. Fetching them once at startup keeps the rest
 // of the file strongly typed and lets the app fail loudly if the markup changes.
@@ -484,51 +473,6 @@ function chooseTileFill(tile: BoardTileSnapshot, isEntrance: boolean, isGoal: bo
 }
 
 /**
- * Draws one pointy-top hex in screen space.
- *
- * Pixi's `Graphics` API is chainable: first describe the polygon, then fill it,
- * then stroke its outline.
- */
-function drawHex(
-  graphics: Graphics,
-  center: Vec2,
-  radius: number,
-  fillColor: number,
-  strokeColor: number,
-  alpha: number
-): void {
-  graphics
-    .poly(hexPoints(center, radius))
-    .fill({ color: fillColor, alpha })
-    .stroke({ color: strokeColor, alpha: 0.86, width: Math.max(1, radius * 0.04) });
-}
-
-/**
- * Returns six vertices for a pointy-top hex as Pixi's flat point array.
- *
- * Pixi accepts polygons as `[x0, y0, x1, y1, ...]`. The `-30` degree offset
- * makes the hex point upward instead of having a flat top.
- */
-function hexPoints(center: Vec2, radius: number): number[] {
-  const points: number[] = [];
-
-  for (let side = 0; side < 6; side += 1) {
-    const angle = (Math.PI / 180) * (60 * side - 30);
-    points.push(center.x + radius * Math.cos(angle), center.y + radius * Math.sin(angle));
-  }
-
-  return points;
-}
-
-/** Converts a world-space backend position into Pixi screen coordinates. */
-function toScreen(point: Vec2, layout: BoardLayout): Vec2 {
-  return {
-    x: point.x * layout.scale + layout.offsetX,
-    y: point.y * layout.scale + layout.offsetY
-  };
-}
-
-/**
  * Converts a pointer event to canvas-local screen coordinates.
  *
  * `clientX` and `clientY` are relative to the browser viewport. Subtracting the
@@ -544,29 +488,6 @@ function getCanvasPoint(event: PointerEvent): Vec2 {
 }
 
 /**
- * Finds the nearest tile whose visible hex area contains the pointer.
- *
- * This uses a circular radius around each hex center. That is slightly simpler
- * than exact hex-polygon hit testing and is good enough for the starter board.
- */
-function findTileAtPoint(point: Vec2, currentSnapshot: RunSnapshot, layout: BoardLayout): BoardTileSnapshot | undefined {
-  let bestTile: BoardTileSnapshot | undefined;
-  let bestDistance = Number.POSITIVE_INFINITY;
-
-  for (const tile of currentSnapshot.board.tiles) {
-    const center = toScreen(tile.center, layout);
-    const distanceSquared = squaredDistance(point, center);
-
-    if (distanceSquared < bestDistance && distanceSquared <= layout.tileRadius * layout.tileRadius) {
-      bestDistance = distanceSquared;
-      bestTile = tile;
-    }
-  }
-
-  return bestTile;
-}
-
-/**
  * Formats machine-readable simulation feedback into starter UI copy.
  *
  * Keeping this translation here preserves the rule that backend notices stay
@@ -575,11 +496,4 @@ function findTileAtPoint(point: Vec2, currentSnapshot: RunSnapshot, layout: Boar
 function formatNotice(notice: SimulationNotice): string {
   const tileSuffix = notice.tileId ? ` (${notice.tileId})` : "";
   return `${NOTICE_TEXT[notice.code]}${tileSuffix}`;
-}
-
-/** Small local helper to avoid repeated square roots during hit testing. */
-function squaredDistance(a: Vec2, b: Vec2): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return dx * dx + dy * dy;
 }
