@@ -12,10 +12,11 @@ import type {
   GameState,
   ProjectileSnapshot,
   RunSnapshot,
+  TowerCatalogEntrySnapshot,
   TowerSnapshot,
   WaveSnapshot
 } from "./types.js";
-import { getWaveDefinition } from "./content.js";
+import { DEFAULT_GAME_CONTENT, getWaveDefinition } from "./content.js";
 
 /** Builds the complete public view for the current tick. */
 export function buildSnapshot(state: GameState): RunSnapshot {
@@ -36,6 +37,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     },
     enemies: state.enemies.map(toEnemySnapshot),
     towers: state.towers.map(toTowerSnapshot),
+    towerCatalog: buildTowerCatalogSnapshot(state),
     projectiles: state.projectiles.map(toProjectileSnapshot),
     notices: state.notices.map((notice) => ({ ...notice }))
   };
@@ -45,6 +47,14 @@ export function buildSnapshot(state: GameState): RunSnapshot {
 function buildWaveSnapshot(state: GameState): WaveSnapshot {
   const wave =
     state.wave.currentWaveIndex === null ? undefined : getWaveDefinition(state.wave.currentWaveIndex);
+  const currentWaveEnemyCount = wave?.enemyCount ?? null;
+  const activeEnemyCount = state.enemies.filter((enemy) => !enemy.dead && !enemy.reachedGoal).length;
+  const spawnedEnemyCount = currentWaveEnemyCount === null ? 0 : currentWaveEnemyCount - state.wave.remainingEnemies;
+  const clearedEnemyCount = Math.max(0, spawnedEnemyCount - activeEnemyCount);
+  const progressRatio =
+    currentWaveEnemyCount === null || currentWaveEnemyCount === 0
+      ? 0
+      : clampRatio(clearedEnemyCount / currentWaveEnemyCount);
 
   return {
     status: state.wave.status,
@@ -55,8 +65,32 @@ function buildWaveSnapshot(state: GameState): WaveSnapshot {
     totalWaves: state.wave.totalWaves,
     remainingEnemies: state.wave.remainingEnemies,
     nextSpawnIn: state.wave.status === "spawning" ? state.wave.nextSpawnTimer : 0,
-    nextWaveIn: state.wave.status === "waiting" ? state.wave.nextWaveTimer : 0
+    nextWaveIn: state.wave.status === "waiting" ? state.wave.nextWaveTimer : 0,
+    currentWaveEnemyCount,
+    spawnedEnemyCount,
+    clearedEnemyCount,
+    progressRatio
   };
+}
+
+/** Copies tower content stats plus current affordability for frontend build UI. */
+function buildTowerCatalogSnapshot(state: GameState): TowerCatalogEntrySnapshot[] {
+  return Object.values(DEFAULT_GAME_CONTENT.towers).map((tower) => ({
+    towerType: tower.towerType,
+    cost: tower.cost,
+    range: tower.range,
+    fireRate: tower.fireRate,
+    damage: tower.damage,
+    projectileSpeed: tower.projectileSpeed,
+    projectileRadius: tower.projectileRadius,
+    projectileMaxAge: tower.projectileMaxAge,
+    canAfford: state.player.money >= tower.cost
+  }));
+}
+
+/** Keeps progress values stable for callers even if custom test states drift outside normal bounds. */
+function clampRatio(value: number): number {
+  return Math.max(0, Math.min(value, 1));
 }
 
 /** Copies one board tile and derives the public `blocked` flag from tower occupancy. */

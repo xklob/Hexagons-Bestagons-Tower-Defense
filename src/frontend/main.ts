@@ -1,29 +1,20 @@
 /**
- * Browser starter for EDHB's first Pixi.js surface.
+ * Browser starter for EDHB's Pixi-only canvas surface.
  *
- * Rendering is snapshot-driven: this file uses the public `RunController`
- * boundary, enqueues commands from UI input, and never mutates backend state
- * directly.
+ * Rendering and controls are snapshot-driven: this file creates a Pixi
+ * `Application`, draws the board from `RunSnapshot` values, and sends user
+ * intent back through `RunController.enqueueCommand`. The HUD is also inside
+ * Pixi, using `@pixi/ui` buttons and progress components instead of visible DOM
+ * controls.
  *
- * Read this file as browser glue rather than gameplay logic. The rough flow is:
- *
- * 1. Grab the HTML controls from `index.html`.
- * 2. Create one Pixi `Application`, which owns the canvas and render loop.
- * 3. Keep a `RunController` as the only mutable simulation object.
- * 4. On clicks, enqueue public commands such as `startRun` or `buildTower`.
- * 5. On each animation frame, advance fixed simulation ticks and redraw from
- *    the latest read-only snapshot.
- *
- * A few frontend terms used below:
- *
- * - "world space" means backend simulation coordinates from snapshots.
- * - "screen space" means pixel coordinates inside the browser canvas.
- * - Pixi's "stage" is the root container for everything drawn on the canvas.
- * - `Graphics` is Pixi's immediate-shape drawing helper for circles, lines,
- *   polygons, and rectangles.
+ * Read this file as browser glue rather than gameplay logic. Backend state is
+ * never mutated here. Tile clicks only select board cells, HUD buttons enqueue
+ * public commands, and every redraw is rebuilt from the latest copy-safe
+ * snapshot.
  */
 
-import { Application, Graphics } from "pixi.js";
+import { FancyButton, ProgressBar } from "@pixi/ui";
+import { Application, Container, Graphics, Text } from "pixi.js";
 import { FIXED_DT, RunController } from "../index.js";
 import type {
   BoardTileSnapshot,
@@ -31,32 +22,38 @@ import type {
   SimulationNotice,
   SimulationNoticeCode,
   TileId,
+  TowerCatalogEntrySnapshot,
   Vec2
 } from "../index.js";
-import { drawHex, findTileAtPoint, squaredDistance, toScreen, type BoardLayout } from "./lib.js";
+import { drawHex, findTileAtPoint, toScreen, type BoardLayout } from "./lib.js";
 
-// Pixi colors are plain numeric RGB hex values. Keeping them together makes it
-// easier to tune the starter's visual language without hunting through drawing
-// code.
+// Pixi colors are numeric RGB values. Keeping semantic roles together lets the
+// starter evolve its HUD styling without mixing palette edits into gameplay code.
 const COLORS = {
   field: 0x11140f,
-  panel: 0x1a2018,
+  panel: 0x18202f,
+  panelMuted: 0x101820,
+  panelWarm: 0x2b281d,
   grid: 0x586251,
   gridMuted: 0x343d34,
   path: 0x60a5fa,
   command: 0x2dd4bf,
+  commandHover: 0x5eead4,
+  commandPressed: 0x14b8a6,
   threat: 0xf43f5e,
   projectile: 0xf59e0b,
   text: 0xf8fafc,
+  textMuted: 0x94a3b8,
   tile: 0x222a20,
   tileBuildable: 0x263226,
   tileBlocked: 0x43513f,
   entrance: 0x2dd4bf,
-  goal: 0xf59e0b
+  goal: 0xf59e0b,
+  disabled: 0x3a4651
 } as const;
 
-// The backend emits machine-readable notice codes so core simulation state does
-// not contain UI copy. This frontend layer translates those codes into text.
+// The backend emits stable notice codes. Canvas HUD copy belongs here so the
+// simulation state remains machine-readable.
 const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   buildRejectedNoPath: "Build rejected: path would be blocked.",
   buildRejectedOccupiedTile: "Build rejected: enemy occupies that tile.",
@@ -66,35 +63,49 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   runAlreadyStarted: "Run has already started."
 };
 
-// Frame catch-up is purely a browser loop concern. Gameplay scale, range, and
-// health values come from snapshots so rendering follows the current run state.
+// Frame catch-up is a browser-loop safeguard. The simulation still advances in
+// fixed steps so identical commands produce deterministic snapshots.
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
+const CONTROL_BUTTON_WIDTH = 92;
+const BUILD_BUTTON_WIDTH = 156;
+const BUTTON_HEIGHT = 36;
+const BUTTON_GAP = 8;
+const HUD_MARGIN = 16;
+const HUD_CONTENT_PADDING = 16;
+const HUD_PANEL_GAP = 12;
+const PANEL_RADIUS = 8;
+const PROGRESS_HEIGHT = 14;
 
-// `index.html` owns these elements. Fetching them once at startup keeps the rest
-// of the file strongly typed and lets the app fail loudly if the markup changes.
+/** Rectangular screen-space area that should consume pointer input before board selection. */
+interface HudHitArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Responsive HUD measurements shared by layout, drawing, and hit testing. */
+interface HudMetrics {
+  width: number;
+  height: number;
+  isCompact: boolean;
+  isNarrowDesktop: boolean;
+  topPanel: HudHitArea;
+  selectedPanel: HudHitArea;
+  noticePanel: HudHitArea;
+  boardViewport: HudHitArea;
+  controlsX: number;
+  controlsY: number;
+  progressX: number;
+  progressY: number;
+  progressWidth: number;
+}
+
 const stageHost = getRequiredElement<HTMLDivElement>("stage-host");
-const statusValue = getRequiredElement<HTMLElement>("status-value");
-const tickValue = getRequiredElement<HTMLElement>("tick-value");
-const healthValue = getRequiredElement<HTMLElement>("health-value");
-const moneyValue = getRequiredElement<HTMLElement>("money-value");
-const towerCount = getRequiredElement<HTMLElement>("tower-count");
-const enemyCount = getRequiredElement<HTMLElement>("enemy-count");
-const projectileCount = getRequiredElement<HTMLElement>("projectile-count");
-const pathVersion = getRequiredElement<HTMLElement>("path-version");
-const waveProgress = getRequiredElement<HTMLElement>("wave-progress");
-const waveState = getRequiredElement<HTMLElement>("wave-state");
-const waveRemaining = getRequiredElement<HTMLElement>("wave-remaining");
-const waveCountdown = getRequiredElement<HTMLElement>("wave-countdown");
-const noticeValue = getRequiredElement<HTMLElement>("notice-value");
-const waveButton = getRequiredElement<HTMLButtonElement>("wave-button");
-const pauseButton = getRequiredElement<HTMLButtonElement>("pause-button");
-const resetButton = getRequiredElement<HTMLButtonElement>("reset-button");
-
 const app = new Application();
 
-// Vite runs this file as an ES module, so top-level `await` is allowed. Pixi's
-// async init creates the renderer, attaches it to `stageHost`, and keeps the
-// canvas sized to that element.
+// Pixi's async initialization owns renderer creation and keeps the canvas sized
+// to the single stage host element from `index.html`.
 await app.init({
   resizeTo: stageHost,
   backgroundColor: COLORS.field,
@@ -104,82 +115,59 @@ await app.init({
 });
 
 stageHost.appendChild(app.canvas);
-app.canvas.setAttribute("aria-label", "EDHB Pixi simulation canvas");
+app.canvas.setAttribute("aria-label", "EDHB canvas game surface");
 
 const boardLayer = new Graphics();
 const pathLayer = new Graphics();
 const rangeLayer = new Graphics();
+const selectionLayer = new Graphics();
 const entityLayer = new Graphics();
+const hudPanelLayer = new Graphics();
+const hudTextLayer = new Container();
+const hudControlLayer = new Container();
 
-// Each `Graphics` object is a separate drawing layer inside the same canvas.
-// Later layers are painted over earlier layers, so entities appear above the
-// board and tower range rings.
-app.stage.addChild(boardLayer, pathLayer, rangeLayer, entityLayer);
+// Later layers draw over earlier ones. HUD layers are last so controls remain
+// visible and can reserve click areas over the tactical board.
+app.stage.addChild(boardLayer, pathLayer, rangeLayer, selectionLayer, entityLayer, hudPanelLayer, hudTextLayer, hudControlLayer);
 
-// `controller` owns the real mutable game state. Everything else here is
-// frontend state: the latest copy-safe snapshot, pause flag, time accumulator,
-// last notice text, and the latest world-to-screen layout.
+const startButton = createHudButton("Start", CONTROL_BUTTON_WIDTH, startRun);
+const pauseButton = createHudButton("Pause", CONTROL_BUTTON_WIDTH, togglePause);
+const resetButton = createHudButton("Reset", CONTROL_BUTTON_WIDTH, resetRun);
+const buildButton = createHudButton("Build Tower", BUILD_BUTTON_WIDTH, buildSelectedTower);
+const waveProgressBar = createProgressBar();
+
+hudControlLayer.addChild(startButton, pauseButton, resetButton, buildButton, waveProgressBar);
+
+// The controller is the only mutable gameplay object. Remaining state here is
+// presentation state needed to render the latest snapshot and selected tile.
 let controller = new RunController();
 let snapshot = controller.getSnapshot();
+let selectedTileId: TileId | null = null;
 let paused = false;
 let accumulator = 0;
 let latestNotice = "Ready";
 let latestLayout = buildLayout(snapshot);
-
-waveButton.addEventListener("click", () => {
-  // Commands are applied by `RunController.tick`, so `enqueueAndStep` advances
-  // one tick immediately to make button clicks visibly affect the board.
-  enqueueAndStep({ type: "startRun", commandId: `run-${snapshot.tick}` });
-});
-
-pauseButton.addEventListener("click", () => {
-  // Pausing is a frontend concern. It stops this render loop from auto-ticking
-  // but does not change the backend run status stored in the snapshot.
-  paused = !paused;
-  updatePauseButton();
-  render();
-});
-
-resetButton.addEventListener("click", () => {
-  // A reset creates a brand-new controller instead of trying to undo state
-  // fields by hand. That keeps the starter aligned with backend defaults.
-  controller = new RunController();
-  snapshot = controller.getSnapshot();
-  paused = false;
-  accumulator = 0;
-  latestNotice = "Ready";
-  updatePauseButton();
-  render();
-});
+let hudHitAreas: HudHitArea[] = [];
 
 app.canvas.addEventListener("pointerdown", (event) => {
-  // Browser pointer events report viewport coordinates. Convert them into
-  // canvas-local pixels, then find which rendered hex is under the pointer.
-  const targetTile = findTileAtPoint(getCanvasPoint(event), snapshot, latestLayout);
+  const point = getCanvasPoint(event);
 
-  // The backend will reject invalid commands too, but skipping obviously
-  // unavailable tiles here avoids sending noisy commands for normal clicks.
-  if (!targetTile || !targetTile.buildable || targetTile.blocked) {
+  if (isPointInsideHud(point)) {
     return;
   }
 
-  enqueueAndStep({
-    type: "buildTower",
-    tileId: targetTile.id,
-    commandId: `build-${targetTile.id}-${snapshot.tick}`
-  });
+  selectTileAtPoint(point);
+});
+
+window.addEventListener("resize", () => {
+  render();
 });
 
 app.ticker.add((ticker) => {
-  // Pixi calls this callback once per rendered animation frame. Frame timing is
-  // variable, but the simulation expects fixed `FIXED_DT` steps for deterministic
-  // behavior, so the accumulator below converts frame time into fixed ticks.
   if (paused || !shouldAutoAdvance(snapshot)) {
     return;
   }
 
-  // Clamp catch-up after tab sleeps or long frames. Without this cap, the app
-  // could try to simulate many seconds of missed time in one browser frame.
   accumulator = Math.min(accumulator + ticker.deltaMS / 1000, MAX_FRAME_CATCHUP_SECONDS);
 
   while (accumulator >= FIXED_DT) {
@@ -196,9 +184,8 @@ render();
 /**
  * Returns a required DOM element with a narrower static type.
  *
- * `document.getElementById` only knows that it returns `HTMLElement | null`.
- * The generic type parameter lets callers say "this one is a button" or "this
- * one is a div" after the required null check has passed.
+ * The Pixi surface still needs one host element in the HTML document. This
+ * helper keeps startup failure explicit if the entry markup changes.
  */
 function getRequiredElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -213,8 +200,8 @@ function getRequiredElement<T extends HTMLElement>(id: string): T {
 /**
  * Applies one public command and advances a single deterministic tick.
  *
- * This is used for direct user actions. Advancing immediately keeps clicks from
- * feeling delayed while still going through the public command queue.
+ * Direct user actions call this so buttons visibly affect the board while still
+ * using the same command queue as tests and headless callers.
  */
 function enqueueAndStep(command: Parameters<RunController["enqueueCommand"]>[0]): void {
   controller.enqueueCommand(command);
@@ -225,10 +212,73 @@ function enqueueAndStep(command: Parameters<RunController["enqueueCommand"]>[0])
 }
 
 /**
+ * Starts the authored wave sequence through the public command boundary.
+ *
+ * The button is disabled once the run leaves setup, but this guard keeps the
+ * handler safe if it is called while disabled by an external event.
+ */
+function startRun(): void {
+  if (snapshot.status !== "ready") {
+    return;
+  }
+
+  enqueueAndStep({ type: "startRun", commandId: `run-${snapshot.tick}` });
+}
+
+/**
+ * Toggles browser-side pause without changing backend run status.
+ *
+ * Pausing stops automatic ticking only. Build, start, and reset actions can
+ * still advance or replace the controller explicitly.
+ */
+function togglePause(): void {
+  paused = !paused;
+  render();
+}
+
+/**
+ * Replaces the current run controller with a fresh default run.
+ *
+ * Resetting this way preserves backend defaults and avoids hand-editing fields
+ * that belong to the simulation state.
+ */
+function resetRun(): void {
+  controller = new RunController();
+  snapshot = controller.getSnapshot();
+  selectedTileId = null;
+  paused = false;
+  accumulator = 0;
+  latestNotice = "Ready";
+  render();
+}
+
+/**
+ * Builds the selected tower type on the selected tile when the HUD state allows it.
+ *
+ * The command still goes through backend validation. If the backend rejects the
+ * build, the latest structured notice is rendered in the HUD.
+ */
+function buildSelectedTower(): void {
+  const selectedTile = getSelectedTile();
+  const tower = getPrimaryTowerCatalogEntry();
+
+  if (!selectedTile || !tower || !canBuildOnTile(selectedTile, tower)) {
+    return;
+  }
+
+  enqueueAndStep({
+    type: "buildTower",
+    tileId: selectedTile.id,
+    towerType: tower.towerType,
+    commandId: `build-${selectedTile.id}-${snapshot.tick}`
+  });
+}
+
+/**
  * Returns whether the browser loop should advance the backend automatically.
  *
- * The starter idles on static states such as "ready" with no enemies or shots
- * so the tick counter does not climb while the player is just looking around.
+ * Static ready or terminal states do not need to accumulate ticks unless active
+ * entities or projectiles still need to clear from the board.
  */
 function shouldAutoAdvance(currentSnapshot: RunSnapshot): boolean {
   return (
@@ -239,75 +289,62 @@ function shouldAutoAdvance(currentSnapshot: RunSnapshot): boolean {
 }
 
 /**
- * Redraws all Pixi layers and mirrors snapshot counters into the DOM.
+ * Redraws board, entities, selection, and the Pixi HUD from the latest snapshot.
  *
- * Pixi shapes are not patched incrementally here. Each render clears and
- * rebuilds the simple starter scene from the latest snapshot, which is easier
- * to reason about while the game surface is small.
+ * All visual state is derived here from `snapshot`, `selectedTileId`, and
+ * `paused`, so no UI object owns authoritative gameplay truth.
  */
 function render(): void {
   latestLayout = buildLayout(snapshot);
   drawBoard(snapshot, latestLayout);
   drawPath(snapshot, latestLayout);
+  drawSelection(snapshot, latestLayout);
   drawEntities(snapshot, latestLayout);
-  updateReadout(snapshot);
+  drawHud(snapshot);
 }
 
 /**
- * Builds a screen-space transform that keeps the small default board centered.
+ * Builds a screen-space transform that keeps the board inside the non-HUD viewport.
  *
- * Backend snapshots store positions in stable world units. The browser canvas
- * can have many sizes and device pixel ratios, so rendering first computes a
- * scale plus offsets, then every drawing function calls `toScreen`.
+ * The HUD consumes top, side, and bottom regions. This layout uses the remaining
+ * viewport so important tiles are not hidden under canvas controls.
  */
 function buildLayout(currentSnapshot: RunSnapshot): BoardLayout {
-  // Pixi reports the drawable canvas area through `app.screen`. Guarding with
-  // `Math.max(..., 1)` prevents divide-by-zero math during early resize states.
-  const width = Math.max(app.screen.width, 1);
-  const height = Math.max(app.screen.height, 1);
+  const metrics = buildHudMetrics();
   const centers = currentSnapshot.board.tiles.map((tile) => tile.center);
   const tileRadius = currentSnapshot.board.tileRadius;
-
-  // Build a world-space bounding box around every tile center, expanded by one
-  // tile radius so the edge hexes fit inside the viewport instead of clipping.
   const minX = Math.min(...centers.map((center) => center.x)) - tileRadius;
   const maxX = Math.max(...centers.map((center) => center.x)) + tileRadius;
   const minY = Math.min(...centers.map((center) => center.y)) - tileRadius;
   const maxY = Math.max(...centers.map((center) => center.y)) + tileRadius;
   const worldWidth = Math.max(maxX - minX, 1);
   const worldHeight = Math.max(maxY - minY, 1);
-  const padding = 36;
-
-  // Use whichever dimension is more constrained so the full board fits. The
-  // minimum scale keeps degenerate or tiny host elements from producing zero
-  // sized drawing commands.
-  const scale = Math.max(0.1, Math.min((width - padding * 2) / worldWidth, (height - padding * 2) / worldHeight));
+  const viewport = metrics.boardViewport;
+  const padding = metrics.isCompact ? 18 : 30;
+  const scale = Math.max(
+    0.1,
+    Math.min((viewport.width - padding * 2) / worldWidth, (viewport.height - padding * 2) / worldHeight)
+  );
   const renderedWidth = worldWidth * scale;
   const renderedHeight = worldHeight * scale;
 
   return {
-    // The offsets center the rendered board and also cancel out any negative
-    // world coordinates from the backend board layout.
-    offsetX: (width - renderedWidth) / 2 - minX * scale,
-    offsetY: (height - renderedHeight) / 2 - minY * scale,
+    offsetX: viewport.x + (viewport.width - renderedWidth) / 2 - minX * scale,
+    offsetY: viewport.y + (viewport.height - renderedHeight) / 2 - minY * scale,
     scale,
     tileRadius: tileRadius * scale * 0.92
   };
 }
 
 /**
- * Draws board cells, entrance and goal tinting, and blocked placements.
+ * Draws board cells and path-aware tile outlines.
  *
- * The board snapshot already tells us tile identity, center position, whether a
- * tile is buildable, whether it is blocked, and which path is currently valid.
+ * The board snapshot already includes tile placement, buildability, occupancy,
+ * and the current valid path, so this layer does not inspect backend internals.
  */
 function drawBoard(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
-  // A Set makes repeated "is this tile on the current path?" checks cheap and
-  // keeps the drawing loop readable.
   const pathTiles = new Set(currentSnapshot.board.currentPath);
 
-  // `Graphics` instances remember previous drawing commands. Clear first so a
-  // new snapshot replaces the old board instead of drawing on top of it.
   boardLayer.clear();
 
   for (const tile of currentSnapshot.board.tiles) {
@@ -323,11 +360,10 @@ function drawBoard(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
 }
 
 /**
- * Draws the current route from the authoritative snapshot path.
+ * Draws the current route from tile ids in the public board snapshot.
  *
- * The path is stored as tile ids, not as coordinates. This function looks up
- * each tile, converts the center to screen pixels, then draws one connected
- * route line.
+ * Path ids are looked up defensively so a future broken snapshot can still draw
+ * the valid route portion instead of crashing the frontend.
  */
 function drawPath(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   const tilesById = new Map(currentSnapshot.board.tiles.map((tile) => [tile.id, tile]));
@@ -338,9 +374,6 @@ function drawPath(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   for (const tileId of currentSnapshot.board.currentPath) {
     const tile = tilesById.get(tileId);
 
-    // The guard protects rendering if a future snapshot ever contains a stale
-    // path id. The backend should avoid that, but the frontend can still draw
-    // the valid portion instead of crashing.
     if (tile) {
       routePoints.push(toScreen(tile.center, layout));
     }
@@ -366,10 +399,37 @@ function drawPath(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
 }
 
 /**
- * Draws tower range, towers, enemies, projectiles, and enemy health bars.
+ * Draws selected-tile feedback and tower range preview.
  *
- * These shapes are intentionally simple: circles for current positions, lines
- * for projectile travel during the last tick, and small rectangles for health.
+ * The preview uses the selected tile and `towerCatalog` range from the snapshot,
+ * so frontend code does not duplicate tower gameplay constants.
+ */
+function drawSelection(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
+  const selectedTile = getSelectedTile();
+  const tower = getPrimaryTowerCatalogEntry();
+
+  selectionLayer.clear();
+
+  if (!selectedTile) {
+    return;
+  }
+
+  const center = toScreen(selectedTile.center, layout);
+
+  if (tower && selectedTile.buildable && !selectedTile.blocked) {
+    selectionLayer
+      .circle(center.x, center.y, tower.range * layout.scale)
+      .stroke({ color: COLORS.command, alpha: 0.14, width: Math.max(1, layout.scale) });
+  }
+
+  drawHex(selectionLayer, center, layout.tileRadius * 1.04, COLORS.command, COLORS.text, 0.18);
+}
+
+/**
+ * Draws towers, tower ranges, enemies, projectiles, and health bars.
+ *
+ * These shapes remain simple and snapshot-bound so richer art can replace them
+ * later without changing simulation systems.
  */
 function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   rangeLayer.clear();
@@ -378,8 +438,6 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   for (const tower of currentSnapshot.towers) {
     const center = toScreen(tower.position, layout);
 
-    // Range rings go on their own layer so they can sit below moving entities
-    // without being hidden by the board cells.
     rangeLayer
       .circle(center.x, center.y, tower.range * layout.scale)
       .stroke({ color: COLORS.command, alpha: 0.18, width: Math.max(1, layout.scale * 1.25) });
@@ -394,8 +452,6 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
     const previous = toScreen(projectile.previousPosition, layout);
     const current = toScreen(projectile.position, layout);
 
-    // Projectiles expose both previous and current positions so the frontend can
-    // show their swept movement instead of a single hard-to-see dot.
     entityLayer
       .moveTo(previous.x, previous.y)
       .lineTo(current.x, current.y)
@@ -421,62 +477,465 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
 }
 
 /**
- * Mirrors snapshot fields into the surrounding HTML controls and readout.
+ * Draws the canvas HUD panels, text, buttons, progress bar, and hit areas.
  *
- * Canvas is good for shapes, but text in normal HTML is easier to style,
- * select, and announce through accessibility APIs.
+ * Persistent buttons are repositioned here, while text is rebuilt so labels stay
+ * synchronized with snapshots without tracking many individual text objects.
  */
-function updateReadout(currentSnapshot: RunSnapshot): void {
+function drawHud(currentSnapshot: RunSnapshot): void {
+  const metrics = buildHudMetrics();
+  const selectedTile = getSelectedTile();
+  const tower = getPrimaryTowerCatalogEntry();
   const latestSnapshotNotice = currentSnapshot.notices.at(-1);
 
-  // Notices are only emitted when something new happens. Keep displaying the
-  // last notice instead of reverting to blank text on every later snapshot.
   if (latestSnapshotNotice) {
     latestNotice = formatNotice(latestSnapshotNotice);
   }
 
-  statusValue.textContent = currentSnapshot.status;
-  tickValue.textContent = currentSnapshot.tick.toString();
-  healthValue.textContent = currentSnapshot.health.toString();
-  moneyValue.textContent = currentSnapshot.money.toString();
-  towerCount.textContent = currentSnapshot.towers.length.toString();
-  enemyCount.textContent = currentSnapshot.enemies.length.toString();
-  projectileCount.textContent = currentSnapshot.projectiles.length.toString();
-  pathVersion.textContent = currentSnapshot.board.pathVersion.toString();
-  waveProgress.textContent =
-    currentSnapshot.wave.currentWaveNumber === null
-      ? `-/${currentSnapshot.wave.totalWaves}`
-      : `${currentSnapshot.wave.currentWaveNumber}/${currentSnapshot.wave.totalWaves}`;
-  waveState.textContent = currentSnapshot.wave.status;
-  waveRemaining.textContent = currentSnapshot.wave.remainingEnemies.toString();
-  waveCountdown.textContent = formatWaveCountdown(currentSnapshot);
-  noticeValue.textContent = latestNotice;
-  waveButton.disabled = currentSnapshot.status !== "ready";
-}
-
-/** Keeps the pause button label synchronized with the frontend pause flag. */
-function updatePauseButton(): void {
-  pauseButton.textContent = paused ? "Resume" : "Pause";
-}
-
-/** Formats the active wave timer into compact readout text. */
-function formatWaveCountdown(currentSnapshot: RunSnapshot): string {
-  if (currentSnapshot.wave.status === "waiting") {
-    return `${currentSnapshot.wave.nextWaveIn.toFixed(1)}s`;
-  }
-
-  if (currentSnapshot.wave.status === "spawning" && currentSnapshot.wave.remainingEnemies > 0) {
-    return `${currentSnapshot.wave.nextSpawnIn.toFixed(1)}s`;
-  }
-
-  return "-";
+  hudHitAreas = [metrics.topPanel, metrics.selectedPanel, metrics.noticePanel];
+  hudPanelLayer.clear();
+  clearHudText();
+  drawHudPanels(metrics);
+  drawRunBar(metrics, currentSnapshot);
+  drawSelectedTilePanel(metrics, selectedTile, tower);
+  drawNotice(metrics);
+  updateHudControls(metrics, selectedTile, tower);
 }
 
 /**
- * Chooses the semantic tile color used by the current starter renderer.
+ * Draws shared panel backgrounds for the current screen size.
  *
- * Entrance and goal colors win over regular buildability so those important
- * board landmarks remain visible even if their tile flags change later.
+ * The same rectangles are also registered as HUD hit areas so canvas clicks in
+ * panels do not select tiles underneath them.
+ */
+function drawHudPanels(metrics: HudMetrics): void {
+  hudPanelLayer
+    .roundRect(metrics.topPanel.x, metrics.topPanel.y, metrics.topPanel.width, metrics.topPanel.height, PANEL_RADIUS)
+    .fill({ color: COLORS.panel, alpha: 0.92 })
+    .stroke({ color: COLORS.grid, alpha: 0.72, width: 1 });
+  hudPanelLayer
+    .roundRect(
+      metrics.selectedPanel.x,
+      metrics.selectedPanel.y,
+      metrics.selectedPanel.width,
+      metrics.selectedPanel.height,
+      PANEL_RADIUS
+    )
+    .fill({ color: COLORS.panel, alpha: 0.9 })
+    .stroke({ color: COLORS.grid, alpha: 0.72, width: 1 });
+  hudPanelLayer
+    .roundRect(metrics.noticePanel.x, metrics.noticePanel.y, metrics.noticePanel.width, metrics.noticePanel.height, PANEL_RADIUS)
+    .fill({ color: COLORS.panelWarm, alpha: 0.9 })
+    .stroke({ color: COLORS.projectile, alpha: 0.55, width: 1 });
+}
+
+/**
+ * Draws status, resources, wave identity, and progress percentage in the run bar.
+ *
+ * The wave progress bar expects a percentage from 0 to 100, while the snapshot
+ * exposes a normalized ratio from 0 to 1.
+ */
+function drawRunBar(metrics: HudMetrics, currentSnapshot: RunSnapshot): void {
+  const waveLabel =
+    currentSnapshot.wave.currentWaveNumber === null
+      ? `Wave 0/${currentSnapshot.wave.totalWaves}`
+      : `Wave ${currentSnapshot.wave.currentWaveNumber}/${currentSnapshot.wave.totalWaves}`;
+  const wavePercent = `${Math.round(currentSnapshot.wave.progressRatio * 100)}%`;
+  const baseX = metrics.topPanel.x + HUD_CONTENT_PADDING;
+  const baseY = metrics.topPanel.y + 10;
+  const secondRowY = baseY + 30;
+  const waveLabelY = metrics.isCompact ? metrics.progressY - 24 : metrics.progressY - 20;
+  const wavePercentY = metrics.progressY - 2;
+
+  addHudText("EDHB", baseX, baseY, "title");
+  addHudText(`Status ${currentSnapshot.status}${paused ? " paused" : ""}`, baseX + 90, baseY + 3, "label");
+  addHudText(`Health ${currentSnapshot.health}`, baseX, secondRowY, "value");
+  addHudText(`Money ${currentSnapshot.money}`, baseX + 106, secondRowY, "value");
+  addHudText(`Enemies ${currentSnapshot.enemies.length}`, baseX + 212, secondRowY, "value");
+  addHudText(waveLabel, metrics.progressX, waveLabelY, "label");
+  addHudText(wavePercent, metrics.progressX + metrics.progressWidth + 10, wavePercentY, "value");
+
+  waveProgressBar.position.set(metrics.progressX, metrics.progressY);
+  waveProgressBar.setSize(metrics.progressWidth, PROGRESS_HEIGHT);
+  waveProgressBar.progress = currentSnapshot.wave.progressRatio * 100;
+}
+
+/**
+ * Draws selected tile state and tower catalog stats.
+ *
+ * The stat list intentionally shows every current `TowerContentDefinition`
+ * gameplay field exposed through `TowerCatalogEntrySnapshot`.
+ */
+function drawSelectedTilePanel(
+  metrics: HudMetrics,
+  selectedTile: BoardTileSnapshot | undefined,
+  tower: TowerCatalogEntrySnapshot | undefined
+): void {
+  const panel = metrics.selectedPanel;
+  const x = panel.x + HUD_CONTENT_PADDING;
+  const y = panel.y + HUD_CONTENT_PADDING;
+  const tileState = selectedTile ? formatTileState(selectedTile) : "Select a tile";
+
+  addHudText(selectedTile ? `Tile ${selectedTile.id}` : "No Tile Selected", x, y, "heading");
+  addHudText(tileState, x, y + 24, selectedTile && canBuildOnTile(selectedTile, tower) ? "success" : "label");
+
+  if (!tower) {
+    addHudText("No tower catalog entry", x, y + 58, "label");
+    return;
+  }
+
+  addHudText(`${formatTowerType(tower.towerType)} Tower`, x, y + 58, "heading");
+  addStatGrid(x, y + 88, panel.width - HUD_CONTENT_PADDING * 2, metrics.isCompact ? 28 : 34, [
+    ["Cost", tower.cost.toString()],
+    ["Range", tower.range.toString()],
+    ["Damage", tower.damage.toString()],
+    ["Fire Rate", `${tower.fireRate}/s`],
+    ["Projectile Speed", tower.projectileSpeed.toString()],
+    ["Projectile Radius", tower.projectileRadius.toString()],
+    ["Projectile Max Age", `${tower.projectileMaxAge}s`],
+    ["Can Afford", tower.canAfford ? "yes" : "no"]
+  ]);
+}
+
+/**
+ * Draws the latest simulation notice in a persistent strip.
+ *
+ * Notices are only emitted when events occur, so the HUD keeps the last one
+ * visible until another notice or reset replaces it.
+ */
+function drawNotice(metrics: HudMetrics): void {
+  addHudText("Notice", metrics.noticePanel.x + HUD_CONTENT_PADDING, metrics.noticePanel.y + 11, "label");
+  addHudText(latestNotice, metrics.noticePanel.x + 84, metrics.noticePanel.y + 11, "value");
+}
+
+/**
+ * Positions Pixi UI controls and synchronizes their enabled states.
+ *
+ * The buttons are persistent `FancyButton` objects from `@pixi/ui`; only their
+ * text, position, visibility, and enabled flags change per render.
+ */
+function updateHudControls(
+  metrics: HudMetrics,
+  selectedTile: BoardTileSnapshot | undefined,
+  tower: TowerCatalogEntrySnapshot | undefined
+): void {
+  startButton.position.set(metrics.controlsX, metrics.controlsY);
+  pauseButton.position.set(metrics.controlsX + CONTROL_BUTTON_WIDTH + BUTTON_GAP, metrics.controlsY);
+  resetButton.position.set(metrics.controlsX + (CONTROL_BUTTON_WIDTH + BUTTON_GAP) * 2, metrics.controlsY);
+  buildButton.position.set(
+    metrics.selectedPanel.x + (metrics.selectedPanel.width - BUILD_BUTTON_WIDTH) / 2,
+    metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
+  );
+
+  startButton.enabled = snapshot.status === "ready";
+  pauseButton.text = paused ? "Resume" : "Pause";
+  pauseButton.enabled = true;
+  resetButton.enabled = true;
+  buildButton.enabled = Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+}
+
+/**
+ * Adds a compact two-column stat grid to the HUD text layer.
+ *
+ * The grid uses small labels and monospace-like numeric values so tower stats
+ * stay readable inside the fixed canvas panel.
+ */
+function addStatGrid(x: number, y: number, width: number, rowGap: number, rows: [string, string][]): void {
+  const columnWidth = Math.max(118, width / 2);
+
+  rows.forEach(([label, value], index) => {
+    const column = index % 2;
+    const row = Math.floor(index / 2);
+    const rowX = x + column * columnWidth;
+    const rowY = y + row * rowGap;
+
+    addHudText(label, rowX, rowY, "label");
+    addHudText(value, rowX, rowY + 14, "value");
+  });
+}
+
+/**
+ * Builds responsive HUD geometry for the current canvas size.
+ *
+ * The measurements are intentionally centralized because rendering, board
+ * layout, button placement, and hit testing must agree on panel bounds.
+ */
+function buildHudMetrics(): HudMetrics {
+  const width = Math.max(app.screen.width, 1);
+  const height = Math.max(app.screen.height, 1);
+  const isCompact = width < 760;
+  const isNarrowDesktop = !isCompact && width < 1040;
+  const topHeight = isCompact ? 176 : isNarrowDesktop ? 128 : 72;
+  const topPanel = { x: HUD_MARGIN, y: HUD_MARGIN, width: Math.max(0, width - HUD_MARGIN * 2), height: topHeight - 4 };
+  const compactBottomMargin = HUD_MARGIN;
+  const compactNoticeGap = 10;
+  const compactSelectedGap = 10;
+  const compactMinBoardHeight = 138;
+  const compactPreferredSelectedHeight = 296;
+  const compactMinSelectedHeight = 250;
+  const compactBoardY = topPanel.y + topPanel.height + HUD_MARGIN;
+  const compactAvailableBelowTop =
+    height - compactBoardY - compactNoticeGap - 42 - compactSelectedGap - compactBottomMargin;
+  const compactSelectedHeight = Math.min(
+    compactPreferredSelectedHeight,
+    Math.max(compactMinSelectedHeight, compactAvailableBelowTop - compactMinBoardHeight)
+  );
+  const nonCompactContentY = topPanel.y + topPanel.height + HUD_PANEL_GAP;
+  const selectedHeight = isCompact ? compactSelectedHeight : Math.min(362, Math.max(300, height - nonCompactContentY - 74));
+  const selectedWidth = isCompact ? Math.max(0, width - HUD_MARGIN * 2) : 300;
+  const selectedPanel = isCompact
+    ? {
+        x: HUD_MARGIN,
+        y: Math.max(compactBoardY + compactMinBoardHeight + compactNoticeGap + 42 + compactSelectedGap, height - selectedHeight - compactBottomMargin),
+        width: selectedWidth,
+        height: selectedHeight
+      }
+    : {
+        x: Math.max(HUD_MARGIN, width - selectedWidth - HUD_MARGIN),
+        y: nonCompactContentY,
+        width: selectedWidth,
+        height: selectedHeight
+      };
+  const noticePanel = isCompact
+    ? {
+        x: HUD_MARGIN,
+        y: Math.max(compactBoardY + compactMinBoardHeight + compactNoticeGap, selectedPanel.y - compactSelectedGap - 42),
+        width: Math.max(0, width - HUD_MARGIN * 2),
+        height: 42
+      }
+    : {
+        x: HUD_MARGIN,
+        y: Math.max(topHeight + HUD_MARGIN, height - 58),
+        width: Math.max(220, selectedPanel.x - HUD_MARGIN * 2),
+        height: 42
+      };
+  const controlGroupWidth = CONTROL_BUTTON_WIDTH * 3 + BUTTON_GAP * 2;
+  const boardViewport = isCompact
+    ? {
+        x: HUD_MARGIN,
+        y: compactBoardY,
+        width: Math.max(1, width - HUD_MARGIN * 2),
+        height: Math.max(1, noticePanel.y - compactNoticeGap - compactBoardY)
+      }
+    : {
+        x: HUD_MARGIN,
+        y: nonCompactContentY,
+        width: Math.max(180, selectedPanel.x - HUD_MARGIN * 2),
+        height: Math.max(180, noticePanel.y - HUD_PANEL_GAP - nonCompactContentY)
+      };
+  const controlsX = isCompact
+    ? topPanel.x + (topPanel.width - controlGroupWidth) / 2
+    : topPanel.x + topPanel.width - HUD_CONTENT_PADDING - controlGroupWidth;
+  const controlsY = isCompact
+    ? 82
+    : isNarrowDesktop
+      ? topPanel.y + topPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
+      : topPanel.y + (topPanel.height - BUTTON_HEIGHT) / 2;
+  const progressWidth = isCompact ? Math.max(120, width - HUD_MARGIN * 2 - 88) : 220;
+  const progressX = isCompact ? HUD_MARGIN + 14 : HUD_MARGIN + 390;
+  const progressY = isCompact ? 146 : 46;
+
+  return {
+    width,
+    height,
+    isCompact,
+    isNarrowDesktop,
+    topPanel,
+    selectedPanel,
+    noticePanel,
+    boardViewport,
+    controlsX,
+    controlsY,
+    progressX,
+    progressY,
+    progressWidth
+  };
+}
+
+/**
+ * Selects the board tile under a canvas pointer.
+ *
+ * Any tile can be selected for inspection, but the build button remains disabled
+ * unless the tile is buildable, unblocked, and affordable.
+ */
+function selectTileAtPoint(point: Vec2): void {
+  const targetTile = findTileAtPoint(point, snapshot, latestLayout);
+  selectedTileId = targetTile?.id ?? null;
+  render();
+}
+
+/**
+ * Returns the selected tile from the latest snapshot, if it still exists.
+ *
+ * Re-reading from the snapshot keeps selection safe after reset or future board
+ * changes instead of holding stale tile objects.
+ */
+function getSelectedTile(): BoardTileSnapshot | undefined {
+  return selectedTileId ? snapshot.board.tiles.find((tile) => tile.id === selectedTileId) : undefined;
+}
+
+/**
+ * Returns the primary tower catalog entry used by the v1 build HUD.
+ *
+ * EDHB currently has one starter tower, but reading it from the catalog keeps
+ * the UI ready for multiple tower entries later.
+ */
+function getPrimaryTowerCatalogEntry(): TowerCatalogEntrySnapshot | undefined {
+  return snapshot.towerCatalog[0];
+}
+
+/**
+ * Returns whether a selected tile can request a build from the HUD.
+ *
+ * Backend validation remains final; this only controls obvious button state and
+ * prevents intentionally invalid UI submissions.
+ */
+function canBuildOnTile(
+  tile: BoardTileSnapshot,
+  tower: TowerCatalogEntrySnapshot | undefined
+): tower is TowerCatalogEntrySnapshot {
+  return tile.buildable && !tile.blocked && Boolean(tower?.canAfford);
+}
+
+/**
+ * Creates one reusable Pixi UI button with graphics-backed states.
+ *
+ * Using generated Graphics views avoids adding image assets while still testing
+ * `@pixi/ui` button state, disabled behavior, and press signals.
+ */
+function createHudButton(label: string, width: number, onPress: () => void): FancyButton {
+  const button = new FancyButton({
+    defaultView: createButtonView(width, BUTTON_HEIGHT, COLORS.command, COLORS.gridMuted),
+    hoverView: createButtonView(width, BUTTON_HEIGHT, COLORS.commandHover, COLORS.textMuted),
+    pressedView: createButtonView(width, BUTTON_HEIGHT, COLORS.commandPressed, COLORS.text),
+    disabledView: createButtonView(width, BUTTON_HEIGHT, COLORS.disabled, COLORS.gridMuted),
+    text: createButtonText(label),
+    padding: 8,
+    contentFittingMode: "default"
+  });
+
+  button.onPress.connect(() => {
+    onPress();
+  });
+
+  return button;
+}
+
+/**
+ * Builds a rectangular Graphics view for one button state.
+ *
+ * Pixi UI accepts containers or graphics as views, so simple generated shapes
+ * are enough for this dependency spike.
+ */
+function createButtonView(width: number, height: number, fillColor: number, strokeColor: number): Graphics {
+  return new Graphics()
+    .roundRect(0, 0, width, height, 6)
+    .fill({ color: fillColor, alpha: 0.95 })
+    .stroke({ color: strokeColor, alpha: 0.85, width: 1 });
+}
+
+/**
+ * Creates the text view used inside a Pixi UI button.
+ *
+ * The text is centered by `FancyButton`, while the style keeps button labels
+ * compact enough for narrow canvas widths.
+ */
+function createButtonText(label: string): Text {
+  return new Text({
+    text: label,
+    style: {
+      fill: COLORS.text,
+      fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+      fontSize: 13,
+      fontWeight: "700"
+    }
+  });
+}
+
+/**
+ * Creates the wave percentage progress bar from graphics views.
+ *
+ * The bar is persistent and resized each render to match the current HUD
+ * metrics, while progress is updated from `WaveSnapshot.progressRatio`.
+ */
+function createProgressBar(): ProgressBar {
+  return new ProgressBar({
+    bg: new Graphics().roundRect(0, 0, 220, PROGRESS_HEIGHT, 4).fill({ color: COLORS.panelMuted }),
+    fill: new Graphics().roundRect(0, 0, 220, PROGRESS_HEIGHT, 4).fill({ color: COLORS.path }),
+    progress: 0
+  });
+}
+
+/**
+ * Adds one text object to the HUD text layer.
+ *
+ * HUD text is presentation-only and rebuilt on render, so callers only provide
+ * content, placement, and a semantic style key.
+ */
+function addHudText(text: string, x: number, y: number, style: "title" | "heading" | "label" | "value" | "success"): Text {
+  const textObject = new Text({
+    text,
+    style: {
+      fill: getTextFill(style),
+      fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+      fontSize: getTextSize(style),
+      fontWeight: style === "title" || style === "heading" || style === "value" ? "700" : "500"
+    }
+  });
+
+  textObject.position.set(x, y);
+  hudTextLayer.addChild(textObject);
+
+  return textObject;
+}
+
+/**
+ * Removes old HUD text objects before writing current snapshot values.
+ *
+ * Buttons and the progress bar are persistent children of `hudControlLayer`, so
+ * only throwaway text objects are destroyed here.
+ */
+function clearHudText(): void {
+  for (const child of hudTextLayer.removeChildren()) {
+    child.destroy();
+  }
+}
+
+/** Chooses the numeric text fill used by one HUD style role. */
+function getTextFill(style: "title" | "heading" | "label" | "value" | "success"): number {
+  if (style === "label") {
+    return COLORS.textMuted;
+  }
+
+  if (style === "success") {
+    return COLORS.command;
+  }
+
+  return COLORS.text;
+}
+
+/** Chooses the compact HUD text size used by one style role. */
+function getTextSize(style: "title" | "heading" | "label" | "value" | "success"): number {
+  if (style === "title") {
+    return 20;
+  }
+
+  if (style === "heading") {
+    return 15;
+  }
+
+  if (style === "label" || style === "success") {
+    return 11;
+  }
+
+  return 13;
+}
+
+/**
+ * Chooses the semantic tile fill color used by the starter renderer.
+ *
+ * Entrance and goal colors win over buildability so important route landmarks
+ * remain visible even if tile flags change.
  */
 function chooseTileFill(tile: BoardTileSnapshot, isEntrance: boolean, isGoal: boolean): number {
   if (isEntrance) {
@@ -495,10 +954,47 @@ function chooseTileFill(tile: BoardTileSnapshot, isEntrance: boolean, isGoal: bo
 }
 
 /**
+ * Converts one selected tile into short HUD state copy.
+ *
+ * This is frontend copy derived from snapshot flags, not a gameplay rule.
+ */
+function formatTileState(tile: BoardTileSnapshot): string {
+  if (tile.blocked) {
+    return "Blocked by tower";
+  }
+
+  if (!tile.buildable) {
+    return "Not buildable";
+  }
+
+  return "Buildable";
+}
+
+/** Formats a tower type id into compact title case for the HUD. */
+function formatTowerType(towerType: string): string {
+  return towerType
+    .split("-")
+    .filter(Boolean)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join(" ");
+}
+
+/**
+ * Converts machine-readable simulation feedback into HUD copy.
+ *
+ * Tile suffixes help users understand which selected or clicked tile caused a
+ * rejected command.
+ */
+function formatNotice(notice: SimulationNotice): string {
+  const tileSuffix = notice.tileId ? ` (${notice.tileId})` : "";
+  return `${NOTICE_TEXT[notice.code]}${tileSuffix}`;
+}
+
+/**
  * Converts a pointer event to canvas-local screen coordinates.
  *
- * `clientX` and `clientY` are relative to the browser viewport. Subtracting the
- * canvas bounds moves the origin to the top-left corner of the canvas.
+ * Browser pointer positions are viewport-relative; subtracting the canvas bounds
+ * makes them comparable to Pixi screen coordinates and HUD hit areas.
  */
 function getCanvasPoint(event: PointerEvent): Vec2 {
   const bounds = app.canvas.getBoundingClientRect();
@@ -510,12 +1006,17 @@ function getCanvasPoint(event: PointerEvent): Vec2 {
 }
 
 /**
- * Formats machine-readable simulation feedback into starter UI copy.
+ * Returns true when a point falls inside any HUD panel.
  *
- * Keeping this translation here preserves the rule that backend notices stay
- * structured and UI text stays in frontend code.
+ * This keeps native canvas tile selection from firing underneath Pixi UI
+ * controls, even though both use the same canvas element.
  */
-function formatNotice(notice: SimulationNotice): string {
-  const tileSuffix = notice.tileId ? ` (${notice.tileId})` : "";
-  return `${NOTICE_TEXT[notice.code]}${tileSuffix}`;
+function isPointInsideHud(point: Vec2): boolean {
+  return hudHitAreas.some(
+    (area) =>
+      point.x >= area.x &&
+      point.x <= area.x + area.width &&
+      point.y >= area.y &&
+      point.y <= area.y + area.height
+  );
 }

@@ -43,6 +43,19 @@ describe("hex pathing and tower builds", () => {
     const run = new RunController();
 
     expect(run.getSnapshot().board.tileRadius).toBe(32);
+    expect(run.getSnapshot().towerCatalog).toEqual([
+      {
+        towerType: "starter",
+        cost: 10,
+        range: 125,
+        fireRate: 1.5,
+        damage: 12,
+        projectileSpeed: 260,
+        projectileRadius: 4,
+        projectileMaxAge: 2.5,
+        canAfford: true
+      }
+    ]);
 
     run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "content-tower" });
     run.tick();
@@ -67,6 +80,19 @@ describe("hex pathing and tower builds", () => {
 
     expect(run.getSnapshot().projectiles[0]).toMatchObject({
       radius: 4
+    });
+  });
+
+  it("updates tower catalog affordability from current run resources", () => {
+    // Catalog stats are static content, while affordability follows the current player's money.
+    const state = createDefaultGameState();
+    state.player.money = 5;
+    const run = new RunController(state);
+
+    expect(run.getSnapshot().towerCatalog[0]).toMatchObject({
+      towerType: "starter",
+      cost: 10,
+      canAfford: false
     });
   });
 
@@ -216,7 +242,11 @@ describe("wave content library", () => {
     expect(run.getSnapshot().wave).toMatchObject({
       status: "idle",
       currentWaveNumber: null,
-      totalWaves: 20
+      totalWaves: 20,
+      currentWaveEnemyCount: null,
+      spawnedEnemyCount: 0,
+      clearedEnemyCount: 0,
+      progressRatio: 0
     });
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
@@ -229,7 +259,40 @@ describe("wave content library", () => {
       currentWaveIndex: 0,
       currentWaveNumber: 1,
       totalWaves: 20,
-      remainingEnemies: 9
+      remainingEnemies: 9,
+      currentWaveEnemyCount: 10,
+      spawnedEnemyCount: 1,
+      clearedEnemyCount: 0,
+      progressRatio: 0
+    });
+  });
+
+  it("reports wave percentage as enemies clear", () => {
+    // A short-path state makes each spawned enemy leak immediately, which gives a deterministic progress signal.
+    const run = new RunController(createFastLeakState(1));
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick();
+
+    expect(run.getSnapshot().wave).toMatchObject({
+      status: "spawning",
+      currentWaveEnemyCount: 10,
+      spawnedEnemyCount: 1,
+      clearedEnemyCount: 1,
+      progressRatio: 0.1
+    });
+
+    run.tick(10);
+
+    expect(run.getSnapshot()).toMatchObject({
+      status: "won",
+      wave: {
+        status: "complete",
+        currentWaveEnemyCount: 10,
+        spawnedEnemyCount: 10,
+        clearedEnemyCount: 10,
+        progressRatio: 1
+      }
     });
   });
 

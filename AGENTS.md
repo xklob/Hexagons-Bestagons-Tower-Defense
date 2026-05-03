@@ -37,7 +37,7 @@ Current code layout:
 - `src/backend/game/` owns public run control, scenario tooling, state construction, snapshots, and shared types.
 - `src/backend/simulation/` owns tick orchestration, pathfinding, collision, and simulation constants.
 - `src/backend/math/` owns small reusable math helpers.
-- `src/frontend/` owns the Pixi.js browser starter and frontend-only UI copy/styling.
+- `src/frontend/` owns the Pixi.js and `@pixi/ui` browser starter, canvas HUD, and frontend-only UI copy/styling.
 - `index.html` and `vite.config.ts` own the local browser entry point and Vite build/dev-server setup.
 - `tests/` owns Vitest behavior tests.
 - `.codex/config.toml` owns project-scoped Codex defaults. The current default model is `gpt-5.5`.
@@ -57,6 +57,16 @@ Do not add another frontend framework, rendering stack, browser runtime, or pers
 - `rg --files --hidden -g '!.git/**'` lists the current file set quickly.
 
 Run `npm run validate` before calling simulation or frontend changes complete.
+
+## Browser and Visual Validation
+
+Use the local `agent-browser` skill for browser interaction, screenshots, and video whenever work changes `src/frontend/`, `index.html`, `vite.config.ts`, browser-visible styling, rendered documentation, or backend snapshot fields that can affect frontend layout or presentation. Before running browser commands, load its current workflow with `agent-browser skills get core`.
+
+For UI changes, start the Vite dev server with `npm run dev`, capture several screenshots across desktop, tablet/narrow desktop, and mobile-sized viewports, and inspect them for regressions, awkward spacing, overlaps, clipping, unreadable text, missing states, and small quality-of-life issues. Also exercise important interactive states such as selected tiles, disabled buttons, active waves, notices, and any newly changed workflow.
+
+Apply the UX quality bar from `DESIGN.md` during that inspection. Do not stop at "nothing overlaps"; check whether controls are centered or intentionally aligned, whether buttons have enough padding from panel borders, whether repeated spacing feels consistent, whether disabled states still read as controls, and whether the interface would pass a professional product-design review.
+
+For ExecPlan-driven frontend work, save before and after screenshots under the plan artifact directory, using paths such as `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png` and `plans/06-pixi-canvas-hud/screenshots/after-implementation-1.png`. Record before and after videos for visible workflows under a sibling `videos/` directory, using names such as `before-implementation-1.webm` and `after-implementation-1.webm`. Compare the before and after artifacts before calling the plan complete, and fix any visible regressions or obvious UX issues that the comparison reveals.
 
 ## Coding Style & Naming Conventions
 
@@ -78,4 +88,4 @@ Pull requests should explain:
 - Why it changed
 - How it was validated
 
-Include screenshots only when a change affects rendered output or documentation presentation.
+Include screenshots when a change affects rendered output or documentation presentation. Include video evidence when a change affects visible frontend workflows, animation, or multi-step browser interactions.

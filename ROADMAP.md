@@ -24,7 +24,7 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus frontend starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts.
+EDHB is in the simulation foundation plus canvas HUD starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts from a single canvas surface.
 
 ## 5. Near-Term Priorities
 
@@ -32,7 +32,7 @@ EDHB is in the simulation foundation plus frontend starter phase. The current go
 - Add status effects and upgrade rules through the same ordered tick pipeline.
 - Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the Pixi starter with focused controls, selection state, and debug overlays that stay on the command/snapshot boundary.
+- Expand the Pixi starter from its current canvas HUD toward richer selection tools, tower choices, and debug overlays that stay on the command/snapshot boundary.
 
 ## 6. Later Opportunities
 

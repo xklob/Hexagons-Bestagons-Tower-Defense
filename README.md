@@ -14,9 +14,9 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Fires free, non-homing projectiles that use swept collision detection against enemies.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
 - Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
-- Produces read-only snapshots with board, wave, entity, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
+- Produces read-only snapshots with board, wave percentage, tower catalog, entity, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight Pixi.js starter that renders the default board, path, towers, enemies, projectiles, and snapshot counters.
+- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders the default board, path, towers, enemies, projectiles, canvas HUD, and canvas controls.
 
 ## Repository Layout
 
@@ -65,7 +65,7 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter renders the default board from `RunController.getSnapshot()`, starts the authored wave sequence through the public `startRun` command, and builds towers by clicking buildable hexes.
+Open the local URL printed by Vite. The starter renders the default board from `RunController.getSnapshot()`, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, and builds towers through the selected-tile HUD panel.
 
 ## Public API
 
@@ -81,6 +81,8 @@ run.tick(FIXED_DT);
 
 const snapshot = run.getSnapshot();
 const waveNumber = snapshot.wave.currentWaveNumber;
+const waveProgress = snapshot.wave.progressRatio;
+const starterTower = snapshot.towerCatalog[0];
 ```
 
 `RunController` owns mutable simulation state. Callers submit commands and read `RunSnapshot`; they should not mutate internal state directly.
@@ -114,6 +116,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
+- Use the local `agent-browser` skill for browser screenshots and videos when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation.
 
 ## Validation
 
@@ -124,3 +127,5 @@ npm run validate
 ```
 
 passes without errors.
+
+Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture and inspect desktop, narrow desktop or tablet, and mobile screenshots, and record videos for multi-step visible workflows when an ExecPlan covers the work.
