@@ -14,8 +14,9 @@ Treat the root documentation files as durable project control documents:
 - `PLANS.md` defines how ExecPlans must be written and maintained.
 - `DESIGN.md` captures the future semantic design system in descriptive language.
 - `ARCHITECTURE.md` captures the high-level codemap, architectural boundaries, and invariants.
+- `CODESTYLE.md` captures code formatting, naming, commenting, and code-file documentation standards.
 
-When a change materially affects current capabilities, workflows, scope boundaries, or important limitations, update `PRODUCT.md` in the same change. When a change materially affects future direction or priorities, update `ROADMAP.md`. When a change materially affects design language, update `DESIGN.md`. When a change materially affects structure, ownership, extension points, or system boundaries, update `ARCHITECTURE.md`.
+When a change materially affects current capabilities, workflows, scope boundaries, or important limitations, update `PRODUCT.md` in the same change. When a change materially affects future direction or priorities, update `ROADMAP.md`. When a change materially affects design language, update `DESIGN.md`. When a change materially affects structure, ownership, extension points, or system boundaries, update `ARCHITECTURE.md`. When a change materially affects code style, naming, comments, or code-file documentation standards, update `CODESTYLE.md`.
 
 If you introduce a new root-level `ALLCAPS.md` file, treat it as a new control document by default. Define its purpose inside the file, update this section, update `PLANS.md` if ExecPlans must read or validate it, and state what changes must keep it in sync.
 
@@ -51,21 +52,7 @@ Run `npm run validate` before calling simulation or frontend changes complete.
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript with ESM imports. Keep types explicit at public boundaries and prefer small pure helpers for math, pathing, and collision.
-
-Use:
-
-- 2 spaces for JSON and Markdown.
-- 2 spaces for TypeScript in this repository.
-- `camelCase` for variables and functions.
-- `PascalCase` for classes, interfaces, and exported type aliases.
-- `kebab-case` for non-root Markdown filenames.
-
-Keep authoritative simulation behavior in ordered systems. Do not add event buses or entity callbacks for gameplay rules. External callers enqueue commands and read snapshots.
-
-Use structured `SimulationNotice` codes for simulation feedback. Do not put human-facing UI strings in core simulation state.
-
-Pixi frontend code should consume snapshots and enqueue public commands through `RunController`. Do not let rendering callbacks mutate `GameState` or bypass the backend command boundary.
+Use `CODESTYLE.md` as the source of truth for formatting, naming, comments, and code-file documentation. It also records the code-level simulation boundary rules that implementation work must preserve.
 
 ## Testing Guidelines
 

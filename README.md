@@ -110,11 +110,9 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Keep authoritative simulation code in `src/backend/`.
 - Keep browser-only Pixi starter code in `src/frontend/`.
 - Mirror behavior tests under `tests/`.
-- Keep simulation logic independent from UI, rendering, audio, storage, and browser APIs.
-- Use snapshots as the boundary for tests, replay/debug tooling, and frontend rendering.
-- Keep default gameplay content in `src/backend/game/content.ts`; expose render-relevant values through snapshots instead of copying constants into frontend code.
-- Use structured `SimulationNotice` codes for simulation feedback; translate those into human-facing UI copy only in frontend layers.
-- Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, and `ARCHITECTURE.md` when changes affect their control-document scope.
+- Follow `CODESTYLE.md` for formatting, naming, comments, and code-file documentation standards.
+- Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
+- Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
 
 ## Validation

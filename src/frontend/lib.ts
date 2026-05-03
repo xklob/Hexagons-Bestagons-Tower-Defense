@@ -1,3 +1,10 @@
+/**
+ * Drawing and pointer helpers shared by the Pixi starter.
+ *
+ * These utilities translate backend snapshot coordinates into screen-space
+ * shapes and hit tests without owning simulation state or gameplay rules.
+ */
+
 import { Graphics } from "pixi.js";
 import type { BoardTileSnapshot, RunSnapshot, Vec2 } from "../index.js";
 

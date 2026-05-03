@@ -1,3 +1,10 @@
+/*
+ * Browser shell styling for the EDHB Pixi starter.
+ *
+ * The canvas remains the primary surface while this CSS keeps controls,
+ * counters, and notices readable around the snapshot-driven board.
+ */
+
 :root {
   color: #f8fafc;
   background: #11140f;
