@@ -20,12 +20,14 @@ describe("scenario replay runner", () => {
     expect(result.trace[0]).toMatchObject({
       atTick: 0,
       snapshotTick: 1,
-      towerCount: 1,
-      money: 90
+      towerCount: 0,
+      money: 100,
+      waveStatus: "spawning",
+      totalWaves: 1
     });
     expect(result.finalSnapshot.status).toBe("won");
-    expect(result.finalSnapshot.health).toBe(10);
-    expect(result.finalSnapshot.money).toBe(105);
+    expect(result.finalSnapshot.health).toBe(990);
+    expect(result.finalSnapshot.money).toBe(100);
   });
 
   it("produces deterministic results for identical scenario definitions", () => {
@@ -76,7 +78,7 @@ describe("scenario replay runner", () => {
       name: "active reroute",
       ticks: 2,
       commands: [
-        { atTick: 0, command: { type: "startWave", commandId: "wave" } },
+        { atTick: 0, command: { type: "startRun", commandId: "run" } },
         { atTick: 1, command: { type: "buildTower", tileId: "2,1", commandId: "reroute" } }
       ]
     });
@@ -90,19 +92,33 @@ describe("scenario replay runner", () => {
   it("uses a custom initial state factory for focused engine scenarios", () => {
     const result = runScenario({
       name: "single leak loss",
-      ticks: 400,
-      commands: [{ atTick: 0, command: { type: "startWave", commandId: "wave" } }],
-      createInitialState: () => {
-        const state = createDefaultGameState();
-        state.player.health = 1;
-        state.wave.totalEnemies = 1;
-        return state;
-      }
+      ticks: 1,
+      commands: [{ atTick: 0, command: { type: "startRun", commandId: "run" } }],
+      createInitialState: () => createFastLeakState(1, 1)
     });
 
     expect(result.finalSnapshot.status).toBe("lost");
     expect(result.finalSnapshot.health).toBe(0);
     expect(result.finalSnapshot.enemies).toHaveLength(0);
+  });
+
+  it("records deterministic wave progression through auto-advanced waves", () => {
+    const scenario: ScenarioDefinition = {
+      name: "two fast leak waves",
+      ticks: 1200,
+      commands: [{ atTick: 0, command: { type: "startRun", commandId: "run" } }],
+      createInitialState: () => createFastLeakState(2, 1000)
+    };
+    const result = runScenario(scenario);
+
+    expect(JSON.stringify(result)).toBe(JSON.stringify(runScenario(scenario)));
+    expect(result.trace.some((frame) => frame.waveStatus === "waiting" && frame.currentWaveNumber === 2)).toBe(true);
+    expect(result.finalSnapshot.status).toBe("won");
+    expect(result.finalSnapshot.wave).toMatchObject({
+      status: "complete",
+      currentWaveNumber: 2,
+      totalWaves: 2
+    });
   });
 
   it("rejects invalid scenario definitions before running ticks", () => {
@@ -112,14 +128,14 @@ describe("scenario replay runner", () => {
       runScenario({
         name: "out of range command",
         ticks: 1,
-        commands: [{ atTick: 1, command: { type: "startWave" } }]
+        commands: [{ atTick: 1, command: { type: "startRun" } }]
       })
     ).toThrow(RangeError);
     expect(() =>
       runScenario({
         name: "fractional command tick",
         ticks: 1,
-        commands: [{ atTick: 0.5, command: { type: "startWave" } }]
+        commands: [{ atTick: 0.5, command: { type: "startRun" } }]
       })
     ).toThrow(RangeError);
   });
@@ -130,9 +146,18 @@ function basicWinScenario(): ScenarioDefinition {
   return {
     name: "basic win",
     ticks: 601,
-    commands: [
-      { atTick: 0, command: { type: "buildTower", tileId: "1,0", commandId: "tower" } },
-      { atTick: 1, command: { type: "startWave", commandId: "wave" } }
-    ]
+    commands: [{ atTick: 0, command: { type: "startRun", commandId: "run" } }],
+    createInitialState: () => createFastLeakState(1, 1000)
   };
+}
+
+/** Creates a state where spawned enemies leak immediately so scenario wave tests run quickly. */
+function createFastLeakState(totalWaves: number, health: number): ReturnType<typeof createDefaultGameState> {
+  const state = createDefaultGameState();
+
+  state.player.health = health;
+  state.wave.totalWaves = totalWaves;
+  state.board.currentPath = [state.board.entranceTileId];
+
+  return state;
 }

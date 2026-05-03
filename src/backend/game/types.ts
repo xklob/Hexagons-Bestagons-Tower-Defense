@@ -20,6 +20,9 @@ export type TowerTypeId = "starter";
 /** Supported enemy catalog entries for the current simulation slice. */
 export type EnemyTypeId = "drone";
 
+/** Stable string identifier for one authored wave in the default wave library. */
+export type WaveId = string;
+
 /** Coarse run lifecycle visible to callers through snapshots. */
 export type RunStatus = "ready" | "running" | "won" | "lost";
 
@@ -107,13 +110,17 @@ export interface ProjectileState {
   destroyed: boolean;
 }
 
-/** Tracks one wave's spawn cadence and remaining enemies. */
+/** Coarse wave-sequence lifecycle visible through snapshots. */
+export type WaveStatus = "idle" | "waiting" | "spawning" | "complete";
+
+/** Tracks the authored wave sequence and timers for the active run. */
 export interface WaveState {
-  status: "idle" | "spawning" | "complete";
-  totalEnemies: number;
+  status: WaveStatus;
+  currentWaveIndex: number | null;
+  totalWaves: number;
   remainingEnemies: number;
-  spawnInterval: number;
-  spawnTimer: number;
+  nextSpawnTimer: number;
+  nextWaveTimer: number;
 }
 
 /** Deferred damage event produced by collision and consumed by the damage system. */
@@ -136,7 +143,7 @@ export type SimulationNoticeCode =
   | "buildRejectedInvalidTile"
   | "buildRejectedTileUnavailable"
   | "buildRejectedInsufficientMoney"
-  | "waveAlreadyActive";
+  | "runAlreadyStarted";
 
 /** Structured feedback for rejected commands or blocked simulation actions. */
 export interface SimulationNotice {
@@ -171,14 +178,14 @@ export interface BuildTowerCommand {
   commandId?: string;
 }
 
-/** Caller command requesting that the configured wave begin spawning. */
-export interface StartWaveCommand {
-  type: "startWave";
+/** Caller command requesting that the authored wave sequence begin. */
+export interface StartRunCommand {
+  type: "startRun";
   commandId?: string;
 }
 
 /** All command shapes that the public run controller can enqueue. */
-export type GameCommand = BuildTowerCommand | StartWaveCommand;
+export type GameCommand = BuildTowerCommand | StartRunCommand;
 
 /** Copy-safe board tile view exposed in snapshots. */
 export interface BoardTileSnapshot {
@@ -234,6 +241,19 @@ export interface ProjectileSnapshot {
   destroyed: boolean;
 }
 
+/** Copy-safe wave-sequence debug view exposed in snapshots. */
+export interface WaveSnapshot {
+  status: WaveStatus;
+  currentWaveId: WaveId | null;
+  currentWaveLabel: string | null;
+  currentWaveIndex: number | null;
+  currentWaveNumber: number | null;
+  totalWaves: number;
+  remainingEnemies: number;
+  nextSpawnIn: number;
+  nextWaveIn: number;
+}
+
 /** Complete immutable-facing view returned to external callers after each tick. */
 export interface RunSnapshot {
   tick: number;
@@ -241,6 +261,7 @@ export interface RunSnapshot {
   status: RunStatus;
   health: number;
   money: number;
+  wave: WaveSnapshot;
   board: BoardSnapshot;
   enemies: EnemySnapshot[];
   towers: TowerSnapshot[];

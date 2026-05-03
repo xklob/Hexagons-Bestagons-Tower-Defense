@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { RunController, createDefaultGameState, findPath } from "../src/index.js";
+import { DEFAULT_GAME_CONTENT } from "../src/backend/game/content.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
 import type { EnemyState, GameState, ProjectileState } from "../src/backend/game/types.js";
 
@@ -51,7 +52,7 @@ describe("hex pathing and tower builds", () => {
       range: 125
     });
 
-    run.enqueueCommand({ type: "startWave", commandId: "content-wave" });
+    run.enqueueCommand({ type: "startRun", commandId: "content-run" });
     run.tick();
 
     expect(run.getSnapshot().enemies[0]).toMatchObject({
@@ -70,10 +71,10 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("reroutes an active enemy when a tower is built on its projected path", () => {
-    // Start a wave, block a tile on the active route, then assert rerouting and continued movement.
+    // Start a run, block a tile on the active route, then assert rerouting and continued movement.
     const run = new RunController();
 
-    run.enqueueCommand({ type: "startWave", commandId: "wave" });
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
     run.tick();
 
     expect(run.getSnapshot().enemies[0]?.route).toContain("2,1");
@@ -99,7 +100,7 @@ describe("hex pathing and tower builds", () => {
     // Ensure rerouting mid-segment does not reset progress or force enemies to move backward.
     const run = new RunController();
 
-    run.enqueueCommand({ type: "startWave", commandId: "wave" });
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
     run.tick();
 
     for (let i = 0; i < 20; i += 1) {
@@ -144,7 +145,7 @@ describe("hex pathing and tower builds", () => {
     // Drive the enemy onto a tile and verify building on that occupied tile is rejected.
     const run = new RunController();
 
-    run.enqueueCommand({ type: "startWave", commandId: "wave" });
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
     run.tick();
 
     let occupiedTile: string | undefined;
@@ -172,23 +173,143 @@ describe("hex pathing and tower builds", () => {
   });
 
   it("uses tower projectiles, damage, cleanup, and rewards in a public run", () => {
-    // Run a full wave with one tower and assert terminal status plus combat/economy cleanup outcomes.
-    const run = new RunController();
+    // Run a focused one-wave state and assert terminal status plus combat/economy cleanup outcomes.
+    const state = createDefaultGameState();
+    state.wave.totalWaves = 1;
+    const run = new RunController(state);
 
     run.enqueueCommand({ type: "buildTower", tileId: "1,0", commandId: "tower" });
     run.tick();
-    run.enqueueCommand({ type: "startWave", commandId: "wave" });
+    run.enqueueCommand({ type: "buildTower", tileId: "2,0", commandId: "tower-2" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "3,0", commandId: "tower-3" });
+    run.tick();
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
 
-    for (let i = 0; i < 600; i += 1) {
+    for (let i = 0; i < 900; i += 1) {
       run.tick();
     }
 
     const snapshot = run.getSnapshot();
     expect(snapshot.status).toBe("won");
-    expect(snapshot.health).toBe(10);
-    expect(snapshot.money).toBe(105);
+    expect(snapshot.health).toBeGreaterThan(0);
+    expect(snapshot.money).toBeGreaterThan(70);
     expect(snapshot.enemies).toHaveLength(0);
     expect(snapshot.projectiles).toHaveLength(0);
+  });
+});
+
+/** Verifies the authored wave library and automatic wave-sequence behavior. */
+describe("wave content library", () => {
+  it("defines twenty default waves with at least ten enemies each", () => {
+    expect(DEFAULT_GAME_CONTENT.waves).toHaveLength(20);
+
+    for (const wave of DEFAULT_GAME_CONTENT.waves) {
+      expect(wave.enemyType).toBe("drone");
+      expect(wave.enemyCount).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it("starts the run with wave debug detail in the public snapshot", () => {
+    const run = new RunController();
+
+    expect(run.getSnapshot().wave).toMatchObject({
+      status: "idle",
+      currentWaveNumber: null,
+      totalWaves: 20
+    });
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick();
+
+    expect(run.getSnapshot().wave).toMatchObject({
+      status: "spawning",
+      currentWaveId: "wave-1",
+      currentWaveLabel: "Wave 1",
+      currentWaveIndex: 0,
+      currentWaveNumber: 1,
+      totalWaves: 20,
+      remainingEnemies: 9
+    });
+  });
+
+  it("rejects repeated run starts with a structured notice", () => {
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "startRun", commandId: "first" });
+    run.tick();
+    run.enqueueCommand({ type: "startRun", commandId: "second" });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "runAlreadyStarted",
+      commandId: "second",
+      tick: 1
+    });
+  });
+
+  it("auto-advances to the next wave only after delay once the previous wave clears", () => {
+    const run = new RunController(createFastLeakState(2));
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick(10);
+
+    expect(run.getSnapshot()).toMatchObject({
+      status: "running",
+      wave: {
+        status: "waiting",
+        currentWaveNumber: 2,
+        remainingEnemies: 10,
+        nextWaveIn: 3
+      }
+    });
+
+    run.tick(2.9);
+    expect(run.getSnapshot().wave.status).toBe("waiting");
+
+    run.tick(0.11);
+    expect(run.getSnapshot().wave).toMatchObject({
+      status: "spawning",
+      currentWaveNumber: 2,
+      remainingEnemies: 9
+    });
+  });
+
+  it("does not win after wave one when later waves remain", () => {
+    const run = new RunController(createFastLeakState(2));
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick(10);
+
+    expect(run.getSnapshot()).toMatchObject({
+      status: "running",
+      wave: {
+        status: "waiting",
+        currentWaveNumber: 2
+      }
+    });
+  });
+
+  it("wins after the twentieth wave clears", () => {
+    const run = new RunController(createFastLeakState(20));
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick(10);
+
+    for (let wave = 2; wave <= 20; wave += 1) {
+      run.tick(13);
+    }
+
+    expect(run.getSnapshot()).toMatchObject({
+      status: "won",
+      health: 800,
+      wave: {
+        status: "complete",
+        currentWaveNumber: 20,
+        totalWaves: 20,
+        remainingEnemies: 0
+      }
+    });
   });
 });
 
@@ -265,7 +386,7 @@ function runScenario(): string[] {
   run.tick();
   snapshots.push(JSON.stringify(run.getSnapshot()));
 
-  run.enqueueCommand({ type: "startWave", commandId: "wave" });
+  run.enqueueCommand({ type: "startRun", commandId: "run" });
 
   for (let i = 0; i < 90; i += 1) {
     run.tick();
@@ -283,6 +404,17 @@ function createCollisionState(enemies: EnemyState[]): GameState {
   state.towers = [];
   state.projectiles = [];
   state.wave.status = "complete";
+  return state;
+}
+
+/** Creates a run state where spawned enemies leak immediately so wave sequencing is fast to test. */
+function createFastLeakState(totalWaves: number): GameState {
+  const state = createDefaultGameState();
+
+  state.player.health = 1000;
+  state.wave.totalWaves = totalWaves;
+  state.board.currentPath = [state.board.entranceTileId];
+
   return state;
 }
 

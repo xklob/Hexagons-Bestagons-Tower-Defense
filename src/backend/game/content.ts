@@ -2,12 +2,12 @@
  * Typed content definitions for EDHB's current default run.
  *
  * These records are the source of truth for starter board dimensions, player
- * resources, wave setup, tower stats, and enemy stats. Simulation code consumes
- * the definitions, and render-relevant values are later exposed through
+ * resources, wave sequence setup, tower stats, and enemy stats. Simulation code
+ * consumes the definitions, and render-relevant values are later exposed through
  * snapshots instead of being copied into frontend constants.
  */
 
-import type { EnemyTypeId, HexCoord, TowerTypeId } from "./types.js";
+import type { EnemyTypeId, HexCoord, TowerTypeId, WaveId } from "./types.js";
 
 /** Inclusive numeric range for one stored axial board axis. */
 export interface InclusiveRange {
@@ -30,11 +30,14 @@ export interface PlayerContentDefinition {
   money: number;
 }
 
-/** Static wave setup for the current single-wave simulation slice. */
-export interface WaveContentDefinition {
+/** Static setup for one authored wave in the default run sequence. */
+export interface WaveDefinition {
+  id: WaveId;
+  label: string;
   enemyType: EnemyTypeId;
-  totalEnemies: number;
+  enemyCount: number;
   spawnInterval: number;
+  startDelay: number;
 }
 
 /** Static stats for one supported tower type. */
@@ -63,12 +66,24 @@ export interface EnemyContentDefinition {
 export interface GameContentDefinition {
   board: BoardContentDefinition;
   player: PlayerContentDefinition;
-  wave: WaveContentDefinition;
+  waves: readonly WaveDefinition[];
   towers: Record<TowerTypeId, TowerContentDefinition>;
   enemies: Record<EnemyTypeId, EnemyContentDefinition>;
 }
 
-/** Default content for EDHB's first board, starter tower, drone enemy, and wave. */
+const DEFAULT_WAVE_COUNT = 20;
+
+/** Builds the current default wave library with twenty same-shaped drone waves. */
+const DEFAULT_WAVES: readonly WaveDefinition[] = Array.from({ length: DEFAULT_WAVE_COUNT }, (_, index) => ({
+  id: `wave-${index + 1}`,
+  label: `Wave ${index + 1}`,
+  enemyType: "drone",
+  enemyCount: 10,
+  spawnInterval: 0.75,
+  startDelay: index === 0 ? 0 : 3
+}));
+
+/** Default content for EDHB's first board, starter tower, drone enemy, and wave sequence. */
 export const DEFAULT_GAME_CONTENT = {
   board: {
     tileRadius: 32,
@@ -81,11 +96,7 @@ export const DEFAULT_GAME_CONTENT = {
     health: 10,
     money: 100
   },
-  wave: {
-    enemyType: "drone",
-    totalEnemies: 3,
-    spawnInterval: 0.75
-  },
+  waves: DEFAULT_WAVES,
   towers: {
     starter: {
       towerType: "starter",
@@ -118,4 +129,9 @@ export function getTowerDefinition(towerType: TowerTypeId): TowerContentDefiniti
 /** Returns the static stats for one enemy type. */
 export function getEnemyDefinition(enemyType: EnemyTypeId): EnemyContentDefinition {
   return DEFAULT_GAME_CONTENT.enemies[enemyType];
+}
+
+/** Returns the authored wave at the given zero-based index, if it exists. */
+export function getWaveDefinition(waveIndex: number): WaveDefinition | undefined {
+  return DEFAULT_GAME_CONTENT.waves[waveIndex];
 }

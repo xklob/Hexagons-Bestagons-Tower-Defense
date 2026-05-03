@@ -35,6 +35,10 @@ export interface ScenarioTraceFrame {
   enemyCount: number;
   towerCount: number;
   projectileCount: number;
+  waveStatus: RunSnapshot["wave"]["status"];
+  currentWaveNumber: number | null;
+  totalWaves: number;
+  remainingWaveEnemies: number;
   pathVersion: number;
   notices: SimulationNotice[];
 }
@@ -122,6 +126,10 @@ function buildTraceFrame(atTick: number, snapshot: RunSnapshot): ScenarioTraceFr
     enemyCount: snapshot.enemies.length,
     towerCount: snapshot.towers.length,
     projectileCount: snapshot.projectiles.length,
+    waveStatus: snapshot.wave.status,
+    currentWaveNumber: snapshot.wave.currentWaveNumber,
+    totalWaves: snapshot.wave.totalWaves,
+    remainingWaveEnemies: snapshot.wave.remainingEnemies,
     pathVersion: snapshot.board.pathVersion,
     notices: snapshot.notices.map((notice) => ({ ...notice }))
   };

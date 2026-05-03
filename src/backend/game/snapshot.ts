@@ -12,8 +12,10 @@ import type {
   GameState,
   ProjectileSnapshot,
   RunSnapshot,
-  TowerSnapshot
+  TowerSnapshot,
+  WaveSnapshot
 } from "./types.js";
+import { getWaveDefinition } from "./content.js";
 
 /** Builds the complete public view for the current tick. */
 export function buildSnapshot(state: GameState): RunSnapshot {
@@ -23,6 +25,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     status: state.status,
     health: state.player.health,
     money: state.player.money,
+    wave: buildWaveSnapshot(state),
     board: {
       tileRadius: state.board.tileRadius,
       entranceTileId: state.board.entranceTileId,
@@ -35,6 +38,24 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     towers: state.towers.map(toTowerSnapshot),
     projectiles: state.projectiles.map(toProjectileSnapshot),
     notices: state.notices.map((notice) => ({ ...notice }))
+  };
+}
+
+/** Copies wave sequencing and timer detail for frontend readouts and deterministic tests. */
+function buildWaveSnapshot(state: GameState): WaveSnapshot {
+  const wave =
+    state.wave.currentWaveIndex === null ? undefined : getWaveDefinition(state.wave.currentWaveIndex);
+
+  return {
+    status: state.wave.status,
+    currentWaveId: wave?.id ?? null,
+    currentWaveLabel: wave?.label ?? null,
+    currentWaveIndex: state.wave.currentWaveIndex,
+    currentWaveNumber: state.wave.currentWaveIndex === null ? null : state.wave.currentWaveIndex + 1,
+    totalWaves: state.wave.totalWaves,
+    remainingEnemies: state.wave.remainingEnemies,
+    nextSpawnIn: state.wave.status === "spawning" ? state.wave.nextSpawnTimer : 0,
+    nextWaveIn: state.wave.status === "waiting" ? state.wave.nextWaveTimer : 0
   };
 }
 
