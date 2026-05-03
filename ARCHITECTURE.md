@@ -12,10 +12,10 @@ External callers enqueue commands. The backend simulation consumes those command
 
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
-- `src/backend/game/content.ts` - Typed player, twenty-wave run, tower, enemy, projectile, and shared board-scale content definitions.
+- `src/backend/game/content.ts` - Typed player, twenty-wave run, tower attack-mode, enemy, projectile, and shared board-scale content definitions.
 - `src/backend/game/mapGeneration.ts` - Public generated-map settings, radius validation, deterministic square/hexagon/spiral board construction, and default map settings.
 - `src/backend/game/createDefaultGameState.ts` - Generated board, player, wave-sequence metadata, and initial state construction.
-- `src/backend/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
+- `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/backend/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
@@ -58,7 +58,7 @@ External callers enqueue commands. The backend simulation consumes those command
 3. Pressing Start locks the selected settings for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
 4. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun` and `buildTower`.
 5. The frontend advances the controller with `FIXED_DT`.
-6. The frontend redraws board cells, paths, towers, enemies, projectiles, selected-tile highlights, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
+6. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
 7. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
 
 ### Wave Sequence
@@ -80,11 +80,19 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ### Projectile Collision
 
-1. A tower selects an enemy only to choose an aim direction.
-2. The tower creates a free projectile with position, velocity, radius, and damage.
+1. A basic or missile tower selects an enemy only to choose an aim direction.
+2. The tower creates a free projectile with position, velocity, radius, damage, and projectile kind.
 3. The projectile moves each tick without homing.
 4. Collision checks the movement segment against active enemy collision circles.
-5. The earliest intersected enemy receives damage.
+5. The earliest intersected enemy receives direct bullet damage or triggers a missile splash around the hit point.
+
+### Laser and Boost Towers
+
+1. A laser tower selects an active enemy in range and builds a beam segment from the tower through that target out to tower range.
+2. Every active enemy whose collision circle intersects the beam segment receives damage in the same ordered damage queue used by projectile hits.
+3. The laser attack also creates a short-lived combat-effect record for frontend rendering.
+4. A boost tower does not select enemies or deal damage.
+5. When a nearby non-boost tower fires, the simulation checks in-range boost towers and applies the strongest fire-rate multiplier to the cooldown reset. Boosts do not stack and do not change already-running cooldowns.
 
 ### Scenario Replay
 
@@ -102,7 +110,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - No event bus, entity callback chain, or UI callback should drive authoritative simulation behavior.
 - Human-facing UI strings do not belong in simulation state. The simulation emits structured `SimulationNotice` codes.
 - Frontend code may translate notice codes, draw snapshots, and enqueue commands, but it must not mutate `GameState` directly.
-- Frontend code should not copy gameplay constants such as tile radius, tower cost, tower range, tower damage, projectile stats, enemy health, or projectile radius. Render-relevant values belong in snapshots.
+- Frontend code should not copy gameplay constants such as tile radius, tower cost, tower range, tower damage, projectile stats, laser width, missile splash radius, boost multiplier, enemy health, or projectile radius. Render-relevant values belong in snapshots.
 - Pathfinding must actually compute routes used by enemies; routes are not cosmetic.
 - Projectiles are free objects and collision is based on their movement through space, not instant-hit damage.
 - Tests should prefer public `RunController` behavior unless a low-level algorithm such as collision or pathfinding needs direct coverage.
@@ -125,7 +133,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower, enemy, projectile, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
@@ -135,7 +143,7 @@ Default gameplay content is centralized in TypeScript records. `src/backend/game
 
 To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests.
 
-To add a tower or enemy type, add typed definitions first, route their behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots.
+To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes or a similarly typed rule path; do not add entity-owned callbacks or frontend-driven damage logic.
 
 To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
 
