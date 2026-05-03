@@ -4,6 +4,14 @@
 
 When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds.
 
+## Planning and Change Intake
+
+Treat user change requests as proposals until they have been checked against the repository's current boundaries, existing plans, maintainability needs, and long-term product direction. If a requested change would add technical debt, obscure ownership, inflate future context, weaken testability, reduce project grok-ability, or conflict with the current architecture or control documents, push back with concrete reasons or offer cleaner alternatives before proceeding.
+
+When creating any plan, including a small one, gather as much relevant information from the user as practical before locking the approach. Ask as many targeted questions as needed about feature scope, future impacts, validation expectations, documentation needs, migration paths, and likely follow-up work. Offer alternatives and explain tradeoffs where the user's initial request may not lead to clean code or durable design.
+
+Strongly prefer doing the work correctly over doing it quickly, even when the correct path is initially more technically complex or requires more up-front design. Planning updates, features, and refactors should not be treated as quick or light tasks; they should account for maintainability, future feature additions, context bloat, and how easily a technically strong newcomer can understand the resulting system.
+
 ## Core Documents
 
 Treat the root documentation files as durable project control documents:
