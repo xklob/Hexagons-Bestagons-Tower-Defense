@@ -1,110 +1,84 @@
-# Product State: [Project Name]
+# Product State: EDHB
 
-Use this document as the durable source of truth for the product's current state. Its purpose is to answer, at any given moment, "what does this system do for users right now?"
-
-This file is for current, user-visible reality. Update it when the repository gains, removes, or materially changes a feature, workflow, product constraint, or scope boundary that affects how a user experiences the system.
-
-This file is not a temporary status report, sprint tracker, or implementation notebook. Keep it focused on stable product truth rather than day-by-day progress.
+`PRODUCT.md` is the durable source of truth for what EDHB does right now. It describes current user-visible and contributor-visible behavior, not roadmap intent.
 
 ## 1. Product Summary
 
-Describe the product in a few paragraphs from the user's perspective.
+EDHB is an early headless simulation prototype for a 2D hex tower-defense game. It is currently for developers and agents building the game rules before any frontend or renderer exists.
 
-Cover:
-- who the product is for
-- what core job it helps them do
-- what a successful outcome looks like for the user
-- the current stage of the product, such as early prototype, internal tool, beta, or production system
-
-Example starter:
-
-"[Project Name] helps [user] do [job]. Today, the product supports [current core workflow] and is intended for [audience]. The current version is best understood as [stage], with emphasis on [current strengths or focus]."
+The product helps contributors run and validate deterministic tower-defense scenarios in TypeScript. A successful current outcome is a reproducible simulation run where commands create towers, start waves, reroute enemies, fire projectiles, apply damage, and expose the result through snapshots.
 
 ## 2. Users and Jobs To Be Done
 
-List the main user types or operators and the concrete jobs they need the product to perform.
-
-For each one, describe:
-- who they are
-- what they are trying to accomplish
-- what matters most to them in the current version
-
-Keep this grounded in present reality, not aspirational personas that the product does not yet serve.
+- Simulation developers need a small, tested core that makes game-rule behavior explicit before UI decisions are made.
+- Game designers need a place where tower, enemy, wave, pathing, and projectile rules can become executable and testable.
+- Coding agents need durable root documents, an npm toolchain, and concrete validation commands so changes can be made without relying on chat context.
 
 ## 3. Current Capabilities
 
-Describe the product's current capabilities in terms of user-visible behavior.
+### Headless Run Controller
 
-Use short subsections or bullets, but make each capability concrete. For every capability, state:
-- what the user can do
-- where that capability appears in the product
-- any important limits or preconditions
-- the maturity of the capability if that matters
+`Core`: `RunController` accepts queued simulation commands, advances the run by fixed ticks, and returns read-only snapshots. The current command set includes `buildTower` and `startWave`.
 
-Suggested maturity labels:
-- `Core` for relied-on behavior the product depends on
-- `Experimental` for user-visible behavior that exists but may change substantially
-- `Deprecated` for behavior that still exists but should be retired
+### 60 Hz Simulation
 
-If a small or medium feature lands without an ExecPlan, this section should usually still be updated if the change affects what a user can do.
+`Core`: The simulation exports `TICK_RATE = 60` and `FIXED_DT = 1 / 60`. The simulation is deterministic for the same initial state, command sequence, and tick count.
+
+### Hex Pathfinding and Rerouting
+
+`Core`: The default board uses axial hex coordinates. Builds preview the board, run pathfinding, and commit only when future spawned enemies and active enemies still have routes to the goal. If a tower is built on an enemy's projected route, the enemy reroutes when possible.
+
+### Projectiles and Collision
+
+`Core`: Starter towers fire free, non-homing projectiles. Projectiles use swept segment-against-circle collision so fast bullets do not pass through enemies between ticks. A projectile can hit a different enemy than the one that informed the initial aim.
+
+### Damage and Economy
+
+`Core`: Damage packets are applied in one system. Dead enemies are cleaned up and grant money rewards. Enemies that reach the goal reduce player health.
+
+### Snapshots and Notices
+
+`Core`: `RunSnapshot` exposes tick, time, status, health, money, board, path, towers, enemies, projectiles, and structured `SimulationNotice` records. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
 
 ### Agent Runtime Defaults
 
-`Core`: The template includes a project-scoped Codex configuration file at `.codex/config.toml`. When a contributor uses Codex in a trusted checkout, Codex should use `gpt-5.5` as the default model for work in this repository.
+`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model.
 
 ## 4. Core Workflows
 
-Describe the end-to-end workflows that currently define the product.
+### Validate the Simulation
 
-For each workflow, explain:
-- how it starts
-- what the user does
-- what result they get
-- where the workflow currently ends
+A contributor installs dependencies with `npm install`, runs `npm run validate`, and expects typechecking, tests, and build to pass. The workflow ends with proof that the TypeScript simulation package is healthy.
 
-Focus on the workflows that are actually available now. If a workflow is partial, say so clearly.
+### Run a Headless Scenario
 
-### Agent-Assisted Repository Work
-
-A human or agent opens the repository, reads the root control documents, and uses the checked-in `.codex/config.toml` default for Codex-assisted work. The workflow ends with repository changes that preserve the control-document contract and can be validated with the lightweight checks in `README.md` until a real toolchain exists.
+A caller creates a `RunController`, enqueues build and wave commands, advances ticks with `tick(FIXED_DT)`, and reads `getSnapshot()` to inspect the result. The workflow ends at a snapshot, not at a rendered screen.
 
 ## 5. Product Constraints and Known Limits
 
-Document the important current limits that shape user expectations or contributor decisions.
-
-Examples:
-- only supports internal users
-- only works on desktop
-- requires a specific third-party service
-- does not yet support collaboration, offline use, or mobile layouts
-- assumes a small dataset or low request volume
-
-These are not implementation details for their own sake; include them only when they materially define the current product behavior or scope.
-
-Current Codex model defaults apply only to Codex environments that load trusted project-scoped `.codex/config.toml` files. They do not create an application runtime, API integration, model router, or test harness.
+- There is no frontend, renderer, audio layer, VFX layer, persistence, save/load system, editor, or deployed application.
+- Only one small default board, one starter tower, one enemy type, and one deterministic wave are implemented.
+- The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
+- `SimulationNotice` codes are not end-user copy. A future UI must translate them into readable messages.
+- The current pathfinding is unweighted BFS over axial hex neighbors. Terrain weights, flying enemies, and per-enemy movement rules are not implemented.
 
 ## 6. Non-Goals
 
-State what this product is intentionally not trying to do right now.
-
-This section helps contributors avoid quietly expanding scope. Non-goals can be temporary, but they should be stated clearly enough that a new contributor can tell when a proposed change would alter the product definition.
+EDHB is not currently trying to provide a playable browser game, a content authoring tool, a complete tower-defense ruleset, or a rendering framework choice. Those are roadmap concerns.
 
 ## 7. Relationship To Other Control Documents
 
-Use this file together with the other root documents:
+- `README.md` explains setup, commands, and the current package shape.
+- `ROADMAP.md` captures future product direction.
+- `DESIGN.md` captures future visual and interaction language.
+- `ARCHITECTURE.md` captures code boundaries and invariants.
+- `PLANS.md` explains how ExecPlans must be written and maintained.
+- `AGENTS.md` explains repository-specific guidance for coding agents.
 
-- `README.md` explains what the repository is, how to run it, and how to contribute.
-- `ROADMAP.md` explains the intended future direction, planned capabilities, and strategic priorities.
-- `DESIGN.md` explains how the product should look and feel.
-- `ARCHITECTURE.md` explains how the system is structured internally.
-- `PLANS.md` explains how substantial changes should be planned and executed.
-- `AGENTS.md` explains repository-specific instructions for coding agents.
-
-`PRODUCT.md` should describe current reality. `ROADMAP.md` may intentionally describe future intent that does not exist yet. When another document disagrees with this file about present-day product behavior, resolve the mismatch in the same change.
+When current behavior changes, update this file in the same change.
 
 ## 8. Open Questions
 
-Track durable product questions that are important enough to stay visible but are not yet settled.
-
-- [Question]
-- [Question]
+- What does `EDHB` stand for in product-facing copy?
+- Which rendering stack should eventually consume simulation snapshots?
+- How rich should the first content set be before frontend work begins?

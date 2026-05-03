@@ -1,99 +1,66 @@
-# Product Roadmap: [Project Name]
+# Product Roadmap: EDHB
 
-Use this document as the durable source of truth for where the product is intended to go. Its purpose is to answer, at any given moment, "what future state are we aiming toward, and which product directions matter most?"
-
-This file is for durable product direction. Update it when the repository's long-lived product vision, intended audience, strategic priorities, planned capabilities, sequencing assumptions, or explicit non-priorities change in a meaningful way.
-
-This file is not a ticket backlog, sprint board, or implementation spec. Keep it focused on medium- and long-lived direction rather than day-to-day execution. Concrete implementation work should still be described in ExecPlans and code changes.
+`ROADMAP.md` captures EDHB's intended direction. It may describe future capabilities that do not exist yet; `PRODUCT.md` remains the source of current product truth.
 
 ## 1. Product Vision
 
-Describe the intended future of the product in a few paragraphs.
+EDHB is intended to become the deterministic simulation foundation for a 2D hex tower-defense game. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and eventually UI surfaces without making the core rules unpredictable.
 
-Cover:
-- who the product is ultimately for
-- what core job it should help them do
-- what makes the product worth choosing
-- what kind of product it is trying to become over time
-
-Example starter:
-
-"[Project Name] is intended to become [type of product] for [user]. In its mature form, it helps them [core job] with emphasis on [key differentiators]."
+The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. UI and audio can respond to snapshots later, while the simulation stays command-driven and ordered.
 
 ## 2. Intended Users and End State
 
-Describe the users or operators the product is meant to serve as it matures.
-
-For each one, explain:
-- who they are
-- what their larger objective is
-- what success would look like for them in the intended end state
-
-It is acceptable for this section to be broader than `PRODUCT.md`, because this file is about where the product is going rather than what it supports today.
+- Game designers should be able to express and validate tower-defense content through executable scenarios.
+- Simulation developers should be able to extend systems without breaking determinism or leaking UI concerns into game rules.
+- Frontend developers should eventually receive stable snapshots and command APIs that make rendering and input straightforward.
 
 ## 3. Strategic Principles
 
-State the durable product principles that should guide prioritization and tradeoffs.
-
-Examples:
-- prefer fast individual workflows over deep customization
-- optimize for internal operators before self-serve external users
-- make collaboration a later concern, not an initial one
-- keep the product understandable by first-time users within minutes
-
-These should be stable enough that they meaningfully guide future plans.
+- Build the simulation before choosing a frontend or rendering framework.
+- Keep authoritative game rules tick-based, deterministic, and ordered.
+- Let UI layers be event-driven locally only when they enqueue commands or consume snapshots.
+- Prefer tested gameplay behavior over empty architectural scaffolding.
+- Use structured data and stable codes at boundaries; translate them into presentation later.
 
 ## 4. Current Phase
 
-Describe the current phase of the roadmap in plain language.
-
-Examples:
-- proving the core workflow
-- hardening an internal tool
-- expanding from single-user to team workflows
-- preparing for external beta
-
-This section should explain what the present phase is trying to achieve, not merely list tasks.
+EDHB is in the simulation foundation phase. The current goal is to harden the headless loop, pathfinding, projectile, damage, economy, and snapshot contracts before expanding content or building UI.
 
 ## 5. Near-Term Priorities
 
-Describe the major capabilities or product improvements that should happen next.
-
-For each priority, state:
-- what outcome it is meant to unlock
-- why it matters now
-- what kinds of work are likely to follow from it
-
-Keep this at roadmap level. Do not turn it into a checklist of implementation tickets.
+- Expand content definitions for multiple tower types, enemy types, and wave shapes.
+- Add status effects and upgrade rules through the same ordered tick pipeline.
+- Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
+- Add scenario fixtures that can run longer deterministic simulations and catch balance or ordering regressions.
+- Define the future renderer contract after the simulation snapshot shape stabilizes.
 
 ## 6. Later Opportunities
 
-Describe important opportunities that are plausible or desirable, but not immediate priorities.
-
-This section helps contributors distinguish "important later" from "important now."
+- Browser UI and rendering layer.
+- Replay viewer or simulation debugger.
+- Content authoring workflows.
+- Save/load and scenario serialization.
+- Performance profiling with larger waves, more towers, and more projectiles.
 
 ## 7. Explicit Non-Priorities
 
-State which ideas, user segments, or capabilities are intentionally not being prioritized in the current roadmap window.
-
-This section exists to prevent accidental scope drift. If a proposal would change one of these non-priorities, that should be treated as a roadmap change, not a routine implementation detail.
+- Choosing a frontend, canvas, or game engine framework in the current roadmap window.
+- Multiplayer networking.
+- Server deployment.
+- Visual polish, animation, audio, or VFX.
+- A complete balance model before the core simulation rules are stable.
 
 ## 8. Relationship To Other Control Documents
 
-Use this file together with the other root documents:
-
-- `README.md` explains what the repository is, how to run it, and how to contribute.
-- `PRODUCT.md` explains what the product currently does today.
-- `DESIGN.md` explains how the product should look and feel.
-- `ARCHITECTURE.md` explains how the system is structured internally.
-- `PLANS.md` explains how substantial changes should be planned and executed.
-- `AGENTS.md` explains repository-specific instructions for coding agents.
-
-`ROADMAP.md` may intentionally describe capabilities that do not yet exist. `PRODUCT.md` should only describe capabilities that exist now. When these files differ, treat `ROADMAP.md` as future intent and `PRODUCT.md` as current reality.
+- `PRODUCT.md` describes current behavior.
+- `README.md` describes setup and validation.
+- `DESIGN.md` describes visual and interaction direction.
+- `ARCHITECTURE.md` describes system structure and invariants.
+- `PLANS.md` defines ExecPlan requirements.
+- `AGENTS.md` gives repository-specific contributor guidance.
 
 ## 9. Open Questions
 
-Track durable product-direction questions that are important enough to stay visible but are not yet settled.
-
-- [Question]
-- [Question]
+- Which frontend/rendering stack should eventually consume snapshots?
+- Should content move to data files before or after the next simulation expansion?
+- What minimum scenario coverage is required before UI work starts?

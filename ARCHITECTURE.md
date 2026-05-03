@@ -1,124 +1,96 @@
-# Architecture: [Project Name]
+# Architecture: EDHB
 
-Keep this document short, stable, and practical. Its job is to help a new contributor answer two questions quickly:
-
-1. Where does the thing that does X live?
-2. What architectural boundaries or invariants must I not break while changing it?
-
-Prefer durable structure over transient details. Name important directories, modules, entry points, and types, but do not turn this file into low-level implementation notes.
+This document maps the stable structure of EDHB and the boundaries contributors should preserve.
 
 ## System Overview
 
-Describe the problem the project solves from a user's perspective.
+EDHB is a headless TypeScript simulation core for a 2D hex tower-defense game. The codebase is organized around a deterministic run controller, a mutable simulation state owned by ordered systems, and immutable snapshots that callers can inspect.
 
-Cover:
-- What the system does.
-- The main kinds of users or operators.
-- The most important user-visible workflows.
-- The one-sentence explanation of how the codebase is organized to support those workflows.
-
-Example starter:
-
-"[Project Name] lets [user] do [core job]. The codebase is organized around [major layers or subsystems], with [boundary] separating [concern A] from [concern B]."
+External callers enqueue commands. The simulation consumes those commands at tick boundaries, mutates `GameState`, and produces `RunSnapshot` for tests and future rendering.
 
 ## Codemap
 
-List the main code areas and what each one owns. Keep it at the level of directories, packages, services, major modules, or top-level entry points.
-
-Suggested shape:
-- `src/[entrypoint]` - Starts the application, wires dependencies, and owns process startup.
-- `src/[feature_or_domain]` - Contains the core business rules for ...
-- `src/[api_or_transport]` - Accepts external requests and translates them into domain operations.
-- `src/[storage_or_infra]` - Talks to databases, queues, filesystems, or external APIs.
-- `.codex/config.toml` - Owns project-scoped Codex defaults, including the default model used by trusted Codex sessions.
-- `tests/` - Mirrors `src/` and verifies ...
-- `assets/` - Stores static assets used by ...
-
-Add more sections only when the project genuinely needs them.
+- `src/index.ts` - Public package exports.
+- `src/game/RunController.ts` - Public command, tick, and snapshot API.
+- `src/game/createDefaultGameState.ts` - Default board, player, wave, and initial state construction.
+- `src/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
+- `src/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
+- `src/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
+- `src/simulation/pathing.ts` - Axial hex-grid BFS pathfinding.
+- `src/simulation/collision.ts` - Swept segment-against-circle collision helper.
+- `src/simulation/constants.ts` - Simulation tick constants.
+- `src/math/` - Small vector and hex-coordinate helpers.
+- `tests/` - Vitest behavior coverage for the public flow and key simulation internals.
+- `plans/` - Durable ExecPlans for substantial work.
 
 ## Main Flows
 
-Describe the few core request or data flows that matter most.
+### Command to Snapshot
 
-Use prose or a short numbered list. For each flow, state:
-- Where it starts.
-- Which layers it passes through.
-- Where side effects happen.
-- Where validation, authorization, persistence, or rendering decisions are made.
+1. A caller enqueues a `GameCommand` with `RunController.enqueueCommand`.
+2. `RunController.tick` drains queued commands and calls `Simulation.tick`.
+3. `Simulation` applies commands, updates systems in a fixed order, and mutates `GameState`.
+4. `RunController` rebuilds a `RunSnapshot`.
+5. The caller reads `RunController.getSnapshot()`.
 
-Template:
-1. A [request/event/user action] enters through `[path or module]`.
-2. `[module]` validates and normalizes the input.
-3. `[module]` applies the core business rules.
-4. `[module]` performs side effects such as persistence, network calls, or rendering.
-5. `[module]` returns a result to `[caller or UI]`.
+### Build and Reroute
+
+1. A `buildTower` command names a tile.
+2. The simulation previews that tile as blocked.
+3. Pathfinding must find a route for future spawns from entrance to goal.
+4. Every active enemy must also have a route from its current tile to the goal.
+5. If all routes exist, the tower is committed and affected enemy routes are replaced.
+6. If any route is impossible, the build is rejected with a `SimulationNotice`.
+
+### Projectile Collision
+
+1. A tower selects an enemy only to choose an aim direction.
+2. The tower creates a free projectile with position, velocity, radius, and damage.
+3. The projectile moves each tick without homing.
+4. Collision checks the movement segment against active enemy collision circles.
+5. The earliest intersected enemy receives damage.
 
 ## Architectural Invariants
 
-State the rules that should stay true even as the code changes.
-
-Examples:
-- Domain logic does not import UI code.
-- Transport handlers do not contain business rules.
-- Persistence code is the only layer allowed to know table or collection layout.
-- Feature modules may depend on shared utilities, but shared utilities may not depend on feature modules.
-- Tests should verify behavior through public entry points before relying on internals.
-
-Write the invariants that matter for this repository, not generic ones.
+- The simulation is authoritative. Rendering, UI, and tests must not be required for game rules to run.
+- Only simulation systems mutate `GameState`.
+- External callers submit commands and read snapshots.
+- No event bus, entity callback chain, or UI callback should drive authoritative simulation behavior.
+- Human-facing UI strings do not belong in simulation state. The simulation emits structured `SimulationNotice` codes.
+- Pathfinding must actually compute routes used by enemies; routes are not cosmetic.
+- Projectiles are free objects and collision is based on their movement through space, not instant-hit damage.
+- Tests should prefer public `RunController` behavior unless a low-level algorithm such as collision or pathfinding needs direct coverage.
 
 ## Boundaries & External Dependencies
 
-Call out important system boundaries and what crosses them.
+The only runtime dependency today is TypeScript output running on modern Node or a future JavaScript host. Vitest and TypeScript are development dependencies.
 
-Examples:
-- Browser to server boundary.
-- API layer to domain layer boundary.
-- Domain layer to persistence boundary.
-- Application to third-party service boundary.
-- Build-time generation to runtime execution boundary.
-
-For each boundary, note:
-- Which module owns it.
-- What type of data crosses it.
-- What must be validated or translated there.
+Future frontend code should depend on commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay.
 
 ## Cross-Cutting Concerns
 
-Document the concerns that affect multiple areas of the codebase.
+### Determinism
 
-Possible topics:
-- Authentication and authorization.
-- Logging and observability.
-- Error handling.
-- Configuration and secrets.
-- Performance constraints.
-- Background jobs or asynchronous work.
-- Caching.
-- Accessibility.
-- Multi-tenancy.
+Given the same initial state, command sequence, and tick count, EDHB should produce the same snapshots. Random generation is not part of the current implementation.
 
-Only include the concerns that materially shape the project.
+### Performance
+
+The current implementation favors clarity while avoiding known bad patterns: it does not pathfind every tick, and projectile collision uses swept checks to avoid tunneling. Spatial indexing and object pooling are future optimizations, not current architecture.
 
 ### Configuration
 
-Codex-specific defaults live in `.codex/config.toml`. Keep this file limited to project-scoped agent configuration; do not use it as an application configuration file once runtime code exists.
+Game constants are currently code constants. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ## How To Extend The System Safely
 
-Give a new contributor a short playbook for common changes.
+To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests.
 
-Template prompts:
-- To add a new feature, start in ...
-- To add a new external integration, extend ...
-- To add a new page or screen, wire it through ...
-- To change shared data shapes, update ... and then validate ...
-- To change the default Codex model, update `.codex/config.toml` and the control documents that describe the agent workflow.
+To add a tower or enemy type, add typed definitions first, then route their behavior through existing ordered systems instead of callbacks.
 
-If there are common mistakes, name them explicitly.
+To add frontend code later, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`.
 
 ## Open Questions
 
-Track unresolved architectural questions that should stay visible.
-
-- [Question]
-- [Question]
+- When should content definitions move from code constants to data files?
+- How much of `Simulation.ts` should split into separate system modules as behavior grows?
+- Which renderer will consume snapshots first?

@@ -1,0 +1,84 @@
+/**
+ * Converts mutable simulation state into copy-safe public snapshots.
+ *
+ * The simulation owns and mutates `GameState` in place. This file builds new
+ * objects and arrays for external readers so callers can inspect the run
+ * without accidentally mutating live simulation data.
+ */
+
+import type {
+  BoardTileSnapshot,
+  EnemySnapshot,
+  GameState,
+  ProjectileSnapshot,
+  RunSnapshot,
+  TowerSnapshot
+} from "./types.js";
+
+/** Builds the complete public view for the current tick. */
+export function buildSnapshot(state: GameState): RunSnapshot {
+  return {
+    tick: state.tick,
+    time: state.time,
+    status: state.status,
+    health: state.player.health,
+    money: state.player.money,
+    board: {
+      entranceTileId: state.board.entranceTileId,
+      goalTileId: state.board.goalTileId,
+      currentPath: [...state.board.currentPath],
+      pathVersion: state.board.pathVersion,
+      tiles: Object.values(state.board.tiles).map(toBoardTileSnapshot)
+    },
+    enemies: state.enemies.map(toEnemySnapshot),
+    towers: state.towers.map(toTowerSnapshot),
+    projectiles: state.projectiles.map(toProjectileSnapshot),
+    notices: state.notices.map((notice) => ({ ...notice }))
+  };
+}
+
+/** Copies one board tile and derives the public `blocked` flag from tower occupancy. */
+function toBoardTileSnapshot(tile: GameState["board"]["tiles"][string]): BoardTileSnapshot {
+  return {
+    id: tile.id,
+    coord: { ...tile.coord },
+    center: { ...tile.center },
+    buildable: tile.buildable,
+    blocked: tile.blockedByTowerId !== null
+  };
+}
+
+/** Copies the enemy fields that callers need for rendering, tests, and run status inspection. */
+function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
+  return {
+    id: enemy.id,
+    position: { ...enemy.position },
+    currentTileId: enemy.currentTileId,
+    route: [...enemy.route],
+    routeIndex: enemy.routeIndex,
+    hp: enemy.hp,
+    dead: enemy.dead,
+    reachedGoal: enemy.reachedGoal
+  };
+}
+
+/** Copies the public tower fields without exposing mutable tower records. */
+function toTowerSnapshot(tower: GameState["towers"][number]): TowerSnapshot {
+  return {
+    id: tower.id,
+    tileId: tower.tileId,
+    position: { ...tower.position },
+    cooldownRemaining: tower.cooldownRemaining
+  };
+}
+
+/** Copies projectile motion fields so callers can observe travel between ticks. */
+function toProjectileSnapshot(projectile: GameState["projectiles"][number]): ProjectileSnapshot {
+  return {
+    id: projectile.id,
+    position: { ...projectile.position },
+    previousPosition: { ...projectile.previousPosition },
+    velocity: { ...projectile.velocity },
+    destroyed: projectile.destroyed
+  };
+}
