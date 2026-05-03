@@ -10,7 +10,7 @@
  * 1. Grab the HTML controls from `index.html`.
  * 2. Create one Pixi `Application`, which owns the canvas and render loop.
  * 3. Keep a `RunController` as the only mutable simulation object.
- * 4. On clicks, enqueue public commands such as `startWave` or `buildTower`.
+ * 4. On clicks, enqueue public commands such as `startRun` or `buildTower`.
  * 5. On each animation frame, advance fixed simulation ticks and redraw from
  *    the latest read-only snapshot.
  *
@@ -63,7 +63,7 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   buildRejectedInvalidTile: "Build rejected: tile does not exist.",
   buildRejectedTileUnavailable: "Build rejected: tile is unavailable.",
   buildRejectedInsufficientMoney: "Build rejected: not enough money.",
-  waveAlreadyActive: "Wave is already active."
+  runAlreadyStarted: "Run has already started."
 };
 
 // Frame catch-up is purely a browser loop concern. Gameplay scale, range, and
@@ -81,6 +81,10 @@ const towerCount = getRequiredElement<HTMLElement>("tower-count");
 const enemyCount = getRequiredElement<HTMLElement>("enemy-count");
 const projectileCount = getRequiredElement<HTMLElement>("projectile-count");
 const pathVersion = getRequiredElement<HTMLElement>("path-version");
+const waveProgress = getRequiredElement<HTMLElement>("wave-progress");
+const waveState = getRequiredElement<HTMLElement>("wave-state");
+const waveRemaining = getRequiredElement<HTMLElement>("wave-remaining");
+const waveCountdown = getRequiredElement<HTMLElement>("wave-countdown");
 const noticeValue = getRequiredElement<HTMLElement>("notice-value");
 const waveButton = getRequiredElement<HTMLButtonElement>("wave-button");
 const pauseButton = getRequiredElement<HTMLButtonElement>("pause-button");
@@ -125,7 +129,7 @@ let latestLayout = buildLayout(snapshot);
 waveButton.addEventListener("click", () => {
   // Commands are applied by `RunController.tick`, so `enqueueAndStep` advances
   // one tick immediately to make button clicks visibly affect the board.
-  enqueueAndStep({ type: "startWave", commandId: `wave-${snapshot.tick}` });
+  enqueueAndStep({ type: "startRun", commandId: `run-${snapshot.tick}` });
 });
 
 pauseButton.addEventListener("click", () => {
@@ -439,12 +443,33 @@ function updateReadout(currentSnapshot: RunSnapshot): void {
   enemyCount.textContent = currentSnapshot.enemies.length.toString();
   projectileCount.textContent = currentSnapshot.projectiles.length.toString();
   pathVersion.textContent = currentSnapshot.board.pathVersion.toString();
+  waveProgress.textContent =
+    currentSnapshot.wave.currentWaveNumber === null
+      ? `-/${currentSnapshot.wave.totalWaves}`
+      : `${currentSnapshot.wave.currentWaveNumber}/${currentSnapshot.wave.totalWaves}`;
+  waveState.textContent = currentSnapshot.wave.status;
+  waveRemaining.textContent = currentSnapshot.wave.remainingEnemies.toString();
+  waveCountdown.textContent = formatWaveCountdown(currentSnapshot);
   noticeValue.textContent = latestNotice;
+  waveButton.disabled = currentSnapshot.status !== "ready";
 }
 
 /** Keeps the pause button label synchronized with the frontend pause flag. */
 function updatePauseButton(): void {
   pauseButton.textContent = paused ? "Resume" : "Pause";
+}
+
+/** Formats the active wave timer into compact readout text. */
+function formatWaveCountdown(currentSnapshot: RunSnapshot): string {
+  if (currentSnapshot.wave.status === "waiting") {
+    return `${currentSnapshot.wave.nextWaveIn.toFixed(1)}s`;
+  }
+
+  if (currentSnapshot.wave.status === "spawning" && currentSnapshot.wave.remainingEnemies > 0) {
+    return `${currentSnapshot.wave.nextSpawnIn.toFixed(1)}s`;
+  }
+
+  return "-";
 }
 
 /**

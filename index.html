@@ -17,7 +17,7 @@
           <span>Money <strong id="money-value">100</strong></span>
         </div>
         <nav class="controls" aria-label="Simulation controls">
-          <button id="wave-button" type="button">Wave</button>
+          <button id="wave-button" type="button">Start Run</button>
           <button id="pause-button" type="button">Pause</button>
           <button id="reset-button" type="button">Reset</button>
         </nav>
@@ -40,6 +40,22 @@
           <div>
             <dt>Path</dt>
             <dd id="path-version">1</dd>
+          </div>
+          <div>
+            <dt>Wave</dt>
+            <dd id="wave-progress">-</dd>
+          </div>
+          <div>
+            <dt>Wave State</dt>
+            <dd id="wave-state">idle</dd>
+          </div>
+          <div>
+            <dt>Wave Left</dt>
+            <dd id="wave-remaining">0</dd>
+          </div>
+          <div>
+            <dt>Next</dt>
+            <dd id="wave-countdown">-</dd>
           </div>
         </dl>
         <p id="notice-value" class="notice" aria-live="polite">Ready</p>

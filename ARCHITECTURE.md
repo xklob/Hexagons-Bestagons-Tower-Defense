@@ -12,12 +12,13 @@ External callers enqueue commands. The backend simulation consumes those command
 
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
-- `src/backend/game/content.ts` - Typed default board, player, wave, tower, enemy, and projectile content definitions.
-- `src/backend/game/createDefaultGameState.ts` - Default board, player, wave, and initial state construction.
+- `src/backend/game/content.ts` - Typed default board, player, twenty-wave run, tower, enemy, and projectile content definitions.
+- `src/backend/game/createDefaultGameState.ts` - Default board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/backend/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
+- `src/backend/simulation/waves.ts` - Wave-sequence start, countdown, spawning, and auto-advance helpers.
 - `src/backend/simulation/pathing.ts` - Axial hex-grid BFS pathfinding.
 - `src/backend/simulation/collision.ts` - Swept segment-against-circle collision helper.
 - `src/backend/simulation/constants.ts` - Simulation tick constants.
@@ -42,10 +43,18 @@ External callers enqueue commands. The backend simulation consumes those command
 ### Frontend Interaction
 
 1. `src/frontend/main.ts` creates a `RunController` through the public package barrel.
-2. DOM controls and Pixi canvas input enqueue `GameCommand` values such as `startWave` and `buildTower`.
+2. DOM controls and Pixi canvas input enqueue `GameCommand` values such as `startRun` and `buildTower`.
 3. The frontend advances the controller with `FIXED_DT`.
-4. The frontend redraws board cells, paths, towers, enemies, projectiles, and counters from the latest `RunSnapshot`, including render-relevant stats such as board tile radius, tower range, enemy maximum health, and projectile radius.
+4. The frontend redraws board cells, paths, towers, enemies, projectiles, counters, and wave progress from the latest `RunSnapshot`, including render-relevant stats such as board tile radius, tower range, enemy maximum health, projectile radius, and wave countdowns.
 5. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
+
+### Wave Sequence
+
+1. A `startRun` command moves the run out of setup and schedules the first authored wave.
+2. `src/backend/simulation/waves.ts` advances the current wave timer during the ordered simulation tick.
+3. Wave 1 starts immediately; later waves wait for their authored delay after the previous wave has spawned and all active enemies have cleared.
+4. Spawned enemies use the board path that is current at spawn time.
+5. The run reaches `won` only after all authored waves are complete and no active enemies remain.
 
 ### Build and Reroute
 
@@ -110,6 +119,8 @@ Default gameplay content is centralized in `src/backend/game/content.ts` as Type
 To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests.
 
 To add a tower or enemy type, add typed definitions first, route their behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots.
+
+To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 

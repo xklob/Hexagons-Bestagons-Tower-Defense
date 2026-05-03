@@ -9,13 +9,9 @@
 
 import { findPath } from "./pathing.js";
 import { findSegmentCircleIntersection } from "./collision.js";
+import { advanceClearedWaves, advanceWaveSpawning, areAllWavesComplete, startRun } from "./waves.js";
 import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
-import {
-  DEFAULT_GAME_CONTENT,
-  getEnemyDefinition,
-  getTowerDefinition,
-  type TowerContentDefinition
-} from "../game/content.js";
+import { getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
 import type {
   BoardState,
   BuildTowerCommand,
@@ -50,8 +46,8 @@ export class Simulation {
       this.applyCommand(state, command);
     }
 
-    this.updateWaveSpawning(state, dt);
-    this.moveEnemies(state, dt);
+    const waveAdvance = advanceWaveSpawning(state, dt, (prefix) => nextEntityId(state, prefix));
+    this.moveEnemies(state, waveAdvance.enemyMovementDt);
     this.updateTowerCooldowns(state, dt);
     this.fireReadyTowers(state);
     this.moveProjectiles(state, dt);
@@ -60,6 +56,7 @@ export class Simulation {
     this.applyDamage(state);
     this.applyRewards(state);
     this.cleanupEntities(state);
+    advanceClearedWaves(state);
     this.updateRunStatus(state);
 
     state.tick += 1;
@@ -73,7 +70,7 @@ export class Simulation {
       return;
     }
 
-    this.applyStartWave(state, command.commandId);
+    startRun(state, command.commandId);
   }
 
   /**
@@ -155,72 +152,6 @@ export class Simulation {
         enemy.routeIndex = Math.min(1, route.length);
       }
     }
-  }
-
-  /** Starts wave spawning unless another wave or active enemy is still in progress. */
-  private applyStartWave(state: GameState, commandId: string | undefined): void {
-    if (state.wave.status === "spawning" || state.enemies.some(isActiveEnemy)) {
-      pushNotice(state, "waveAlreadyActive", commandId);
-      return;
-    }
-
-    state.status = "running";
-    state.wave.status = "spawning";
-    state.wave.remainingEnemies = state.wave.totalEnemies;
-    state.wave.spawnTimer = 0;
-  }
-
-  /**
-   * Advances the wave spawn timer and creates enemies whenever the timer crosses zero.
-   *
-   * The loop supports large `dt` values by spawning multiple enemies if one
-   * tick covers more than one spawn interval.
-   */
-  private updateWaveSpawning(state: GameState, dt: number): void {
-    if (state.wave.status !== "spawning") {
-      return;
-    }
-
-    state.wave.spawnTimer -= dt;
-
-    while (state.wave.remainingEnemies > 0 && state.wave.spawnTimer <= 0) {
-      this.spawnEnemy(state);
-      state.wave.remainingEnemies -= 1;
-      // Push the timer forward by one interval while preserving any overshoot from this tick.
-      state.wave.spawnTimer += state.wave.spawnInterval;
-    }
-
-    if (state.wave.remainingEnemies === 0) {
-      state.wave.status = "complete";
-    }
-  }
-
-  /** Creates one enemy at the entrance using the board path that was current at spawn time. */
-  private spawnEnemy(state: GameState): void {
-    const route = [...state.board.currentPath];
-    const entrance = state.board.tiles[state.board.entranceTileId];
-    const enemyDefinition = getEnemyDefinition(DEFAULT_GAME_CONTENT.wave.enemyType);
-
-    if (!entrance || route.length === 0) {
-      return;
-    }
-
-    state.enemies.push({
-      id: nextEntityId(state, "enemy"),
-      enemyType: enemyDefinition.enemyType,
-      position: { ...entrance.center },
-      currentTileId: state.board.entranceTileId,
-      route,
-      routeIndex: 1,
-      hp: enemyDefinition.maxHp,
-      maxHp: enemyDefinition.maxHp,
-      speed: enemyDefinition.speed,
-      radius: enemyDefinition.radius,
-      reward: enemyDefinition.reward,
-      leakDamage: enemyDefinition.leakDamage,
-      dead: false,
-      reachedGoal: false
-    });
   }
 
   /**
@@ -469,7 +400,7 @@ export class Simulation {
 
     if (
       state.status === "running" &&
-      state.wave.status === "complete" &&
+      areAllWavesComplete(state) &&
       !state.enemies.some(isActiveEnemy)
     ) {
       state.status = "won";

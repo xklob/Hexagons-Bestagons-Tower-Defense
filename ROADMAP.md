@@ -24,11 +24,11 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus frontend starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts.
+EDHB is in the simulation foundation plus frontend starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts.
 
 ## 5. Near-Term Priorities
 
-- Expand content definitions for multiple tower types, enemy types, and wave shapes.
+- Expand content definitions for multiple tower types and enemy types, then make the existing twenty-wave sequence more varied.
 - Add status effects and upgrade rules through the same ordered tick pipeline.
 - Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.

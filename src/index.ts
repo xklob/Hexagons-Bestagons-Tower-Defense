@@ -41,5 +41,8 @@ export type {
   TowerTypeId,
   TowerState,
   TowerSnapshot,
-  Vec2
+  Vec2,
+  WaveId,
+  WaveSnapshot,
+  WaveStatus
 } from "./backend/game/types.js";

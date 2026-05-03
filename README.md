@@ -7,13 +7,14 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 ## Current Capabilities
 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
-- Accepts queued commands such as `buildTower` and `startWave`.
+- Accepts queued commands such as `buildTower` and `startRun`.
 - Builds starter towers only when future spawned enemies and active enemies still have valid routes to the goal.
 - Uses axial hex-grid pathfinding with enemy rerouting after valid board changes.
 - Moves enemies along computed paths.
 - Fires free, non-homing projectiles that use swept collision detection against enemies.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
-- Produces read-only snapshots with board, entity, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
+- Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
+- Produces read-only snapshots with board, wave, entity, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
 - Serves a lightweight Pixi.js starter that renders the default board, path, towers, enemies, projectiles, and snapshot counters.
 
@@ -64,7 +65,7 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter renders the default board from `RunController.getSnapshot()`, starts waves through the public `startWave` command, and builds towers by clicking buildable hexes.
+Open the local URL printed by Vite. The starter renders the default board from `RunController.getSnapshot()`, starts the authored wave sequence through the public `startRun` command, and builds towers by clicking buildable hexes.
 
 ## Public API
 
@@ -75,10 +76,11 @@ import { FIXED_DT, RunController } from "edhb";
 
 const run = new RunController();
 run.enqueueCommand({ type: "buildTower", tileId: "2,0" });
-run.enqueueCommand({ type: "startWave" });
+run.enqueueCommand({ type: "startRun" });
 run.tick(FIXED_DT);
 
 const snapshot = run.getSnapshot();
+const waveNumber = snapshot.wave.currentWaveNumber;
 ```
 
 `RunController` owns mutable simulation state. Callers submit commands and read `RunSnapshot`; they should not mutate internal state directly.
@@ -93,7 +95,7 @@ const result = runScenario({
   ticks: 601,
   commands: [
     { atTick: 0, command: { type: "buildTower", tileId: "1,0" } },
-    { atTick: 1, command: { type: "startWave" } }
+    { atTick: 1, command: { type: "startRun" } }
   ]
 });
 

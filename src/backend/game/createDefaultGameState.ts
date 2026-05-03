@@ -1,9 +1,9 @@
 /**
  * Builds the starting state used by normal EDHB runs and most tests.
  *
- * This file owns the initial board shape, starting resources, initial wave
- * settings, and the first valid route. It deliberately contains no tick logic;
- * the simulation systems consume the state after it is created.
+ * This file owns the initial board shape, starting resources, authored wave
+ * sequence metadata, and the first valid route. It deliberately contains no
+ * tick logic; the simulation systems consume the state after it is created.
  */
 
 import { axialToWorld, toTileId } from "../math/hex.js";
@@ -20,7 +20,7 @@ import type { BoardState, BoardTile, GameState, HexCoord } from "./types.js";
 export function createDefaultGameState(): GameState {
   const board = createDefaultBoard();
   const initialPath = findPath(board, board.entranceTileId, board.goalTileId);
-  const { player, wave } = DEFAULT_GAME_CONTENT;
+  const { player, waves } = DEFAULT_GAME_CONTENT;
 
   if (initialPath.length === 0) {
     throw new Error("Default board must contain a valid entrance-to-goal path.");
@@ -39,10 +39,11 @@ export function createDefaultGameState(): GameState {
     },
     wave: {
       status: "idle",
-      totalEnemies: wave.totalEnemies,
+      currentWaveIndex: null,
+      totalWaves: waves.length,
       remainingEnemies: 0,
-      spawnInterval: wave.spawnInterval,
-      spawnTimer: 0
+      nextSpawnTimer: 0,
+      nextWaveTimer: 0
     },
     enemies: [],
     towers: [],
