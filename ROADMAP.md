@@ -31,7 +31,7 @@ EDHB is in the simulation foundation phase. The current goal is to harden the he
 - Expand content definitions for multiple tower types, enemy types, and wave shapes.
 - Add status effects and upgrade rules through the same ordered tick pipeline.
 - Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
-- Add scenario fixtures that can run longer deterministic simulations and catch balance or ordering regressions.
+- Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
 - Define the future renderer contract after the simulation snapshot shape stabilizes.
 
 ## 6. Later Opportunities
@@ -39,6 +39,7 @@ EDHB is in the simulation foundation phase. The current goal is to harden the he
 - Browser UI and rendering layer.
 - Replay viewer or simulation debugger.
 - Content authoring workflows.
+- Data-file scenario and content formats.
 - Save/load and scenario serialization.
 - Performance profiling with larger waves, more towers, and more projectiles.
 
@@ -62,5 +63,5 @@ EDHB is in the simulation foundation phase. The current goal is to harden the he
 ## 9. Open Questions
 
 - Which frontend/rendering stack should eventually consume snapshots?
-- Should content move to data files before or after the next simulation expansion?
+- Should content and scenarios move to data files before or after the next simulation expansion?
 - What minimum scenario coverage is required before UI work starts?

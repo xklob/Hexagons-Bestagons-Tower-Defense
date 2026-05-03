@@ -10,8 +10,15 @@ export { FIXED_DT, TICK_RATE } from "./simulation/constants.js";
 export { RunController } from "./game/RunController.js";
 export { createDefaultGameState } from "./game/createDefaultGameState.js";
 export { buildSnapshot } from "./game/snapshot.js";
+export { runScenario } from "./game/scenario.js";
 export { findPath } from "./simulation/pathing.js";
 export { findSegmentCircleIntersection } from "./simulation/collision.js";
+export type {
+  ScenarioCommand,
+  ScenarioDefinition,
+  ScenarioResult,
+  ScenarioTraceFrame
+} from "./game/scenario.js";
 export type {
   BoardState,
   BoardSnapshot,

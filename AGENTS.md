@@ -25,7 +25,7 @@ Keep runtime TypeScript code in `src/`, mirror tests in `tests/`, keep static as
 
 Current code layout:
 
-- `src/game/` owns public run control, state construction, snapshots, and shared types.
+- `src/game/` owns public run control, scenario tooling, state construction, snapshots, and shared types.
 - `src/simulation/` owns tick orchestration, pathfinding, collision, and simulation constants.
 - `src/math/` owns small reusable math helpers.
 - `tests/` owns Vitest behavior tests.

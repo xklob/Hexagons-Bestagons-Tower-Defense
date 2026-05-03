@@ -15,6 +15,7 @@ External callers enqueue commands. The simulation consumes those commands at tic
 - `src/game/createDefaultGameState.ts` - Default board, player, wave, and initial state construction.
 - `src/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
 - `src/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
+- `src/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
 - `src/simulation/pathing.ts` - Axial hex-grid BFS pathfinding.
 - `src/simulation/collision.ts` - Swept segment-against-circle collision helper.
@@ -49,6 +50,14 @@ External callers enqueue commands. The simulation consumes those commands at tic
 3. The projectile moves each tick without homing.
 4. Collision checks the movement segment against active enemy collision circles.
 5. The earliest intersected enemy receives damage.
+
+### Scenario Replay
+
+1. A caller defines a named scenario with a tick count and scheduled `GameCommand` values.
+2. `runScenario` validates the tick count and command schedule.
+3. For each tick, it enqueues commands scheduled for that tick in definition order.
+4. It advances `RunController` once and records a compact trace frame from the latest `RunSnapshot`.
+5. It returns the trace and final snapshot without exposing mutable `GameState`.
 
 ## Architectural Invariants
 
@@ -86,6 +95,8 @@ Game constants are currently code constants. Codex-specific defaults live in `.c
 To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests.
 
 To add a tower or enemy type, add typed definitions first, then route their behavior through existing ordered systems instead of callbacks.
+
+To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
 To add frontend code later, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`.
 
