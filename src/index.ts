@@ -6,19 +6,19 @@
  * types from this single module instead of depending on internal file layout.
  */
 
-export { FIXED_DT, TICK_RATE } from "./simulation/constants.js";
-export { RunController } from "./game/RunController.js";
-export { createDefaultGameState } from "./game/createDefaultGameState.js";
-export { buildSnapshot } from "./game/snapshot.js";
-export { runScenario } from "./game/scenario.js";
-export { findPath } from "./simulation/pathing.js";
-export { findSegmentCircleIntersection } from "./simulation/collision.js";
+export { FIXED_DT, TICK_RATE } from "./backend/simulation/constants.js";
+export { RunController } from "./backend/game/RunController.js";
+export { createDefaultGameState } from "./backend/game/createDefaultGameState.js";
+export { buildSnapshot } from "./backend/game/snapshot.js";
+export { runScenario } from "./backend/game/scenario.js";
+export { findPath } from "./backend/simulation/pathing.js";
+export { findSegmentCircleIntersection } from "./backend/simulation/collision.js";
 export type {
   ScenarioCommand,
   ScenarioDefinition,
   ScenarioResult,
   ScenarioTraceFrame
-} from "./game/scenario.js";
+} from "./backend/game/scenario.js";
 export type {
   BoardState,
   BoardSnapshot,
@@ -38,4 +38,4 @@ export type {
   TowerState,
   TowerSnapshot,
   Vec2
-} from "./game/types.js";
+} from "./backend/game/types.js";

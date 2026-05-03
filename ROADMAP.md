@@ -4,19 +4,19 @@
 
 ## 1. Product Vision
 
-EDHB is intended to become the deterministic simulation foundation for a 2D hex tower-defense game. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and eventually UI surfaces without making the core rules unpredictable.
+EDHB is intended to become the deterministic simulation foundation for a 2D hex tower-defense game with a lightweight browser presentation. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and UI surfaces without making the core rules unpredictable.
 
-The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. UI and audio can respond to snapshots later, while the simulation stays command-driven and ordered.
+The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. Pixi.js is the first renderer, but the simulation must stay command-driven and ordered so UI, audio, and debug tools respond to snapshots instead of owning game rules.
 
 ## 2. Intended Users and End State
 
 - Game designers should be able to express and validate tower-defense content through executable scenarios.
 - Simulation developers should be able to extend systems without breaking determinism or leaking UI concerns into game rules.
-- Frontend developers should eventually receive stable snapshots and command APIs that make rendering and input straightforward.
+- Frontend developers should use Pixi.js, stable snapshots, and command APIs to make rendering and input straightforward.
 
 ## 3. Strategic Principles
 
-- Build the simulation before choosing a frontend or rendering framework.
+- Keep Pixi frontend work snapshot-driven now that the first renderer has been chosen.
 - Keep authoritative game rules tick-based, deterministic, and ordered.
 - Let UI layers be event-driven locally only when they enqueue commands or consume snapshots.
 - Prefer tested gameplay behavior over empty architectural scaffolding.
@@ -24,7 +24,7 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation phase. The current goal is to harden the headless loop, pathfinding, projectile, damage, economy, and snapshot contracts before expanding content or building UI.
+EDHB is in the simulation foundation plus frontend starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts.
 
 ## 5. Near-Term Priorities
 
@@ -32,11 +32,11 @@ EDHB is in the simulation foundation phase. The current goal is to harden the he
 - Add status effects and upgrade rules through the same ordered tick pipeline.
 - Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Define the future renderer contract after the simulation snapshot shape stabilizes.
+- Expand the Pixi starter with focused controls, selection state, and debug overlays that stay on the command/snapshot boundary.
 
 ## 6. Later Opportunities
 
-- Browser UI and rendering layer.
+- More complete browser UI and rendering polish.
 - Replay viewer or simulation debugger.
 - Content authoring workflows.
 - Data-file scenario and content formats.
@@ -45,7 +45,7 @@ EDHB is in the simulation foundation phase. The current goal is to harden the he
 
 ## 7. Explicit Non-Priorities
 
-- Choosing a frontend, canvas, or game engine framework in the current roadmap window.
+- Replacing the Pixi.js starter with another frontend, canvas, or game engine framework without a new decision.
 - Multiplayer networking.
 - Server deployment.
 - Visual polish, animation, audio, or VFX.
@@ -62,6 +62,6 @@ EDHB is in the simulation foundation phase. The current goal is to harden the he
 
 ## 9. Open Questions
 
-- Which frontend/rendering stack should eventually consume snapshots?
 - Should content and scenarios move to data files before or after the next simulation expansion?
-- What minimum scenario coverage is required before UI work starts?
+- What minimum scenario coverage is required before richer UI work starts?
+- Which Pixi debug overlays should become durable tools instead of starter code?

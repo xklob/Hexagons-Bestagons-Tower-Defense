@@ -1,8 +1,8 @@
 # EDHB
 
-EDHB is a headless TypeScript simulation core for a 2D hex tower-defense game. The current repository focuses on backend game rules only: deterministic ticks, pathfinding, enemy movement, tower builds, projectile collision, damage, rewards, and snapshots that future interfaces can render.
+EDHB is a TypeScript prototype for a 2D hex tower-defense game. The repository now has two parts: a backend simulation core that owns deterministic game rules, and a small Pixi.js frontend starter that renders snapshots from that core in the browser.
 
-There is no web, canvas, or rendering framework yet. Frontend work is intentionally deferred until the simulation is useful and well tested.
+The backend remains the authoritative game state. Frontend code enqueues public commands and reads snapshots; it does not mutate simulation state directly.
 
 ## Current Capabilities
 
@@ -13,20 +13,25 @@ There is no web, canvas, or rendering framework yet. Frontend work is intentiona
 - Moves enemies along computed paths.
 - Fires free, non-homing projectiles that use swept collision detection against enemies.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
-- Produces read-only snapshots for tests and future UI/rendering layers.
+- Produces read-only snapshots for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
+- Serves a lightweight Pixi.js starter that renders the default board, path, towers, enemies, projectiles, and snapshot counters.
 
 ## Repository Layout
 
 ```text
 .
 ├── src/
-│   ├── game/          # Public run controller, state construction, snapshots, and shared types.
-│   ├── math/          # Vector and axial hex helpers.
-│   └── simulation/    # Tick orchestration, pathfinding, collision, and simulation constants.
+│   ├── backend/
+│   │   ├── game/          # Public run controller, state construction, snapshots, scenarios, and shared types.
+│   │   ├── math/          # Vector and axial hex helpers.
+│   │   └── simulation/    # Tick orchestration, pathfinding, collision, and simulation constants.
+│   ├── frontend/          # Pixi.js starter source and browser styling.
+│   └── index.ts           # Public package exports for backend simulation APIs.
 ├── tests/             # Vitest behavior tests for the simulation.
 ├── plans/             # Durable ExecPlans for substantial work.
 ├── assets/            # Reserved for future static assets.
+├── index.html         # Vite entry point for the Pixi starter.
 └── *.md               # Root control documents.
 ```
 
@@ -46,10 +51,20 @@ npm run validate
 
 Individual commands:
 
+- `npm run dev` starts the local Vite dev server for the Pixi frontend starter.
 - `npm test` runs the Vitest simulation test suite.
 - `npm run typecheck` runs strict TypeScript checks without emitting files.
 - `npm run build` emits the package to `dist/`.
-- `npm run validate` runs typecheck, tests, and build in order.
+- `npm run build:frontend` emits the browser starter bundle to `dist/frontend/`.
+- `npm run validate` runs typecheck, tests, package build, and frontend build in order.
+
+Start the Pixi starter:
+
+```sh
+npm run dev
+```
+
+Open the local URL printed by Vite. The starter renders the default board from `RunController.getSnapshot()`, starts waves through the public `startWave` command, and builds towers by clicking buildable hexes.
 
 ## Public API
 
@@ -90,11 +105,12 @@ Scenario definitions run through the same public command and snapshot boundary a
 
 ## Development Conventions
 
-- Keep runtime code in `src/`.
+- Keep authoritative simulation code in `src/backend/`.
+- Keep browser-only Pixi starter code in `src/frontend/`.
 - Mirror behavior tests under `tests/`.
 - Keep simulation logic independent from UI, rendering, audio, storage, and browser APIs.
-- Use snapshots as the boundary for tests, replay/debug tooling, and future renderers.
-- Use structured `SimulationNotice` codes for simulation feedback; translate those into human-facing UI copy only in a future interface layer.
+- Use snapshots as the boundary for tests, replay/debug tooling, and frontend rendering.
+- Use structured `SimulationNotice` codes for simulation feedback; translate those into human-facing UI copy only in frontend layers.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, and `ARCHITECTURE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
 

@@ -4,23 +4,27 @@ This document maps the stable structure of EDHB and the boundaries contributors 
 
 ## System Overview
 
-EDHB is a headless TypeScript simulation core for a 2D hex tower-defense game. The codebase is organized around a deterministic run controller, a mutable simulation state owned by ordered systems, and immutable snapshots that callers can inspect.
+EDHB is a TypeScript prototype for a 2D hex tower-defense game. The codebase is organized around an authoritative backend simulation, immutable snapshots that callers can inspect, and a small Pixi.js frontend starter that renders those snapshots.
 
-External callers enqueue commands. The simulation consumes those commands at tick boundaries, mutates `GameState`, and produces `RunSnapshot` for tests and future rendering.
+External callers enqueue commands. The backend simulation consumes those commands at tick boundaries, mutates `GameState`, and produces `RunSnapshot` for tests, scenario tooling, and frontend rendering.
 
 ## Codemap
 
-- `src/index.ts` - Public package exports.
-- `src/game/RunController.ts` - Public command, tick, and snapshot API.
-- `src/game/createDefaultGameState.ts` - Default board, player, wave, and initial state construction.
-- `src/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
-- `src/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
-- `src/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
-- `src/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
-- `src/simulation/pathing.ts` - Axial hex-grid BFS pathfinding.
-- `src/simulation/collision.ts` - Swept segment-against-circle collision helper.
-- `src/simulation/constants.ts` - Simulation tick constants.
-- `src/math/` - Small vector and hex-coordinate helpers.
+- `src/index.ts` - Public package exports for backend simulation APIs.
+- `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
+- `src/backend/game/createDefaultGameState.ts` - Default board, player, wave, and initial state construction.
+- `src/backend/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
+- `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
+- `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
+- `src/backend/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
+- `src/backend/simulation/pathing.ts` - Axial hex-grid BFS pathfinding.
+- `src/backend/simulation/collision.ts` - Swept segment-against-circle collision helper.
+- `src/backend/simulation/constants.ts` - Simulation tick constants.
+- `src/backend/math/` - Small vector and hex-coordinate helpers.
+- `src/frontend/main.ts` - Pixi.js starter that renders snapshots and submits public commands.
+- `src/frontend/styles.css` - Browser layout and control styling for the starter.
+- `index.html` - Vite entry point for the browser starter.
+- `vite.config.ts` - Vite dev-server and static frontend-build configuration.
 - `tests/` - Vitest behavior coverage for the public flow and key simulation internals.
 - `plans/` - Durable ExecPlans for substantial work.
 
@@ -33,6 +37,14 @@ External callers enqueue commands. The simulation consumes those commands at tic
 3. `Simulation` applies commands, updates systems in a fixed order, and mutates `GameState`.
 4. `RunController` rebuilds a `RunSnapshot`.
 5. The caller reads `RunController.getSnapshot()`.
+
+### Frontend Interaction
+
+1. `src/frontend/main.ts` creates a `RunController` through the public package barrel.
+2. DOM controls and Pixi canvas input enqueue `GameCommand` values such as `startWave` and `buildTower`.
+3. The frontend advances the controller with `FIXED_DT`.
+4. The frontend redraws board cells, paths, towers, enemies, projectiles, and counters from the latest `RunSnapshot`.
+5. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
 
 ### Build and Reroute
 
@@ -61,20 +73,21 @@ External callers enqueue commands. The simulation consumes those commands at tic
 
 ## Architectural Invariants
 
-- The simulation is authoritative. Rendering, UI, and tests must not be required for game rules to run.
+- The backend simulation is authoritative. Rendering, UI, and tests must not be required for game rules to run.
 - Only simulation systems mutate `GameState`.
 - External callers submit commands and read snapshots.
 - No event bus, entity callback chain, or UI callback should drive authoritative simulation behavior.
 - Human-facing UI strings do not belong in simulation state. The simulation emits structured `SimulationNotice` codes.
+- Frontend code may translate notice codes, draw snapshots, and enqueue commands, but it must not mutate `GameState` directly.
 - Pathfinding must actually compute routes used by enemies; routes are not cosmetic.
 - Projectiles are free objects and collision is based on their movement through space, not instant-hit damage.
 - Tests should prefer public `RunController` behavior unless a low-level algorithm such as collision or pathfinding needs direct coverage.
 
 ## Boundaries & External Dependencies
 
-The only runtime dependency today is TypeScript output running on modern Node or a future JavaScript host. Vitest and TypeScript are development dependencies.
+The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` as a runtime dependency. Vite, Vitest, and TypeScript are development dependencies.
 
-Future frontend code should depend on commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay.
+Frontend code should depend on public commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay. Direct imports from `src/backend/simulation` are reserved for focused tests or future backend refactors.
 
 ## Cross-Cutting Concerns
 
@@ -98,10 +111,10 @@ To add a tower or enemy type, add typed definitions first, then route their beha
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
-To add frontend code later, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`.
+To add frontend code, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`. Keep Pixi rendering in `src/frontend/` unless a future ExecPlan introduces a more specific frontend structure.
 
 ## Open Questions
 
 - When should content definitions move from code constants to data files?
 - How much of `Simulation.ts` should split into separate system modules as behavior grows?
-- Which renderer will consume snapshots first?
+- Which frontend controls and overlays should become durable tools instead of starter code?

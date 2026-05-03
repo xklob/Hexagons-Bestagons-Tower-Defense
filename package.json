@@ -1,7 +1,7 @@
 {
   "name": "edhb",
   "version": "0.1.0",
-  "description": "Headless TypeScript simulation core for a 2D hex tower-defense game.",
+  "description": "TypeScript simulation core and Pixi starter for a 2D hex tower-defense game.",
   "type": "module",
   "private": true,
   "main": "./dist/index.js",
@@ -14,12 +14,18 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:frontend": "vite build",
+    "dev": "vite --host 127.0.0.1",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "validate": "npm run typecheck && npm test && npm run build"
+    "validate": "npm run typecheck && npm test && npm run build && npm run build:frontend"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
+    "vite": "^8.0.10",
     "vitest": "^4.1.5"
+  },
+  "dependencies": {
+    "pixi.js": "^8.18.1"
   }
 }

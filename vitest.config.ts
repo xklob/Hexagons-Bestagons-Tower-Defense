@@ -1,8 +1,8 @@
 /**
  * Vitest configuration for EDHB's Node-based simulation tests.
  *
- * The project has no browser runtime today, so tests run in the Node
- * environment and import the TypeScript simulation modules directly.
+ * Browser rendering is covered by Vite builds for now, so the behavior tests
+ * stay in the Node environment and import TypeScript simulation modules.
  */
 
 import { defineConfig } from "vitest/config";
