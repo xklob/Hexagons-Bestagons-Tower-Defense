@@ -2,7 +2,7 @@
 
 ## ExecPlans
 
-When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` and keep their progress, decisions, discoveries, and outcomes current while work proceeds.
+When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds.
 
 ## Core Documents
 

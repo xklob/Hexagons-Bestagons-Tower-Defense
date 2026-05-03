@@ -2,7 +2,7 @@
 
 This ExecPlan is a living document. The sections `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to date as work proceeds.
 
-This file follows `PLANS.md` in the repository root. Save this file at `plans/code-comments-pass.md`.
+This file follows `PLANS.md` in the repository root. Save this file at `plans/01-code-comments-pass.md`.
 
 ## Purpose / Big Picture
 
@@ -15,6 +15,7 @@ EDHB already has a working headless TypeScript simulation core, but many files a
 - [x] (2026-05-02 23:19Z) Added explanatory comments to `tests/simulation.test.ts` and `vitest.config.ts`.
 - [x] (2026-05-02 23:20Z) Ran `git diff --check` and `npm run validate`; whitespace check, typecheck, 11 Vitest tests, and build passed.
 - [x] (2026-05-02 23:21Z) Committed the comment pass as `c482fa9` and pushed it to `origin/codex/initialize-typescript-simulation` using the HTTPS remote URL.
+- [x] (2026-05-03 00:26Z) Renamed this plan to the numbered filename `plans/01-code-comments-pass.md` and updated ExecPlan documentation to require numbered filenames.
 
 ## Surprises & Discoveries
 
@@ -36,7 +37,7 @@ EDHB already has a working headless TypeScript simulation core, but many files a
 
 ## Outcomes & Retrospective
 
-The comment pass is implemented, validated, committed, and pushed. Every TypeScript file now has a top-of-file purpose comment, and non-trivial source and test functions have explanatory comments. The code comments were pushed in commit `c482fa9`; this plan update records the completed outcome.
+The comment pass is implemented, validated, committed, and pushed. Every TypeScript file now has a top-of-file purpose comment, and non-trivial source and test functions have explanatory comments. The code comments were pushed in commit `c482fa9`; this plan now uses the numbered filename convention recorded in `PLANS.md`.
 
 ## Context and Orientation
 
@@ -121,3 +122,4 @@ No interfaces or dependencies change. The public exports from `src/index.ts` rem
 - 2026-05-02 / Codex: Updated progress after adding comments across the TypeScript source, tests, and Vitest config.
 - 2026-05-02 / Codex: Recorded successful whitespace and full validation results before committing.
 - 2026-05-02 / Codex: Recorded the pushed comment commit and the SSH-to-HTTPS push fallback used in this environment.
+- 2026-05-03 / Codex: Renamed the plan to `plans/01-code-comments-pass.md` and noted the new numbered filename convention.
