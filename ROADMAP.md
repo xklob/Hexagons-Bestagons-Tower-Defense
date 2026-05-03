@@ -4,7 +4,7 @@
 
 ## 1. Product Vision
 
-EDHB is intended to become the deterministic simulation foundation for a 2D hex tower-defense game with a lightweight browser presentation. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and UI surfaces without making the core rules unpredictable.
+EDHB is intended to become the deterministic simulation foundation for a feature-complete, polished, playable 2D hex tower-defense game in the browser on desktop and mobile. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and UI surfaces without making the core rules unpredictable.
 
 The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. Pixi.js is the first renderer, but the simulation must stay command-driven and ordered so UI, audio, and debug tools respond to snapshots instead of owning game rules.
 
@@ -24,22 +24,23 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus canvas HUD starter phase. The current goal is to harden the backend loop, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi starter only where it helps contributors inspect and exercise those contracts from a single canvas surface.
+EDHB is in the simulation foundation plus generated-map and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi browser surface into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
 - Expand content definitions for multiple tower types and enemy types, then make the existing twenty-wave sequence more varied.
 - Add status effects and upgrade rules through the same ordered tick pipeline.
-- Improve pathing rules with explicit terrain, blocked-tile policy, and route-cost tests when the game needs them.
+- Improve generated map and pathing rules with explicit terrain, blocked-tile policy, route-cost tests, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the Pixi starter from its current canvas HUD toward richer selection tools, tower choices, and debug overlays that stay on the command/snapshot boundary.
+- Expand the Pixi starter from its current canvas HUD and generated-map setup toward richer selection tools, tower choices, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
 
 ## 6. Later Opportunities
 
-- More complete browser UI and rendering polish.
+- Feature-complete browser play loop, responsive desktop/mobile UX polish, animation, audio, and VFX.
 - Replay viewer or simulation debugger.
 - Content authoring workflows.
 - Data-file scenario and content formats.
+- Seeded map generation, saved maps, or an editor workflow.
 - Save/load and scenario serialization.
 - Performance profiling with larger waves, more towers, and more projectiles.
 
@@ -48,7 +49,7 @@ EDHB is in the simulation foundation plus canvas HUD starter phase. The current 
 - Replacing the Pixi.js starter with another frontend, canvas, or game engine framework without a new decision.
 - Multiplayer networking.
 - Server deployment.
-- Visual polish, animation, audio, or VFX.
+- Production deployment before the local playable browser experience is solid.
 - A complete balance model before the core simulation rules are stable.
 
 ## 8. Relationship To Other Control Documents

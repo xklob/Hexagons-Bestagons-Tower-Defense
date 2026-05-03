@@ -12,8 +12,9 @@ External callers enqueue commands. The backend simulation consumes those command
 
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
-- `src/backend/game/content.ts` - Typed default board, player, twenty-wave run, tower, enemy, and projectile content definitions.
-- `src/backend/game/createDefaultGameState.ts` - Default board, player, wave-sequence metadata, and initial state construction.
+- `src/backend/game/content.ts` - Typed player, twenty-wave run, tower, enemy, projectile, and shared board-scale content definitions.
+- `src/backend/game/mapGeneration.ts` - Public generated-map settings, radius validation, deterministic square/hexagon/spiral board construction, and default map settings.
+- `src/backend/game/createDefaultGameState.ts` - Generated board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
@@ -35,19 +36,30 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ### Command to Snapshot
 
-1. A caller enqueues a `GameCommand` with `RunController.enqueueCommand`.
-2. `RunController.tick` drains queued commands and calls `Simulation.tick`.
-3. `Simulation` applies commands, updates systems in a fixed order, and mutates `GameState`.
-4. `RunController` rebuilds a `RunSnapshot`.
-5. The caller reads `RunController.getSnapshot()`.
+1. A caller creates a run from the default generated map or passes a custom generated `GameState` into `RunController`.
+2. A caller enqueues a `GameCommand` with `RunController.enqueueCommand`.
+3. `RunController.tick` drains queued commands and calls `Simulation.tick`.
+4. `Simulation` applies commands, updates systems in a fixed order, and mutates `GameState`.
+5. `RunController` rebuilds a `RunSnapshot`.
+6. The caller reads `RunController.getSnapshot()`.
+
+### Map Creation
+
+1. Public map settings name a shape and radius.
+2. `src/backend/game/mapGeneration.ts` normalizes settings, validates the shape-specific radius, and creates a `BoardState`.
+3. Square maps use inclusive axial q/r ranges. Hexagon maps use all coordinates within axial hex distance. Spiral maps start from a true hexagon and remove an interior spiral wall so the remaining board winds from an outside entrance to center goal `0,0`.
+4. `src/backend/game/createDefaultGameState.ts` computes the initial entrance-to-goal path with `findPath`.
+5. `RunSnapshot.board.mapSettings` copies the generated settings for tests and frontend readouts.
 
 ### Frontend Interaction
 
-1. `src/frontend/main.ts` creates a `RunController` through the public package barrel.
-2. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun` and `buildTower`.
-3. The frontend advances the controller with `FIXED_DT`.
-4. The frontend redraws board cells, paths, towers, enemies, projectiles, selected-tile highlights, canvas controls, wave percentage, tower catalog stats, and notices from the latest `RunSnapshot`.
-5. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
+1. `src/frontend/main.ts` starts from public generated-map defaults and creates a preview `RunController` through the public package barrel.
+2. Before the first start, Pixi setup controls choose square, hexagon, or spiral plus a supported radius; changing settings recreates preview state through `createGameState`.
+3. Pressing Start locks the selected settings for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
+4. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun` and `buildTower`.
+5. The frontend advances the controller with `FIXED_DT`.
+6. The frontend redraws board cells, paths, towers, enemies, projectiles, selected-tile highlights, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
+7. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
 
 ### Wave Sequence
 
@@ -113,7 +125,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in `src/backend/game/content.ts` as TypeScript records. The frontend receives render-relevant content through `RunSnapshot`, including `towerCatalog` entries and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower, enemy, projectile, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
@@ -126,6 +138,8 @@ To add a command, extend `GameCommand`, handle it at the start of `Simulation.ti
 To add a tower or enemy type, add typed definitions first, route their behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots.
 
 To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
+
+To add or tune generated maps, edit `src/backend/game/mapGeneration.ts`, preserve deterministic output for the same settings, validate radius and endpoint behavior in tests, and expose any frontend-needed setup state through public types or snapshots rather than private frontend constants.
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 

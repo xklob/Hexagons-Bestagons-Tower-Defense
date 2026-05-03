@@ -8,7 +8,14 @@
 
 export { FIXED_DT, TICK_RATE } from "./backend/simulation/constants.js";
 export { RunController } from "./backend/game/RunController.js";
-export { createDefaultGameState } from "./backend/game/createDefaultGameState.js";
+export { createDefaultGameState, createGameState } from "./backend/game/createDefaultGameState.js";
+export {
+  createGeneratedBoard,
+  DEFAULT_MAP_GENERATION_SETTINGS,
+  isMapShape,
+  MAP_RADIUS_LIMITS,
+  normalizeMapGenerationSettings
+} from "./backend/game/mapGeneration.js";
 export { buildSnapshot } from "./backend/game/snapshot.js";
 export { runScenario } from "./backend/game/scenario.js";
 export { findPath } from "./backend/simulation/pathing.js";
@@ -31,6 +38,8 @@ export type {
   GameCommand,
   GameState,
   HexCoord,
+  MapGenerationSettings,
+  MapShape,
   ProjectileState,
   ProjectileSnapshot,
   RunSnapshot,

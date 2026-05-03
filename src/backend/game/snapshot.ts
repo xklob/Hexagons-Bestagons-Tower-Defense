@@ -28,6 +28,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     money: state.player.money,
     wave: buildWaveSnapshot(state),
     board: {
+      mapSettings: { ...state.board.mapSettings },
       tileRadius: state.board.tileRadius,
       entranceTileId: state.board.entranceTileId,
       goalTileId: state.board.goalTileId,

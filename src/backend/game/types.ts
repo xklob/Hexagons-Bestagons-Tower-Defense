@@ -26,6 +26,15 @@ export type WaveId = string;
 /** Coarse run lifecycle visible to callers through snapshots. */
 export type RunStatus = "ready" | "running" | "won" | "lost";
 
+/** Public shape names callers can request from the deterministic map generator. */
+export type MapShape = "square" | "hexagon" | "spiral";
+
+/** Public settings used to create one generated board before a run starts. */
+export interface MapGenerationSettings {
+  shape: MapShape;
+  radius: number;
+}
+
 /** Two-dimensional point or vector in world-space units. */
 export interface Vec2 {
   x: number;
@@ -49,6 +58,7 @@ export interface BoardTile {
 
 /** Complete board topology plus the currently valid spawn-to-goal route. */
 export interface BoardState {
+  mapSettings: MapGenerationSettings;
   tiles: Record<TileId, BoardTile>;
   tileRadius: number;
   entranceTileId: TileId;
@@ -198,6 +208,7 @@ export interface BoardTileSnapshot {
 
 /** Copy-safe board view exposed in snapshots. */
 export interface BoardSnapshot {
+  mapSettings: MapGenerationSettings;
   tileRadius: number;
   entranceTileId: TileId;
   goalTileId: TileId;

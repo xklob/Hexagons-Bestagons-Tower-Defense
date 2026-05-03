@@ -15,9 +15,11 @@
 
 import { FancyButton, ProgressBar } from "@pixi/ui";
 import { Application, Container, Graphics, Text } from "pixi.js";
-import { FIXED_DT, RunController } from "../index.js";
+import { createGameState, DEFAULT_MAP_GENERATION_SETTINGS, FIXED_DT, MAP_RADIUS_LIMITS, RunController } from "../index.js";
 import type {
   BoardTileSnapshot,
+  MapGenerationSettings,
+  MapShape,
   RunSnapshot,
   SimulationNotice,
   SimulationNoticeCode,
@@ -68,6 +70,8 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 const CONTROL_BUTTON_WIDTH = 92;
 const BUILD_BUTTON_WIDTH = 156;
+const SETUP_SHAPE_BUTTON_WIDTH = 78;
+const SETUP_RADIUS_BUTTON_WIDTH = 42;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
 const HUD_MARGIN = 16;
@@ -134,13 +138,32 @@ const startButton = createHudButton("Start", CONTROL_BUTTON_WIDTH, startRun);
 const pauseButton = createHudButton("Pause", CONTROL_BUTTON_WIDTH, togglePause);
 const resetButton = createHudButton("Reset", CONTROL_BUTTON_WIDTH, resetRun);
 const buildButton = createHudButton("Build Tower", BUILD_BUTTON_WIDTH, buildSelectedTower);
+const squareMapButton = createHudButton("Square", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("square"));
+const hexagonMapButton = createHudButton("Hex", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("hexagon"));
+const spiralMapButton = createHudButton("Spiral", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("spiral"));
+const radiusDownButton = createHudButton("-", SETUP_RADIUS_BUTTON_WIDTH, () => changeSetupRadius(-1));
+const radiusUpButton = createHudButton("+", SETUP_RADIUS_BUTTON_WIDTH, () => changeSetupRadius(1));
 const waveProgressBar = createProgressBar();
 
-hudControlLayer.addChild(startButton, pauseButton, resetButton, buildButton, waveProgressBar);
+hudControlLayer.addChild(
+  startButton,
+  pauseButton,
+  resetButton,
+  buildButton,
+  squareMapButton,
+  hexagonMapButton,
+  spiralMapButton,
+  radiusDownButton,
+  radiusUpButton,
+  waveProgressBar
+);
 
 // The controller is the only mutable gameplay object. Remaining state here is
 // presentation state needed to render the latest snapshot and selected tile.
-let controller = new RunController();
+let setupSettings: MapGenerationSettings = { ...DEFAULT_MAP_GENERATION_SETTINGS };
+let lockedSettings: MapGenerationSettings = { ...DEFAULT_MAP_GENERATION_SETTINGS };
+let settingsLocked = false;
+let controller = new RunController(createGameState(setupSettings));
 let snapshot = controller.getSnapshot();
 let selectedTileId: TileId | null = null;
 let paused = false;
@@ -222,6 +245,13 @@ function startRun(): void {
     return;
   }
 
+  if (!settingsLocked) {
+    lockedSettings = { ...setupSettings };
+    settingsLocked = true;
+    controller = new RunController(createGameState(lockedSettings));
+    snapshot = controller.getSnapshot();
+  }
+
   enqueueAndStep({ type: "startRun", commandId: `run-${snapshot.tick}` });
 }
 
@@ -243,7 +273,68 @@ function togglePause(): void {
  * that belong to the simulation state.
  */
 function resetRun(): void {
-  controller = new RunController();
+  controller = new RunController(createGameState(settingsLocked ? lockedSettings : setupSettings));
+  snapshot = controller.getSnapshot();
+  selectedTileId = null;
+  paused = false;
+  accumulator = 0;
+  latestNotice = "Ready";
+  render();
+}
+
+/**
+ * Selects a generated map shape while the setup controls are still unlocked.
+ *
+ * Spiral maps require a larger minimum radius, so switching shapes clamps the
+ * existing radius to the new shape's supported range before rebuilding preview
+ * state.
+ */
+function chooseMapShape(shape: MapShape): void {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  const limits = MAP_RADIUS_LIMITS[shape];
+  setupSettings = {
+    shape,
+    radius: Math.max(limits.min, Math.min(setupSettings.radius, limits.max))
+  };
+  rebuildSetupPreview();
+}
+
+/**
+ * Changes the generated map radius during unlocked setup.
+ *
+ * The limits are shape-specific: square and hexagon start at radius 2, while
+ * spiral starts at radius 4 so the generated map has enough room to play.
+ */
+function changeSetupRadius(delta: number): void {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  const limits = MAP_RADIUS_LIMITS[setupSettings.shape];
+  const nextRadius = Math.max(limits.min, Math.min(setupSettings.radius + delta, limits.max));
+
+  if (nextRadius === setupSettings.radius) {
+    return;
+  }
+
+  setupSettings = {
+    ...setupSettings,
+    radius: nextRadius
+  };
+  rebuildSetupPreview();
+}
+
+/**
+ * Recreates the preview run after setup settings change.
+ *
+ * Replacing the controller keeps frontend setup on the same public state
+ * factory used by tests instead of mutating `GameState` by hand.
+ */
+function rebuildSetupPreview(): void {
+  controller = new RunController(createGameState(setupSettings));
   snapshot = controller.getSnapshot();
   selectedTileId = null;
   paused = false;
@@ -286,6 +377,11 @@ function shouldAutoAdvance(currentSnapshot: RunSnapshot): boolean {
     currentSnapshot.enemies.length > 0 ||
     currentSnapshot.projectiles.length > 0
   );
+}
+
+/** Returns whether the pre-run map setup controls can still change settings. */
+function isSetupUnlocked(): boolean {
+  return !settingsLocked && snapshot.status === "ready";
 }
 
 /**
@@ -497,7 +593,11 @@ function drawHud(currentSnapshot: RunSnapshot): void {
   clearHudText();
   drawHudPanels(metrics);
   drawRunBar(metrics, currentSnapshot);
-  drawSelectedTilePanel(metrics, selectedTile, tower);
+  if (isSetupUnlocked()) {
+    drawSetupPanel(metrics);
+  } else {
+    drawSelectedTilePanel(metrics, selectedTile, tower);
+  }
   drawNotice(metrics);
   updateHudControls(metrics, selectedTile, tower);
 }
@@ -598,6 +698,32 @@ function drawSelectedTilePanel(
 }
 
 /**
+ * Draws pre-run generated-map controls in the selected-tile panel.
+ *
+ * These controls exist only before the first start. Once a map starts, settings
+ * are locked and the panel returns to selected-tile and tower information.
+ */
+function drawSetupPanel(metrics: HudMetrics): void {
+  const panel = metrics.selectedPanel;
+  const x = panel.x + HUD_CONTENT_PADDING;
+  const y = panel.y + HUD_CONTENT_PADDING;
+  const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
+  const routeLength = snapshot.board.currentPath.length;
+  const tileCount = snapshot.board.tiles.length;
+
+  addHudText("Map Setup", x, y, "heading");
+  addHudText(`${formatMapShape(setupSettings.shape)} radius ${setupSettings.radius}`, x, y + 24, "success");
+  addHudText("Shape", x, y + 62, "label");
+  addHudText("Radius", x, y + 126, "label");
+  addHudText(`${setupSettings.radius}`, x + SETUP_RADIUS_BUTTON_WIDTH + 18, y + 150, "title");
+  addHudText(`Range ${radiusLimits.min}-${radiusLimits.max}`, x + 170, y + 156, "label");
+  addHudText(`Tiles ${tileCount}`, x, y + 204, "value");
+  addHudText(`Route ${routeLength}`, x + 112, y + 204, "value");
+  addHudText(`Start ${snapshot.board.entranceTileId}`, x, y + 234, "label");
+  addHudText(`Goal ${snapshot.board.goalTileId}`, x + 112, y + 234, "label");
+}
+
+/**
  * Draws the latest simulation notice in a persistent strip.
  *
  * Notices are only emitted when events occur, so the HUD keeps the last one
@@ -619,6 +745,11 @@ function updateHudControls(
   selectedTile: BoardTileSnapshot | undefined,
   tower: TowerCatalogEntrySnapshot | undefined
 ): void {
+  const setupOpen = isSetupUnlocked();
+  const setupX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
+  const setupY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
+  const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
+
   startButton.position.set(metrics.controlsX, metrics.controlsY);
   pauseButton.position.set(metrics.controlsX + CONTROL_BUTTON_WIDTH + BUTTON_GAP, metrics.controlsY);
   resetButton.position.set(metrics.controlsX + (CONTROL_BUTTON_WIDTH + BUTTON_GAP) * 2, metrics.controlsY);
@@ -626,12 +757,28 @@ function updateHudControls(
     metrics.selectedPanel.x + (metrics.selectedPanel.width - BUILD_BUTTON_WIDTH) / 2,
     metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
   );
+  squareMapButton.position.set(setupX, setupY + 84);
+  hexagonMapButton.position.set(setupX + SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP, setupY + 84);
+  spiralMapButton.position.set(setupX + (SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 84);
+  radiusDownButton.position.set(setupX, setupY + 150);
+  radiusUpButton.position.set(setupX + SETUP_RADIUS_BUTTON_WIDTH + 56, setupY + 150);
 
   startButton.enabled = snapshot.status === "ready";
   pauseButton.text = paused ? "Resume" : "Pause";
-  pauseButton.enabled = true;
+  pauseButton.enabled = settingsLocked;
   resetButton.enabled = true;
-  buildButton.enabled = Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+  buildButton.visible = !setupOpen;
+  buildButton.enabled = !setupOpen && Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+  squareMapButton.visible = setupOpen;
+  hexagonMapButton.visible = setupOpen;
+  spiralMapButton.visible = setupOpen;
+  radiusDownButton.visible = setupOpen;
+  radiusUpButton.visible = setupOpen;
+  squareMapButton.enabled = setupOpen;
+  hexagonMapButton.enabled = setupOpen;
+  spiralMapButton.enabled = setupOpen;
+  radiusDownButton.enabled = setupOpen && setupSettings.radius > radiusLimits.min;
+  radiusUpButton.enabled = setupOpen && setupSettings.radius < radiusLimits.max;
 }
 
 /**
@@ -977,6 +1124,15 @@ function formatTowerType(towerType: string): string {
     .filter(Boolean)
     .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
     .join(" ");
+}
+
+/** Formats a generated-map shape id into compact HUD copy. */
+function formatMapShape(shape: MapShape): string {
+  if (shape === "hexagon") {
+    return "Hexagon";
+  }
+
+  return shape.charAt(0).toUpperCase() + shape.slice(1);
 }
 
 /**
