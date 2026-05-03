@@ -81,7 +81,7 @@ A contributor runs `npm run dev`, opens the local Vite URL, chooses generated ma
 
 ## 5. Product Constraints and Known Limits
 
-- The frontend is a small Pixi.js and `@pixi/ui` starter, not a full playable game UI, polished renderer, editor, accessible final interface, or deployed application.
+- The frontend is an early Pixi.js and `@pixi/ui` browser game surface. It is intended to grow into a feature-complete, polished, playable desktop and mobile game UI, but the current implementation still lacks many final interaction, accessibility, rendering, content, and deployment features.
 - There is no audio layer, VFX layer, persistence, save/load system, content editor, or deployed application.
 - Only deterministic square, hexagon, and spiral generated map shapes are implemented. There is no seeded terrain, live map regeneration, map editor, or saved map format. Only one starter tower and one enemy type are implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
@@ -91,7 +91,7 @@ A contributor runs `npm run dev`, opens the local Vite URL, chooses generated ma
 
 ## 6. Non-Goals
 
-EDHB is not currently trying to provide a polished playable browser game, a content authoring tool or map editor, a complete tower-defense ruleset, or a production deployment. Those are roadmap concerns.
+EDHB is working toward a feature-complete, polished, playable browser tower-defense game for desktop and mobile. The current prototype is intentionally incomplete while the simulation, generated maps, authored waves, and Pixi UI mature. Content authoring tools, a map editor, complete balance, and production deployment remain later roadmap concerns.
 
 ## 7. Relationship To Other Control Documents
 
