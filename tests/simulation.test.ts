@@ -275,6 +275,28 @@ describe("wave content library", () => {
     });
   });
 
+  it("moves enemies only for the elapsed post-delay time when a waiting wave starts mid-tick", () => {
+    const state = createDefaultGameState();
+    state.status = "running";
+    state.wave.status = "waiting";
+    state.wave.currentWaveIndex = 1;
+    state.wave.totalWaves = 2;
+    state.wave.remainingEnemies = 10;
+    state.wave.nextWaveTimer = 3;
+    state.wave.nextSpawnTimer = 0;
+
+    const run = new RunController(state);
+    const entrance = state.board.tiles[state.board.entranceTileId];
+
+    run.tick(3.1);
+
+    const enemy = run.getSnapshot().enemies[0];
+
+    expect(enemy).toBeDefined();
+    expect(enemy?.currentTileId).toBe(state.board.entranceTileId);
+    expect(enemy?.position.x).toBeCloseTo((entrance?.center.x ?? 0) + 4.2, 5);
+  });
+
   it("does not win after wave one when later waves remain", () => {
     const run = new RunController(createFastLeakState(2));
 

@@ -46,8 +46,8 @@ export class Simulation {
       this.applyCommand(state, command);
     }
 
-    advanceWaveSpawning(state, dt, (prefix) => nextEntityId(state, prefix));
-    this.moveEnemies(state, dt);
+    const waveAdvance = advanceWaveSpawning(state, dt, (prefix) => nextEntityId(state, prefix));
+    this.moveEnemies(state, waveAdvance.enemyMovementDt);
     this.updateTowerCooldowns(state, dt);
     this.fireReadyTowers(state);
     this.moveProjectiles(state, dt);

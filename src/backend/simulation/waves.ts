@@ -12,6 +12,11 @@ import type { EnemyState, EntityId, GameState, SimulationNotice } from "../game/
 /** Allocates one deterministic entity id for a spawned enemy. */
 export type EntityAllocator = (prefix: string) => EntityId;
 
+/** Timing result from wave scheduling that later systems use for this tick. */
+export interface WaveAdvanceResult {
+  enemyMovementDt: number;
+}
+
 /** Starts the authored wave sequence unless the run has already left setup. */
 export function startRun(state: GameState, commandId: string | undefined): void {
   if (state.status !== "ready" || state.wave.status !== "idle") {
@@ -37,18 +42,25 @@ export function startRun(state: GameState, commandId: string | undefined): void 
 }
 
 /** Advances waiting/spawning timers and creates enemies for the current wave. */
-export function advanceWaveSpawning(state: GameState, dt: number, allocateEntityId: EntityAllocator): void {
+export function advanceWaveSpawning(
+  state: GameState,
+  dt: number,
+  allocateEntityId: EntityAllocator
+): WaveAdvanceResult {
   // `spawnDt` is the amount of this tick that can contribute to spawn cadence.
   // It starts as the full tick, then shrinks to only the leftover time if this
   // tick first finishes an inter-wave delay.
   let spawnDt = dt;
+  let enemyMovementDt = dt;
 
   if (state.wave.status === "waiting") {
     const remainingDelay = state.wave.nextWaveTimer - dt;
     state.wave.nextWaveTimer = Math.max(0, remainingDelay);
 
     if (remainingDelay > 0) {
-      return;
+      // The wave has not started yet, so no wave-spawned enemies should move
+      // during this tick. Projectiles and tower cooldowns are handled elsewhere.
+      return { enemyMovementDt: 0 };
     }
 
     // If a large tick crosses the waiting boundary, preserve the overshoot so
@@ -56,10 +68,13 @@ export function advanceWaveSpawning(state: GameState, dt: number, allocateEntity
     state.wave.status = "spawning";
     state.wave.nextSpawnTimer = 0;
     spawnDt = Math.max(0, -remainingDelay);
+    // Enemies spawned after an inter-wave delay only exist for the post-delay
+    // portion of the tick. The main simulation uses this value for movement.
+    enemyMovementDt = spawnDt;
   }
 
   if (state.wave.status !== "spawning" || state.wave.remainingEnemies === 0) {
-    return;
+    return { enemyMovementDt };
   }
 
   const wave = getCurrentWaveOrThrow(state);
@@ -76,6 +91,8 @@ export function advanceWaveSpawning(state: GameState, dt: number, allocateEntity
   if (state.wave.remainingEnemies === 0) {
     state.wave.nextSpawnTimer = 0;
   }
+
+  return { enemyMovementDt };
 }
 
 /** Moves the wave cursor forward after a fully spawned wave has cleared. */
