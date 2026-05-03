@@ -47,6 +47,7 @@ export interface BoardTile {
 /** Complete board topology plus the currently valid spawn-to-goal route. */
 export interface BoardState {
   tiles: Record<TileId, BoardTile>;
+  tileRadius: number;
   entranceTileId: TileId;
   goalTileId: TileId;
   currentPath: TileId[];
@@ -88,6 +89,7 @@ export interface TowerState {
   cooldownRemaining: number;
   projectileSpeed: number;
   projectileRadius: number;
+  projectileMaxAge: number;
   damage: number;
 }
 
@@ -189,6 +191,7 @@ export interface BoardTileSnapshot {
 
 /** Copy-safe board view exposed in snapshots. */
 export interface BoardSnapshot {
+  tileRadius: number;
   entranceTileId: TileId;
   goalTileId: TileId;
   currentPath: TileId[];
@@ -199,11 +202,14 @@ export interface BoardSnapshot {
 /** Copy-safe enemy view exposed in snapshots. */
 export interface EnemySnapshot {
   id: EntityId;
+  enemyType: EnemyTypeId;
   position: Vec2;
   currentTileId: TileId;
   route: TileId[];
   routeIndex: number;
   hp: number;
+  maxHp: number;
+  radius: number;
   dead: boolean;
   reachedGoal: boolean;
 }
@@ -211,8 +217,10 @@ export interface EnemySnapshot {
 /** Copy-safe tower view exposed in snapshots. */
 export interface TowerSnapshot {
   id: EntityId;
+  towerType: TowerTypeId;
   tileId: TileId;
   position: Vec2;
+  range: number;
   cooldownRemaining: number;
 }
 
@@ -222,6 +230,7 @@ export interface ProjectileSnapshot {
   position: Vec2;
   previousPosition: Vec2;
   velocity: Vec2;
+  radius: number;
   destroyed: boolean;
 }
 

@@ -66,12 +66,8 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   waveAlreadyActive: "Wave is already active."
 };
 
-// These values describe how the current starter content should be visualized.
-// The simulation is still authoritative; these constants only size the shapes,
-// range rings, health bars, and frame catch-up behavior in the browser.
-const WORLD_TILE_RADIUS = 32;
-const STARTER_TOWER_RANGE = 125;
-const DRONE_MAX_HP = 18;
+// Frame catch-up is purely a browser loop concern. Gameplay scale, range, and
+// health values come from snapshots so rendering follows the current run state.
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 
 // `index.html` owns these elements. Fetching them once at startup keeps the rest
@@ -266,13 +262,14 @@ function buildLayout(currentSnapshot: RunSnapshot): BoardLayout {
   const width = Math.max(app.screen.width, 1);
   const height = Math.max(app.screen.height, 1);
   const centers = currentSnapshot.board.tiles.map((tile) => tile.center);
+  const tileRadius = currentSnapshot.board.tileRadius;
 
   // Build a world-space bounding box around every tile center, expanded by one
   // tile radius so the edge hexes fit inside the viewport instead of clipping.
-  const minX = Math.min(...centers.map((center) => center.x)) - WORLD_TILE_RADIUS;
-  const maxX = Math.max(...centers.map((center) => center.x)) + WORLD_TILE_RADIUS;
-  const minY = Math.min(...centers.map((center) => center.y)) - WORLD_TILE_RADIUS;
-  const maxY = Math.max(...centers.map((center) => center.y)) + WORLD_TILE_RADIUS;
+  const minX = Math.min(...centers.map((center) => center.x)) - tileRadius;
+  const maxX = Math.max(...centers.map((center) => center.x)) + tileRadius;
+  const minY = Math.min(...centers.map((center) => center.y)) - tileRadius;
+  const maxY = Math.max(...centers.map((center) => center.y)) + tileRadius;
   const worldWidth = Math.max(maxX - minX, 1);
   const worldHeight = Math.max(maxY - minY, 1);
   const padding = 36;
@@ -290,7 +287,7 @@ function buildLayout(currentSnapshot: RunSnapshot): BoardLayout {
     offsetX: (width - renderedWidth) / 2 - minX * scale,
     offsetY: (height - renderedHeight) / 2 - minY * scale,
     scale,
-    tileRadius: WORLD_TILE_RADIUS * scale * 0.92
+    tileRadius: tileRadius * scale * 0.92
   };
 }
 
@@ -380,7 +377,7 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
     // Range rings go on their own layer so they can sit below moving entities
     // without being hidden by the board cells.
     rangeLayer
-      .circle(center.x, center.y, STARTER_TOWER_RANGE * layout.scale)
+      .circle(center.x, center.y, tower.range * layout.scale)
       .stroke({ color: COLORS.command, alpha: 0.18, width: Math.max(1, layout.scale * 1.25) });
 
     entityLayer.circle(center.x, center.y, Math.max(6, layout.tileRadius * 0.28)).fill({ color: COLORS.command });
@@ -399,19 +396,19 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
       .moveTo(previous.x, previous.y)
       .lineTo(current.x, current.y)
       .stroke({ color: COLORS.projectile, alpha: 0.55, width: Math.max(2, layout.scale * 1.5) });
-    entityLayer.circle(current.x, current.y, Math.max(3, layout.scale * 4)).fill({ color: COLORS.projectile });
+    entityLayer
+      .circle(current.x, current.y, Math.max(3, projectile.radius * layout.scale))
+      .fill({ color: COLORS.projectile });
   }
 
   for (const enemy of currentSnapshot.enemies) {
     const center = toScreen(enemy.position, layout);
-    const radius = Math.max(7, layout.tileRadius * 0.27);
-    const healthRatio = Math.max(0, Math.min(enemy.hp / DRONE_MAX_HP, 1));
+    const radius = Math.max(7, enemy.radius * layout.scale);
+    const healthRatio = Math.max(0, Math.min(enemy.hp / enemy.maxHp, 1));
     const barWidth = Math.max(18, layout.tileRadius * 0.8);
     const barX = center.x - barWidth / 2;
     const barY = center.y - radius - 8;
 
-    // Enemy snapshots currently expose `hp` but not `maxHp`, so the starter uses
-    // the known drone max for a proportional health bar.
     entityLayer.circle(center.x, center.y, radius).fill({ color: COLORS.threat });
     entityLayer.circle(center.x, center.y, radius).stroke({ color: COLORS.text, alpha: 0.7, width: 1 });
     entityLayer.rect(barX, barY, barWidth, 3).fill({ color: COLORS.gridMuted });

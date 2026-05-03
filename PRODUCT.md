@@ -39,7 +39,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Snapshots and Notices
 
-`Core`: `RunSnapshot` exposes tick, time, status, health, money, board, path, towers, enemies, projectiles, and structured `SimulationNotice` records. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
+`Core`: `RunSnapshot` exposes tick, time, status, health, money, board, path, towers, enemies, projectiles, render-relevant board and entity stats, and structured `SimulationNotice` records. The render-relevant stats include the board tile radius, tower type and range, enemy type, enemy maximum health, enemy radius, and projectile radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
 
 ### Scenario Replay Tooling
 
@@ -47,7 +47,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Pixi Frontend Starter
 
-`Frontend`: `npm run dev` serves a Vite-powered Pixi.js starter from `index.html` and `src/frontend/`. The starter creates a `RunController`, renders the default board, route, towers, enemies, projectiles, and snapshot counters, and sends `buildTower` and `startWave` commands through the public controller boundary. It is a local development surface, not a deployed application or complete UI.
+`Frontend`: `npm run dev` serves a Vite-powered Pixi.js starter from `index.html` and `src/frontend/`. The starter creates a `RunController`, renders the default board, route, towers, enemies, projectiles, and snapshot counters, and sends `buildTower` and `startWave` commands through the public controller boundary. Gameplay scale, range, health, and collision-radius values used for drawing come from snapshots. It is a local development surface, not a deployed application or complete UI.
 
 ### Agent Runtime Defaults
 
@@ -75,7 +75,7 @@ A contributor runs `npm run dev`, opens the local Vite URL, starts a wave, and c
 
 - The frontend is a small Pixi.js starter, not a full playable game UI, polished renderer, editor, or deployed application.
 - There is no audio layer, VFX layer, persistence, save/load system, content editor, or deployed application.
-- Only one small default board, one starter tower, one enemy type, and one deterministic wave are implemented.
+- Only one small default board, one starter tower, one enemy type, and one deterministic wave are implemented. Their current content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
 - The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
 - `SimulationNotice` codes are not end-user copy. Frontend layers translate them into readable messages.

@@ -13,7 +13,7 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Moves enemies along computed paths.
 - Fires free, non-homing projectiles that use swept collision detection against enemies.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
-- Produces read-only snapshots for tests, scenario tooling, and the Pixi starter.
+- Produces read-only snapshots with board, entity, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
 - Serves a lightweight Pixi.js starter that renders the default board, path, towers, enemies, projectiles, and snapshot counters.
 
@@ -23,7 +23,7 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 .
 ├── src/
 │   ├── backend/
-│   │   ├── game/          # Public run controller, state construction, snapshots, scenarios, and shared types.
+│   │   ├── game/          # Public run controller, content definitions, state construction, snapshots, scenarios, and shared types.
 │   │   ├── math/          # Vector and axial hex helpers.
 │   │   └── simulation/    # Tick orchestration, pathfinding, collision, and simulation constants.
 │   ├── frontend/          # Pixi.js starter source and browser styling.
@@ -110,6 +110,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Mirror behavior tests under `tests/`.
 - Keep simulation logic independent from UI, rendering, audio, storage, and browser APIs.
 - Use snapshots as the boundary for tests, replay/debug tooling, and frontend rendering.
+- Keep default gameplay content in `src/backend/game/content.ts`; expose render-relevant values through snapshots instead of copying constants into frontend code.
 - Use structured `SimulationNotice` codes for simulation feedback; translate those into human-facing UI copy only in frontend layers.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, and `ARCHITECTURE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
