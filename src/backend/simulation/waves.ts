@@ -15,6 +15,8 @@ export type EntityAllocator = (prefix: string) => EntityId;
 /** Starts the authored wave sequence unless the run has already left setup. */
 export function startRun(state: GameState, commandId: string | undefined): void {
   if (state.status !== "ready" || state.wave.status !== "idle") {
+    // `SimulationNotice` uses exact optional properties, so optional fields are
+    // added only when present instead of being assigned `undefined`.
     const notice: SimulationNotice = {
       code: "runAlreadyStarted",
       tick: state.tick
@@ -29,11 +31,16 @@ export function startRun(state: GameState, commandId: string | undefined): void 
   }
 
   state.status = "running";
+  // The first authored wave has a zero-second delay in default content, so it
+  // becomes ready to spawn during this same simulation tick.
   scheduleWave(state, 0);
 }
 
 /** Advances waiting/spawning timers and creates enemies for the current wave. */
 export function advanceWaveSpawning(state: GameState, dt: number, allocateEntityId: EntityAllocator): void {
+  // `spawnDt` is the amount of this tick that can contribute to spawn cadence.
+  // It starts as the full tick, then shrinks to only the leftover time if this
+  // tick first finishes an inter-wave delay.
   let spawnDt = dt;
 
   if (state.wave.status === "waiting") {
@@ -44,6 +51,8 @@ export function advanceWaveSpawning(state: GameState, dt: number, allocateEntity
       return;
     }
 
+    // If a large tick crosses the waiting boundary, preserve the overshoot so
+    // spawning is deterministic for both small fixed ticks and larger test ticks.
     state.wave.status = "spawning";
     state.wave.nextSpawnTimer = 0;
     spawnDt = Math.max(0, -remainingDelay);
@@ -54,6 +63,8 @@ export function advanceWaveSpawning(state: GameState, dt: number, allocateEntity
   }
 
   const wave = getCurrentWaveOrThrow(state);
+  // Timers count down to zero. A non-positive value means at least one enemy is
+  // due now; the loop handles large ticks that cover several spawn intervals.
   state.wave.nextSpawnTimer -= spawnDt;
 
   while (state.wave.remainingEnemies > 0 && state.wave.nextSpawnTimer <= 0) {
@@ -74,6 +85,8 @@ export function advanceClearedWaves(state: GameState): void {
     state.wave.remainingEnemies > 0 ||
     state.enemies.some(isActiveEnemy)
   ) {
+    // A wave is not cleared when it has merely finished spawning. Active enemies
+    // must also die or leak so the next wave cannot overlap this v1 sequence.
     return;
   }
 
@@ -86,6 +99,8 @@ export function advanceClearedWaves(state: GameState): void {
   const nextWaveIndex = currentWaveIndex + 1;
 
   if (nextWaveIndex >= state.wave.totalWaves) {
+    // Keep the final wave selected for snapshots while marking the sequence
+    // complete. That lets frontend/debug views report "20/20 complete".
     state.wave.status = "complete";
     state.wave.nextSpawnTimer = 0;
     state.wave.nextWaveTimer = 0;
@@ -109,6 +124,9 @@ function scheduleWave(state: GameState, waveIndex: number): void {
   }
 
   state.wave.currentWaveIndex = waveIndex;
+  // `remainingEnemies` counts enemies not yet spawned for this wave. Active
+  // enemies already on the board live in `state.enemies` and are checked when
+  // deciding whether the wave has cleared.
   state.wave.remainingEnemies = wave.enemyCount;
   state.wave.nextSpawnTimer = 0;
   state.wave.nextWaveTimer = wave.startDelay;
@@ -137,6 +155,9 @@ function spawnEnemy(state: GameState, wave: WaveDefinition, allocateEntityId: En
   const enemyDefinition = getEnemyDefinition(wave.enemyType);
 
   if (!entrance || route.length === 0) {
+    // The default board should always have both, but focused tests may replace
+    // path data. Treat missing spawn prerequisites as "no spawn this tick"
+    // instead of crashing unrelated collision or scheduler tests.
     return;
   }
 
