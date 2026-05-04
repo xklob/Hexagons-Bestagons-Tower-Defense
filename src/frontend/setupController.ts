@@ -200,8 +200,13 @@ export class SetupController {
 
   /** Loads checked-in project maps and local dev save/delete capability before first render. */
   async loadProjectAuthoredMapData(): Promise<string | null> {
-    const loadedProjectCatalog = await this.loadProjectAuthoredMaps();
-    this.projectMapWriteAvailable = await this.projectMapClient.loadProjectAuthoredMapCapabilities();
+    let loadedProjectCatalog = false;
+
+    try {
+      loadedProjectCatalog = await this.loadProjectAuthoredMaps();
+    } finally {
+      this.projectMapWriteAvailable = await this.projectMapClient.loadProjectAuthoredMapCapabilities();
+    }
 
     if (loadedProjectCatalog) {
       return this.projectMapWriteAvailable

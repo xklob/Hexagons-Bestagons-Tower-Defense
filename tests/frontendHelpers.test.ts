@@ -7,16 +7,19 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { RunController } from "../src/index.js";
 import type { AuthoredMapDefinition } from "../src/index.js";
 import { getAuthoredMapSourceLabel, makeSessionMapIdUnique, upsertAuthoredMap } from "../src/frontend/authoredCatalog.js";
 import { applyEditorToolToDraft, createEditableMapDraft, formatCoordId } from "../src/frontend/editorDraft.js";
 import { formatBoostUpgrade, formatFireRate, formatUpgradeNumber } from "../src/frontend/hudFormatters.js";
 import { buildHudMetrics } from "../src/frontend/hudMetrics.js";
 import {
+  ProjectMapClient,
   parseProjectAuthoredMapDeleteResponse,
   parseProjectAuthoredMapIndex,
   parseProjectAuthoredMapSaveResponse
 } from "../src/frontend/projectMapClient.js";
+import { SetupController } from "../src/frontend/setupController.js";
 
 describe("frontend HUD metrics", () => {
   it("reserves board and HUD regions across desktop, narrow, and compact sizes", () => {
@@ -80,6 +83,18 @@ describe("frontend authored catalog helpers", () => {
   });
 });
 
+describe("frontend setup project-map loading", () => {
+  it("keeps write capabilities enabled when the static catalog fails", async () => {
+    const projectMapClient = new CatalogFailureProjectMapClient(true);
+    const controller = new SetupController(projectMapClient);
+
+    await expect(controller.loadProjectAuthoredMapData()).rejects.toThrow("Project maps unavailable: Broken catalog");
+
+    expect(projectMapClient.loadedCapabilities).toBe(true);
+    expect(controller.getViewState(new RunController().getSnapshot()).projectMapWriteAvailable).toBe(true);
+  });
+});
+
 describe("frontend project map response parsers", () => {
   it("validates static index, save response, and delete response shapes", () => {
     expect(parseProjectAuthoredMapIndex({ maps: [{ id: "line-test", label: "Line Test", file: "line-test.json" }] })).toEqual({
@@ -98,6 +113,24 @@ describe("frontend project map response parsers", () => {
     expect(() => parseProjectAuthoredMapDeleteResponse({ deletedId: 12, maps: [] })).toThrow(/unexpected shape/);
   });
 });
+
+/** Test double that reproduces a malformed static catalog while Vite writes remain available. */
+class CatalogFailureProjectMapClient extends ProjectMapClient {
+  loadedCapabilities = false;
+
+  constructor(private readonly writable: boolean) {
+    super();
+  }
+
+  override async loadProjectAuthoredMaps(): Promise<readonly AuthoredMapDefinition[] | null> {
+    throw new Error("Broken catalog");
+  }
+
+  override async loadProjectAuthoredMapCapabilities(): Promise<boolean> {
+    this.loadedCapabilities = true;
+    return this.writable;
+  }
+}
 
 /** Small valid custom map whose middle tiles form the only entrance-to-goal route. */
 function playableLineMap(): AuthoredMapDefinition {
