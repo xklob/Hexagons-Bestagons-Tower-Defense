@@ -11,6 +11,7 @@ import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "./towerEconom
 import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "./towerStats.js";
 import type {
   BoardTileSnapshot,
+  BoardMapSource,
   CombatEffectSnapshot,
   EnemySnapshot,
   GameState,
@@ -32,7 +33,8 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     money: state.player.money,
     wave: buildWaveSnapshot(state),
     board: {
-      mapSettings: { ...state.board.mapSettings },
+      mapSource: copyMapSource(state.board.mapSource),
+      mapSettings: state.board.mapSettings === null ? null : { ...state.board.mapSettings },
       tileRadius: state.board.tileRadius,
       entranceTileId: state.board.entranceTileId,
       goalTileId: state.board.goalTileId,
@@ -46,6 +48,23 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     projectiles: state.projectiles.map(toProjectileSnapshot),
     combatEffects: state.combatEffects.map(toCombatEffectSnapshot),
     notices: state.notices.map((notice) => ({ ...notice }))
+  };
+}
+
+/** Copies the generated/authored source descriptor without exposing nested references. */
+function copyMapSource(mapSource: BoardMapSource): BoardMapSource {
+  if (mapSource.kind === "generated") {
+    return {
+      kind: mapSource.kind,
+      label: mapSource.label,
+      settings: { ...mapSource.settings }
+    };
+  }
+
+  return {
+    kind: mapSource.kind,
+    id: mapSource.id,
+    label: mapSource.label
   };
 }
 

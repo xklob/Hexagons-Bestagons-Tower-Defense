@@ -24,23 +24,23 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus generated-map, initial tower-diversity, basic tower-upgrades, and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, pathfinding, projectile, laser, missile, boost, damage, economy, authored wave progression, upgrade balance, and snapshot contracts while growing the Pixi browser surface into a playable, polished desktop and mobile experience without letting frontend code own game rules.
+EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial tower-diversity, basic tower-upgrades, and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, authored map validation, pathfinding, projectile, laser, missile, boost, damage, economy, authored wave progression, upgrade balance, and snapshot contracts while growing the Pixi browser surface into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
 - Expand content definitions for multiple enemy types, tune the initial tower set and basic upgrade ladder, and make the existing twenty-wave sequence more varied.
 - Add status effects, sidegrades, super towers, neighbor-combination tower synergies, and richer upgrade branches through the same ordered tick pipeline.
-- Improve generated map and pathing rules with explicit terrain, blocked-tile policy, route-cost tests, and better map-shape tuning when the game needs them.
+- Improve generated and authored map pathing rules with explicit terrain, blocked-tile policy, route-cost tests, richer validation, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the Pixi starter from its current canvas HUD, generated-map setup, and tower picker toward richer selection tools, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
+- Expand the Pixi starter from its current canvas HUD, generated/authored map setup, custom map editor, and tower picker toward richer selection tools, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
 
 ## 6. Later Opportunities
 
 - Feature-complete browser play loop, responsive desktop/mobile UX polish, animation, audio, and VFX.
 - Replay viewer or simulation debugger.
-- Content authoring workflows.
-- Data-file scenario and content formats.
-- Seeded map generation, saved maps, or an editor workflow.
+- Production-grade content authoring workflows beyond the current local-dev authored map editor and project JSON catalog.
+- Data-file scenario, wave, tower, enemy, and content formats.
+- Seeded map generation, player-facing persisted map libraries, and saved map slots.
 - Save/load and scenario serialization.
 - Performance profiling with larger waves, more towers, and more projectiles.
 
@@ -51,6 +51,7 @@ EDHB is in the simulation foundation plus generated-map, initial tower-diversity
 - Server deployment.
 - Production deployment before the local playable browser experience is solid.
 - A complete balance model before the core simulation rules are stable.
+- Treating the current local-dev map editor and project save/delete flow as a production content pipeline.
 
 ## 8. Relationship To Other Control Documents
 
@@ -65,5 +66,6 @@ EDHB is in the simulation foundation plus generated-map, initial tower-diversity
 ## 9. Open Questions
 
 - Should content and scenarios move to data files before or after the next simulation expansion?
+- When should the checked-in authored map catalog grow terrain, metadata, or validation rules beyond present tiles and buildability?
 - What minimum scenario coverage is required before richer UI work starts?
 - Which Pixi debug overlays should become durable tools instead of starter code?

@@ -1,0 +1,14 @@
+{
+  "maps": [
+    {
+      "id": "crooked-crossing",
+      "label": "Crooked Crossing",
+      "file": "crooked-crossing.json"
+    },
+    {
+      "id": "training-pass",
+      "label": "Training Pass",
+      "file": "training-pass.json"
+    }
+  ]
+}

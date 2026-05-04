@@ -44,6 +44,35 @@ export interface MapGenerationSettings {
   radius: number;
 }
 
+/** Single authored map tile entry in JSON-friendly coordinate form. */
+export interface AuthoredMapTileDefinition {
+  q: number;
+  r: number;
+  buildable?: boolean;
+}
+
+/** Public custom map definition that can be validated and turned into a playable board. */
+export interface AuthoredMapDefinition {
+  id: string;
+  label: string;
+  entrance: HexCoord;
+  goal: HexCoord;
+  tiles: readonly AuthoredMapTileDefinition[];
+}
+
+/** Describes whether a board came from generated settings or authored map content. */
+export type BoardMapSource =
+  | {
+      kind: "generated";
+      label: string;
+      settings: MapGenerationSettings;
+    }
+  | {
+      kind: "authored";
+      id: string;
+      label: string;
+    };
+
 /** Two-dimensional point or vector in world-space units. */
 export interface Vec2 {
   x: number;
@@ -67,7 +96,8 @@ export interface BoardTile {
 
 /** Complete board topology plus the currently valid spawn-to-goal route. */
 export interface BoardState {
-  mapSettings: MapGenerationSettings;
+  mapSource: BoardMapSource;
+  mapSettings: MapGenerationSettings | null;
   tiles: Record<TileId, BoardTile>;
   tileRadius: number;
   entranceTileId: TileId;
@@ -306,7 +336,8 @@ export interface BoardTileSnapshot {
 
 /** Copy-safe board view exposed in snapshots. */
 export interface BoardSnapshot {
-  mapSettings: MapGenerationSettings;
+  mapSource: BoardMapSource;
+  mapSettings: MapGenerationSettings | null;
   tileRadius: number;
   entranceTileId: TileId;
   goalTileId: TileId;

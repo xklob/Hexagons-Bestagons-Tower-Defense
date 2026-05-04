@@ -34,7 +34,7 @@ Keep runtime TypeScript code in `src/`, mirror tests in `tests/`, keep static as
 
 Current code layout:
 
-- `src/backend/game/` owns public run control, generated map settings and board construction, scenario tooling, state construction, snapshots, and shared types.
+- `src/backend/game/` owns public run control, generated map settings and board construction, custom-authored map validation and board construction, scenario tooling, state construction, snapshots, and shared types.
 - `src/backend/simulation/` owns tick orchestration, pathfinding, collision, and simulation constants.
 - `src/backend/math/` owns small reusable math helpers.
 - `src/frontend/` owns the Pixi.js and `@pixi/ui` browser starter, canvas HUD, and frontend-only UI copy/styling.

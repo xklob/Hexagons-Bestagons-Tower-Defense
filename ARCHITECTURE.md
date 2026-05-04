@@ -13,8 +13,9 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
 - `src/backend/game/content.ts` - Typed player, twenty-wave run, tower attack-mode, enemy, projectile, and shared board-scale content definitions.
+- `src/backend/game/authoredMaps.ts` - Public authored-map definitions, validation, JSON parsing/stringifying, and authored board construction.
 - `src/backend/game/mapGeneration.ts` - Public generated-map settings, radius validation, deterministic square/hexagon/spiral board construction, and default map settings.
-- `src/backend/game/createDefaultGameState.ts` - Generated board, player, wave-sequence metadata, and initial state construction.
+- `src/backend/game/createDefaultGameState.ts` - Generated or authored board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
 - `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate and level-based upgrade stats.
@@ -27,8 +28,10 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/math/` - Small vector and hex-coordinate helpers.
 - `src/frontend/main.ts` - Pixi.js and `@pixi/ui` starter that renders snapshots, canvas HUD, and public command controls.
 - `src/frontend/styles.css` - Full-viewport browser mount styling for the canvas starter.
+- `assets/authored-maps/` - Checked-in project-authored map JSON files plus the browser-facing catalog index.
+- `dev/projectAuthoredMapFiles.ts` - Local development helper for authored-map JSON slugging, validation, index maintenance, save, and delete operations.
 - `index.html` - Vite entry point for the browser starter.
-- `vite.config.ts` - Vite dev-server and static frontend-build configuration.
+- `vite.config.ts` - Vite dev-server, local authored-map project API, and static frontend-build configuration.
 - `tests/` - Vitest behavior coverage for the public flow and key simulation internals.
 - `plans/` - Durable ExecPlans for substantial work.
 - `CODESTYLE.md` - Code formatting, naming, commenting, and code-file documentation standards.
@@ -37,7 +40,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ### Command to Snapshot
 
-1. A caller creates a run from the default generated map or passes a custom generated `GameState` into `RunController`.
+1. A caller creates a run from the default generated map, a generated settings object, an authored map definition, or a custom `GameState` passed into `RunController`.
 2. A caller enqueues a `GameCommand` with `RunController.enqueueCommand`.
 3. `RunController.tick` drains queued commands and calls `Simulation.tick`.
 4. `Simulation` applies commands, updates systems in a fixed order, and mutates `GameState`.
@@ -46,21 +49,26 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ### Map Creation
 
-1. Public map settings name a shape and radius.
-2. `src/backend/game/mapGeneration.ts` normalizes settings, validates the shape-specific radius, and creates a `BoardState`.
+1. Generated map settings name a shape and radius.
+2. `src/backend/game/mapGeneration.ts` normalizes settings, validates the shape-specific radius, and creates a generated `BoardState`.
 3. Square maps use inclusive axial q/r ranges. Hexagon maps use all coordinates within axial hex distance. Spiral maps start from a true hexagon and remove an interior spiral wall so the remaining board winds from an outside entrance to center goal `0,0`.
-4. `src/backend/game/createDefaultGameState.ts` computes the initial entrance-to-goal path with `findPath`.
-5. `RunSnapshot.board.mapSettings` copies the generated settings for tests and frontend readouts.
+4. Authored map definitions name an id, label, entrance, goal, and present tile coordinates. `src/backend/game/authoredMaps.ts` validates bounds, duplicate tiles, endpoints, and route existence, then creates an authored `BoardState`.
+5. `src/backend/game/createDefaultGameState.ts` computes the initial entrance-to-goal path with `findPath` for both generated and authored boards.
+6. `RunSnapshot.board.mapSource` identifies generated or authored source. `RunSnapshot.board.mapSettings` copies generated settings when applicable and is `null` for authored maps.
 
 ### Frontend Interaction
 
 1. `src/frontend/main.ts` starts from public generated-map defaults and creates a preview `RunController` through the public package barrel.
-2. Before the first start, Pixi setup controls choose square, hexagon, or spiral plus a supported radius; changing settings recreates preview state through `createGameState`.
-3. Pressing Start locks the selected settings for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
-4. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, and `sellTower`.
-5. The frontend advances the controller with `FIXED_DT`.
-6. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, occupied-tower details, upgrade and sell actions, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
-7. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
+2. Before the first start, Pixi setup controls choose generated settings, select a project-authored or session-imported authored map, or edit an authored map draft. Changing a valid setup source recreates preview state through `createGameState` or `createGameStateFromAuthoredMap`.
+3. The editor's add, erase, entrance, goal, and buildability tools update frontend draft authoring data only; validation and playable board creation still go through public backend authored-map helpers.
+4. The browser loads project-authored maps from `assets/authored-maps/index.json` and the listed map files. If the static catalog is unavailable, the authored catalog stays empty and the editor uses a minimal local draft so the starter still opens.
+5. Copy JSON serializes the selected authored map or editor draft. Import JSON parses and validates pasted JSON, then adds it to an in-memory session catalog.
+6. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
+7. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
+8. Pixi board input selects tiles during gameplay, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, and `sellTower`.
+9. The frontend advances the controller with `FIXED_DT`.
+10. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, occupied-tower details, upgrade and sell actions, canvas controls, wave percentage, tower catalog stats, generated/authored setup, editor controls, and notices from the latest `RunSnapshot`.
+11. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes and setup validation errors.
 
 ### Wave Sequence
 
@@ -132,7 +140,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ## Boundaries & External Dependencies
 
-The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` and `@pixi/ui` as runtime dependencies. Vite, Vitest, and TypeScript are development dependencies.
+The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` and `@pixi/ui` as runtime dependencies. Vite, Vitest, and TypeScript are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server.
 
 Frontend code should depend on public commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay. Direct imports from `src/backend/simulation` are reserved for focused tests or future backend refactors.
 
@@ -148,7 +156,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, placed tower stats, placed tower upgrade previews, placed tower sell refunds, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower upgrade previews, placed tower sell refunds, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
@@ -163,6 +171,8 @@ To add a tower or enemy type, add typed definitions first, route behavior throug
 To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
 
 To add or tune generated maps, edit `src/backend/game/mapGeneration.ts`, preserve deterministic output for the same settings, validate radius and endpoint behavior in tests, and expose any frontend-needed setup state through public types or snapshots rather than private frontend constants.
+
+To add or tune browser-visible project-authored maps, use the Pixi `Save to Project` and `Delete` controls through `npm run dev`, or edit `assets/authored-maps/*.json` plus `assets/authored-maps/index.json` directly. Preserve one JSON file per map, filename-safe ids, index entries that match file names, and the existing authored-map validation rules. Do not add terrain costs, multiple entrances, multiple goals, or production persistence without an updated plan.
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
