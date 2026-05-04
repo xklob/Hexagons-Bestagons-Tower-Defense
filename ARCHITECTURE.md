@@ -26,7 +26,13 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/simulation/collision.ts` - Swept segment-against-circle collision helper.
 - `src/backend/simulation/constants.ts` - Simulation tick constants.
 - `src/backend/math/` - Small vector and hex-coordinate helpers.
-- `src/frontend/main.ts` - Pixi.js and `@pixi/ui` starter that renders snapshots, canvas HUD, and public command controls.
+- `src/frontend/main.ts` - Thin browser startup entry point that initializes Pixi and hands the application to the frontend app coordinator.
+- `src/frontend/gameApp.ts` - Frontend coordinator that owns the browser `RunController`, fixed-step ticker, pointer routing, selected tile/tower state, setup-controller wiring, and renderer calls.
+- `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, ranges, enemies, projectiles, and combat effects.
+- `src/frontend/hudRenderer.ts` - Pixi HUD renderer for panels, text, `@pixi/ui` controls, progress bar, button states, and HUD hit areas.
+- `src/frontend/setupController.ts` - Frontend-only generated/authored/edit setup state, project/session authored-map catalog state, editor draft state, setup validation, and setup-to-game-state creation through public backend factories.
+- `src/frontend/projectMapClient.ts` - Browser client and response parsers for static project-authored map loading plus local Vite save/delete API calls.
+- `src/frontend/*Formatters.ts`, `src/frontend/*Metrics.ts`, `src/frontend/*Catalog.ts`, `src/frontend/editorDraft.ts`, `src/frontend/selection.ts`, and `src/frontend/lib.ts` - Small frontend helper modules for pure formatting, layout metrics, catalog transforms, editor transforms, snapshot selection, and hex drawing/pointer geometry.
 - `src/frontend/styles.css` - Full-viewport browser mount styling for the canvas starter.
 - `assets/authored-maps/` - Checked-in project-authored map JSON files plus the browser-facing catalog index.
 - `dev/projectAuthoredMapFiles.ts` - Local development helper for authored-map JSON slugging, validation, index maintenance, save, and delete operations.
@@ -58,17 +64,19 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ### Frontend Interaction
 
-1. `src/frontend/main.ts` starts from public generated-map defaults and creates a preview `RunController` through the public package barrel.
-2. Before the first start, Pixi setup controls choose generated settings, select a project-authored or session-imported authored map, or edit an authored map draft. Changing a valid setup source recreates preview state through `createGameState` or `createGameStateFromAuthoredMap`.
-3. The editor's add, erase, entrance, goal, and buildability tools update frontend draft authoring data only; validation and playable board creation still go through public backend authored-map helpers.
-4. The browser loads project-authored maps from `assets/authored-maps/index.json` and the listed map files. If the static catalog is unavailable, the authored catalog stays empty and the editor uses a minimal local draft so the starter still opens.
-5. Copy JSON serializes the selected authored map or editor draft. Import JSON parses and validates pasted JSON, then adds it to an in-memory session catalog.
-6. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
-7. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
-8. Pixi board input selects tiles during gameplay, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, and `sellTower`.
-9. The frontend advances the controller with `FIXED_DT`.
-10. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, occupied-tower details, upgrade and sell actions, canvas controls, wave percentage, tower catalog stats, generated/authored setup, editor controls, and notices from the latest `RunSnapshot`.
-11. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes and setup validation errors.
+1. `src/frontend/main.ts` initializes Pixi and creates `FrontendGameApp` from `src/frontend/gameApp.ts`.
+2. `FrontendGameApp` starts from public generated-map defaults and creates a preview `RunController` through the public package barrel.
+3. Before the first start, `SetupController` tracks whether Pixi setup controls choose generated settings, select a project-authored or session-imported authored map, or edit an authored map draft. Changing a valid setup source recreates preview state through `createGameState` or `createGameStateFromAuthoredMap`.
+4. The editor's add, erase, entrance, goal, and buildability tools update frontend draft authoring data only; pure editor transforms live in `src/frontend/editorDraft.ts`, while validation and playable board creation still go through public backend authored-map helpers.
+5. `ProjectMapClient` loads project-authored maps from `assets/authored-maps/index.json` and the listed map files. If the static catalog is unavailable, the authored catalog stays empty and the editor uses a minimal local draft so the starter still opens.
+6. Copy JSON serializes the selected authored map or editor draft. Import JSON parses and validates pasted JSON, then adds it to an in-memory session catalog.
+7. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
+8. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
+9. Pixi board input selects tiles during gameplay, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, and `sellTower`.
+10. `FrontendGameApp` advances the controller with `FIXED_DT`.
+11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
+12. `HudRenderer` redraws canvas controls, wave percentage, tower catalog stats, generated/authored setup, editor controls, occupied-tower details, upgrade and sell actions, and notices from the latest `RunSnapshot` plus frontend setup state.
+13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
 
 ### Wave Sequence
 
@@ -176,7 +184,7 @@ To add or tune browser-visible project-authored maps, use the Pixi `Save to Proj
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
-To add frontend code, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`. Keep Pixi rendering in `src/frontend/` unless a future ExecPlan introduces a more specific frontend structure.
+To add frontend code, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`. Keep `src/frontend/main.ts` as startup glue, place stateful drawing code in renderer classes, place frontend-only setup or browser IO state in focused controller/client classes, and place deterministic transforms in pure helper modules that can be covered by Vitest.
 
 ## Open Questions
 
