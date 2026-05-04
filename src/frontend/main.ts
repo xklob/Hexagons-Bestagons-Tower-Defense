@@ -25,6 +25,7 @@ import {
   createGameStateFromAuthoredMap,
   parseAuthoredMapJson,
   stringifyAuthoredMapDefinition,
+  validateAuthoredMapCatalog,
   validateAuthoredMapDefinition
 } from "../index.js";
 import type {
@@ -111,6 +112,9 @@ const HUD_CONTENT_PADDING = 16;
 const HUD_PANEL_GAP = 12;
 const PANEL_RADIUS = 8;
 const PROGRESS_HEIGHT = 14;
+const PROJECT_AUTHORED_MAPS_API_BASE = "/__edhb/authored-maps";
+const PROJECT_AUTHORED_MAPS_INDEX_URL = "/authored-maps/index.json";
+const PROJECT_AUTHORED_MAPS_ROUTE = "/authored-maps/";
 
 /** Rectangular screen-space area that should consume pointer input before board selection. */
 interface HudHitArea {
@@ -152,6 +156,41 @@ type SetupSelection =
   | {
       kind: "authored";
       definition: AuthoredMapDefinition;
+    };
+
+/** Static index entry for one checked-in project-authored map JSON file. */
+interface ProjectAuthoredMapIndexEntry {
+  id: string;
+  label: string;
+  file: string;
+}
+
+/** Static project-authored map index served from `assets/authored-maps/`. */
+interface ProjectAuthoredMapIndex {
+  maps: ProjectAuthoredMapIndexEntry[];
+}
+
+/** Response returned by the local Vite API after saving one map file. */
+interface ProjectAuthoredMapSaveResponse {
+  map: AuthoredMapDefinition;
+  entry: ProjectAuthoredMapIndexEntry;
+  maps: ProjectAuthoredMapIndexEntry[];
+}
+
+/** Response returned by the local Vite API after deleting one map file. */
+interface ProjectAuthoredMapDeleteResponse {
+  deletedId: string;
+  maps: ProjectAuthoredMapIndexEntry[];
+}
+
+type ProjectAuthoredMapSaveApiResult =
+  | {
+      kind: "saved";
+      response: ProjectAuthoredMapSaveResponse;
+    }
+  | {
+      kind: "conflict";
+      message: string;
     };
 
 const stageHost = getRequiredElement<HTMLDivElement>("stage-host");
@@ -210,6 +249,8 @@ const goalToolButton = createHudButton("Goal", EDITOR_TOOL_BUTTON_WIDTH, () => c
 const buildableToolButton = createHudButton("Build", EDITOR_TOOL_BUTTON_WIDTH, () => chooseEditorTool("buildable"));
 const copyMapJsonButton = createHudButton("Copy JSON", TOWER_ACTION_BUTTON_WIDTH, copyCurrentMapJson);
 const importMapJsonButton = createHudButton("Import", TOWER_ACTION_BUTTON_WIDTH, importMapJson);
+const saveProjectMapButton = createHudButton("Save to Project", TOWER_ACTION_BUTTON_WIDTH, saveCurrentMapToProject);
+const deleteProjectMapButton = createHudButton("Delete", TOWER_ACTION_BUTTON_WIDTH, deleteSelectedProjectMap);
 const waveProgressBar = createProgressBar();
 
 hudControlLayer.addChild(
@@ -240,6 +281,8 @@ hudControlLayer.addChild(
   buildableToolButton,
   copyMapJsonButton,
   importMapJsonButton,
+  saveProjectMapButton,
+  deleteProjectMapButton,
   waveProgressBar
 );
 
@@ -247,6 +290,8 @@ hudControlLayer.addChild(
 // presentation state needed to render the latest snapshot and selected tile.
 let setupMode: SetupMode = "generated";
 let setupSettings: MapGenerationSettings = { ...DEFAULT_MAP_GENERATION_SETTINGS };
+let projectAuthoredMaps: readonly AuthoredMapDefinition[] | null = null;
+let projectMapWriteAvailable = false;
 let sessionAuthoredMaps: AuthoredMapDefinition[] = [];
 let selectedAuthoredMapId = DEFAULT_AUTHORED_MAPS[0]?.id ?? "";
 let editorDraft = createEditableMapDraft(DEFAULT_AUTHORED_MAPS[0] ?? createFallbackAuthoredMap());
@@ -299,6 +344,7 @@ app.ticker.add((ticker) => {
   render();
 });
 
+await loadProjectAuthoredMapData();
 render();
 
 /**
@@ -564,6 +610,132 @@ function importMapJson(): void {
   }
 }
 
+/** Saves the selected or edited authored map into the local repo-backed project catalog. */
+async function saveCurrentMapToProject(): Promise<void> {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  if (!projectMapWriteAvailable) {
+    latestNotice = "Project save is available only through npm run dev.";
+    render();
+    return;
+  }
+
+  const definition = getCurrentAuthoredDefinitionForJson();
+
+  if (!definition) {
+    latestNotice = "Choose Authored or Edit mode before saving a project map.";
+    render();
+    return;
+  }
+
+  let validatedDefinition: AuthoredMapDefinition;
+
+  try {
+    validatedDefinition = validateAuthoredMapDefinition(definition);
+  } catch (error) {
+    latestNotice = formatSetupError(error);
+    render();
+    return;
+  }
+
+  const name = window.prompt("Save to Project map name", validatedDefinition.label);
+
+  if (!name?.trim()) {
+    latestNotice = "Project save canceled.";
+    render();
+    return;
+  }
+
+  try {
+    let result = await requestProjectAuthoredMapSave(name, validatedDefinition, false);
+
+    if (result.kind === "conflict") {
+      const shouldOverwrite = window.confirm(`${result.message} Overwrite it?`);
+
+      if (!shouldOverwrite) {
+        latestNotice = "Project save canceled.";
+        render();
+        return;
+      }
+
+      result = await requestProjectAuthoredMapSave(name, validatedDefinition, true);
+    }
+
+    if (result.kind === "conflict") {
+      throw new Error(result.message);
+    }
+
+    projectAuthoredMaps = upsertAuthoredMap(projectAuthoredMaps ?? [], result.response.map);
+    sessionAuthoredMaps = sessionAuthoredMaps.filter((map) => map.id !== result.response.map.id);
+    selectedAuthoredMapId = result.response.map.id;
+    setupMode = "authored";
+    latestNotice = `Saved ${result.response.map.label} to project.`;
+    rebuildSetupPreview();
+  } catch (error) {
+    latestNotice = formatSetupError(error);
+    render();
+  }
+}
+
+/** Deletes the selected project-authored map from the repo-backed catalog. */
+async function deleteSelectedProjectMap(): Promise<void> {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  if (!projectMapWriteAvailable) {
+    latestNotice = "Project delete is available only through npm run dev.";
+    render();
+    return;
+  }
+
+  const selected = getSelectedAuthoredMap();
+
+  if (!selected || !isProjectAuthoredMap(selected)) {
+    latestNotice = "Choose a project-authored map before deleting.";
+    render();
+    return;
+  }
+
+  if (!window.confirm(`Delete "${selected.label}" from the project?`)) {
+    latestNotice = "Project delete canceled.";
+    render();
+    return;
+  }
+
+  try {
+    const response = await fetch(`${PROJECT_AUTHORED_MAPS_API_BASE}/${encodeURIComponent(selected.id)}`, {
+      method: "DELETE"
+    });
+
+    if (!response.ok) {
+      throw new Error(await readProjectApiError(response));
+    }
+
+    const deleted = parseProjectAuthoredMapDeleteResponse(await response.json());
+    projectAuthoredMaps = (projectAuthoredMaps ?? []).filter((map) => map.id !== deleted.deletedId);
+
+    const nextMap = getAuthoredCatalog()[0];
+
+    if (nextMap) {
+      selectedAuthoredMapId = nextMap.id;
+      setupMode = "authored";
+    } else {
+      selectedAuthoredMapId = "";
+      editorDraft = createEditableMapDraft(selected);
+      setupMode = "edit";
+    }
+
+    latestNotice = `Deleted ${selected.label} from project.`;
+    rebuildSetupPreview();
+  } catch (error) {
+    latestNotice = formatSetupError(error);
+    render();
+  }
+}
+
 /** Returns the authored map definition currently eligible for JSON export. */
 function getCurrentAuthoredDefinitionForJson(): AuthoredMapDefinition | null {
   if (setupMode === "authored") {
@@ -698,14 +870,153 @@ function createGameStateForSelection(selection: SetupSelection): ReturnType<type
   return createGameStateFromAuthoredMap(selection.definition);
 }
 
-/** Returns the built-in and imported authored maps visible in the setup catalog. */
+/** Loads checked-in project maps and local dev save/delete capability before first render. */
+async function loadProjectAuthoredMapData(): Promise<void> {
+  const loadedProjectCatalog = await loadProjectAuthoredMaps();
+  await loadProjectAuthoredMapCapabilities();
+
+  if (loadedProjectCatalog) {
+    latestNotice = projectMapWriteAvailable
+      ? "Loaded project-authored maps."
+      : "Loaded project-authored maps. Save/delete requires npm run dev.";
+  }
+}
+
+/** Loads the static project-authored map JSON catalog served from `assets/`. */
+async function loadProjectAuthoredMaps(): Promise<boolean> {
+  try {
+    const indexResponse = await fetch(PROJECT_AUTHORED_MAPS_INDEX_URL, { cache: "no-store" });
+
+    if (indexResponse.status === 404) {
+      projectAuthoredMaps = null;
+      return false;
+    }
+
+    if (!indexResponse.ok) {
+      throw new Error(`Project map index failed with HTTP ${indexResponse.status}.`);
+    }
+
+    const index = parseProjectAuthoredMapIndex(await indexResponse.json());
+    const definitions: AuthoredMapDefinition[] = [];
+
+    for (const entry of index.maps) {
+      const mapResponse = await fetch(`${PROJECT_AUTHORED_MAPS_ROUTE}${entry.file}`, { cache: "no-store" });
+
+      if (!mapResponse.ok) {
+        throw new Error(`Project map "${entry.file}" failed with HTTP ${mapResponse.status}.`);
+      }
+
+      const definition = validateAuthoredMapDefinition((await mapResponse.json()) as AuthoredMapDefinition);
+
+      if (definition.id !== entry.id) {
+        throw new Error(`Project map "${entry.file}" has id "${definition.id}" but index expects "${entry.id}".`);
+      }
+
+      definitions.push(definition);
+    }
+
+    projectAuthoredMaps = validateAuthoredMapCatalog(definitions);
+    selectFirstAvailableAuthoredMapIfNeeded();
+    return true;
+  } catch (error) {
+    projectAuthoredMaps = null;
+    latestNotice = `Project maps unavailable: ${formatSetupError(error)}`;
+    return false;
+  }
+}
+
+/** Detects whether the current page was served by the local writable Vite dev API. */
+async function loadProjectAuthoredMapCapabilities(): Promise<void> {
+  try {
+    const response = await fetch(`${PROJECT_AUTHORED_MAPS_API_BASE}/capabilities`, { cache: "no-store" });
+
+    if (!response.ok) {
+      projectMapWriteAvailable = false;
+      return;
+    }
+
+    const capabilities = await response.json();
+    projectMapWriteAvailable = isRecord(capabilities) && capabilities.writable === true;
+  } catch {
+    projectMapWriteAvailable = false;
+  }
+}
+
+/** Sends one save request to the local dev API and handles duplicate-name conflicts. */
+async function requestProjectAuthoredMapSave(
+  name: string,
+  definition: AuthoredMapDefinition,
+  overwrite: boolean
+): Promise<ProjectAuthoredMapSaveApiResult> {
+  const response = await fetch(PROJECT_AUTHORED_MAPS_API_BASE, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      name,
+      definition,
+      overwrite
+    })
+  });
+
+  if (response.status === 409) {
+    return {
+      kind: "conflict",
+      message: await readProjectApiError(response)
+    };
+  }
+
+  if (!response.ok) {
+    throw new Error(await readProjectApiError(response));
+  }
+
+  return {
+    kind: "saved",
+    response: parseProjectAuthoredMapSaveResponse(await response.json())
+  };
+}
+
+/** Returns the project maps when available, otherwise the bundled fallback defaults. */
+function getBaseAuthoredCatalog(): readonly AuthoredMapDefinition[] {
+  return projectAuthoredMaps ?? DEFAULT_AUTHORED_MAPS;
+}
+
+/** Returns the project, fallback, and imported authored maps visible in setup. */
 function getAuthoredCatalog(): readonly AuthoredMapDefinition[] {
-  return [...DEFAULT_AUTHORED_MAPS, ...sessionAuthoredMaps];
+  return [...getBaseAuthoredCatalog(), ...sessionAuthoredMaps];
 }
 
 /** Returns the currently selected authored map from the combined catalog. */
 function getSelectedAuthoredMap(): AuthoredMapDefinition | undefined {
   return getAuthoredCatalog().find((definition) => definition.id === selectedAuthoredMapId) ?? getAuthoredCatalog()[0];
+}
+
+/** Returns true only for map definitions loaded from the checked-in project catalog. */
+function isProjectAuthoredMap(definition: AuthoredMapDefinition): boolean {
+  return projectAuthoredMaps?.some((map) => map.id === definition.id) ?? false;
+}
+
+/** Labels where a visible authored-map catalog entry came from. */
+function getAuthoredMapSourceLabel(definition: AuthoredMapDefinition): string {
+  if (isProjectAuthoredMap(definition)) {
+    return projectMapWriteAvailable ? "Project map" : "Project map read-only";
+  }
+
+  if (sessionAuthoredMaps.some((map) => map.id === definition.id)) {
+    return "Session import";
+  }
+
+  return "Bundled fallback";
+}
+
+/** Keeps selection valid after the project catalog loads or a map is deleted. */
+function selectFirstAvailableAuthoredMapIfNeeded(): void {
+  if (getAuthoredCatalog().some((definition) => definition.id === selectedAuthoredMapId)) {
+    return;
+  }
+
+  selectedAuthoredMapId = getAuthoredCatalog()[0]?.id ?? "";
 }
 
 /** Returns whether the pre-run map setup controls can still change settings. */
@@ -1296,17 +1607,25 @@ function drawSetupPanel(metrics: HudMetrics): void {
 
     addHudText(selected?.label ?? "No authored maps", x, y + 118, "heading");
     addHudText(selected ? `ID ${selected.id}` : "Import a map to continue", x, y + 140, "label");
+    if (selected) {
+      addHudText(getAuthoredMapSourceLabel(selected), x, y + 156, "label");
+    }
   }
 
   if (setupMode === "edit") {
     addHudText(`Tool ${formatEditorTool(editorTool)}`, x, y + 116, "heading");
   }
 
-  if (setupMode !== "edit") {
+  if (setupMode === "generated") {
     addHudText(`Tiles ${tileCount}`, x, y + 260, "value");
     addHudText(`Route ${routeLength}`, x + 92, y + 260, "value");
     addHudText(`Start ${snapshot.board.entranceTileId}`, x, y + 282, "label");
     addHudText(`Goal ${snapshot.board.goalTileId}`, x + 128, y + 282, "label");
+  }
+
+  if (setupMode === "authored" && !metrics.isCompact) {
+    addHudText(`Tiles ${tileCount}`, x, y + 314, "value");
+    addHudText(`Route ${routeLength}`, x + 92, y + 314, "value");
   }
 }
 
@@ -1339,6 +1658,7 @@ function updateHudControls(
   const setupY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
   const setupModeY = setupY + 74;
   const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
+  const selectedAuthoredMap = getSelectedAuthoredMap();
   const towerPickerX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
   const towerPickerY = metrics.selectedPanel.y + HUD_CONTENT_PADDING + TOWER_PICKER_Y_OFFSET;
   const towerActionGroupWidth = TOWER_ACTION_BUTTON_WIDTH * 2 + BUTTON_GAP;
@@ -1366,8 +1686,8 @@ function updateHudControls(
   spiralMapButton.position.set(setupX + (SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 136);
   radiusDownButton.position.set(setupX, setupY + 202);
   radiusUpButton.position.set(setupX + SETUP_RADIUS_BUTTON_WIDTH + 56, setupY + 202);
-  previousAuthoredMapButton.position.set(setupX, setupY + 164);
-  nextAuthoredMapButton.position.set(setupX + SETUP_SMALL_BUTTON_WIDTH + BUTTON_GAP, setupY + 164);
+  previousAuthoredMapButton.position.set(setupX, setupY + 176);
+  nextAuthoredMapButton.position.set(setupX + SETUP_SMALL_BUTTON_WIDTH + BUTTON_GAP, setupY + 176);
   addTileToolButton.position.set(setupX, setupY + 142);
   eraseTileToolButton.position.set(setupX + EDITOR_TOOL_BUTTON_WIDTH + BUTTON_GAP, setupY + 142);
   entranceToolButton.position.set(setupX + (EDITOR_TOOL_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 142);
@@ -1375,6 +1695,8 @@ function updateHudControls(
   buildableToolButton.position.set(setupX + EDITOR_TOOL_BUTTON_WIDTH + BUTTON_GAP, setupY + 184);
   copyMapJsonButton.position.set(setupX, setupY + 226);
   importMapJsonButton.position.set(setupX + TOWER_ACTION_BUTTON_WIDTH + BUTTON_GAP, setupY + 226);
+  saveProjectMapButton.position.set(setupX, setupY + 268);
+  deleteProjectMapButton.position.set(setupX + TOWER_ACTION_BUTTON_WIDTH + BUTTON_GAP, setupY + 268);
 
   startButton.enabled = snapshot.status === "ready" && setupValidationMessage === null;
   pauseButton.text = paused ? "Resume" : "Pause";
@@ -1447,6 +1769,11 @@ function updateHudControls(
   importMapJsonButton.visible = setupOpen && setupMode !== "generated";
   copyMapJsonButton.enabled = setupOpen && setupMode !== "generated";
   importMapJsonButton.enabled = setupOpen && setupMode !== "generated";
+  saveProjectMapButton.visible = setupOpen && setupMode !== "generated";
+  saveProjectMapButton.enabled = setupOpen && setupMode !== "generated" && projectMapWriteAvailable;
+  deleteProjectMapButton.visible = setupOpen && setupMode === "authored";
+  deleteProjectMapButton.enabled =
+    setupOpen && setupMode === "authored" && projectMapWriteAvailable && Boolean(selectedAuthoredMap && isProjectAuthoredMap(selectedAuthoredMap));
 }
 
 /**
@@ -1596,8 +1923,8 @@ function buildHudMetrics(): HudMetrics {
   const compactNoticeGap = 10;
   const compactSelectedGap = 10;
   const compactMinBoardHeight = 138;
-  const compactPreferredSelectedHeight = 296;
-  const compactMinSelectedHeight = 250;
+  const compactPreferredSelectedHeight = 338;
+  const compactMinSelectedHeight = 320;
   const compactBoardY = topPanel.y + topPanel.height + HUD_MARGIN;
   const compactAvailableBelowTop =
     height - compactBoardY - compactNoticeGap - 42 - compactSelectedGap - compactBottomMargin;
@@ -1606,7 +1933,7 @@ function buildHudMetrics(): HudMetrics {
     Math.max(compactMinSelectedHeight, compactAvailableBelowTop - compactMinBoardHeight)
   );
   const nonCompactContentY = topPanel.y + topPanel.height + HUD_PANEL_GAP;
-  const selectedHeight = isCompact ? compactSelectedHeight : Math.min(362, Math.max(300, height - nonCompactContentY - 74));
+  const selectedHeight = isCompact ? compactSelectedHeight : Math.min(380, Math.max(340, height - nonCompactContentY - 74));
   const selectedWidth = isCompact ? Math.max(0, width - HUD_MARGIN * 2) : 300;
   const selectedPanel = isCompact
     ? {
@@ -2118,6 +2445,88 @@ function makeSessionMapIdUnique(definition: AuthoredMapDefinition): AuthoredMapD
   }
 
   throw new RangeError(`Imported map id "${definition.id}" has too many session duplicates.`);
+}
+
+/** Replaces an existing map with the same id or inserts it into label/id order. */
+function upsertAuthoredMap(
+  maps: readonly AuthoredMapDefinition[],
+  definition: AuthoredMapDefinition
+): readonly AuthoredMapDefinition[] {
+  return [...maps.filter((map) => map.id !== definition.id), definition].sort(
+    (a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id)
+  );
+}
+
+/** Validates the static browser-facing project map index shape. */
+function parseProjectAuthoredMapIndex(value: unknown): ProjectAuthoredMapIndex {
+  if (!isRecord(value) || !Array.isArray(value.maps)) {
+    throw new TypeError("Project authored map index must contain a maps array.");
+  }
+
+  return {
+    maps: value.maps.map((entry, index) => parseProjectAuthoredMapIndexEntry(entry, index))
+  };
+}
+
+function parseProjectAuthoredMapIndexEntry(value: unknown, index: number): ProjectAuthoredMapIndexEntry {
+  if (!isRecord(value)) {
+    throw new TypeError(`Project authored map index entry ${index} must be an object.`);
+  }
+
+  return {
+    id: readIndexString(value.id, `maps[${index}].id`),
+    label: readIndexString(value.label, `maps[${index}].label`),
+    file: readIndexString(value.file, `maps[${index}].file`)
+  };
+}
+
+function parseProjectAuthoredMapSaveResponse(value: unknown): ProjectAuthoredMapSaveResponse {
+  if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.entry) || !Array.isArray(value.maps)) {
+    throw new TypeError("Project save response has an unexpected shape.");
+  }
+
+  return {
+    map: validateAuthoredMapDefinition(value.map as unknown as AuthoredMapDefinition),
+    entry: parseProjectAuthoredMapIndexEntry(value.entry, 0),
+    maps: value.maps.map((entry, index) => parseProjectAuthoredMapIndexEntry(entry, index))
+  };
+}
+
+function parseProjectAuthoredMapDeleteResponse(value: unknown): ProjectAuthoredMapDeleteResponse {
+  if (!isRecord(value) || typeof value.deletedId !== "string" || !Array.isArray(value.maps)) {
+    throw new TypeError("Project delete response has an unexpected shape.");
+  }
+
+  return {
+    deletedId: value.deletedId,
+    maps: value.maps.map((entry, index) => parseProjectAuthoredMapIndexEntry(entry, index))
+  };
+}
+
+async function readProjectApiError(response: Response): Promise<string> {
+  try {
+    const body = await response.json();
+
+    if (isRecord(body) && typeof body.error === "string") {
+      return body.error;
+    }
+  } catch {
+    // Fall back to the HTTP status text below when the body is not JSON.
+  }
+
+  return `Project map request failed with HTTP ${response.status}.`;
+}
+
+function readIndexString(value: unknown, fieldName: string): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new TypeError(`Project authored map index ${fieldName} must be a non-empty string.`);
+  }
+
+  return value.trim();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**

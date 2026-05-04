@@ -1,4 +1,4 @@
-# Add custom-authored maps with editor and JSON sharing
+# Add custom-authored maps with editor, JSON sharing, and project saving
 
 This ExecPlan is a living document. The sections `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to date as work proceeds.
 
@@ -6,9 +6,9 @@ This plan follows `PLANS.md` in the repository root. Save this file at `plans/12
 
 ## Purpose / Big Picture
 
-GitHub issue #12 asks for developers to create custom maps of whatever shape and size they like, then play those maps in EDHB. After this change, contributors can choose between generated maps and authored maps before a run starts, edit a hex map directly in the Pixi setup screen, export that authored map as JSON, import pasted JSON back into the current browser session, and start the normal tower-defense run on the authored layout.
+GitHub issue #12 asks for developers to create custom maps of whatever shape and size they like, then play those maps in EDHB. After this change, contributors can choose between generated maps and authored maps before a run starts, edit a hex map directly in the Pixi setup screen, export that authored map as JSON, import pasted JSON back into the current browser session, save valid authored maps into the checked-in project catalog, delete project-authored maps, and start the normal tower-defense run on the authored layout.
 
-This work matters because map topology becomes contributor-authored game content instead of only deterministic generated shapes. A contributor can prove it working by running tests that validate authored map definitions, opening the Pixi starter, editing a map, copying JSON, importing it as a session catalog entry, selecting it, starting the run, building towers, and watching enemies follow the authored entrance-to-goal path.
+This work matters because map topology becomes contributor-authored game content instead of only deterministic generated shapes. A contributor can prove it working by running tests that validate authored map definitions and project-file catalog behavior, opening the Pixi starter, editing a map, saving it to the project, deleting a project map, copying JSON, importing it as a session catalog entry, selecting it, starting the run, building towers, and watching enemies follow the authored entrance-to-goal path.
 
 ## Progress
 
@@ -19,6 +19,11 @@ This work matters because map topology becomes contributor-authored game content
 - [x] (2026-05-04T05:05Z) Added Pixi setup support for generated maps, built-in/session authored catalog maps, editing tools, JSON copy, and JSON import.
 - [x] (2026-05-04T05:07Z) Updated root control documents to match the new current capability and roadmap shift.
 - [x] (2026-05-04T05:11Z) Ran validation, captured after screenshots and video, compared before/after evidence, fixed a mobile editor overlap, reran validation, and recorded outcomes.
+- [x] (2026-05-04T07:52Z) Reopened this plan after the user noticed edited maps could not be permanently saved into the repo/project.
+- [x] (2026-05-04T07:52Z) Added `assets/authored-maps/` with one JSON file per seed map plus a browser-facing index, and added local project-map file helpers with focused tests.
+- [x] (2026-05-04T07:52Z) Added a local-only Vite dev-server API for project map save/delete, configured `assets/` as the static frontend public directory, and wired Pixi controls for loading, saving, overwriting, and deleting project-authored maps.
+- [x] (2026-05-04T07:52Z) Ran `npm run typecheck` after the Vite/frontend integration and updated root control documents for the new local-dev project catalog.
+- [x] (2026-05-04T07:57Z) Ran full validation, Vite save/delete smoke checks, browser screenshots, a workflow video, and page-error inspection for the project save/delete follow-up.
 
 ## Surprises & Discoveries
 
@@ -36,6 +41,12 @@ This work matters because map topology becomes contributor-authored game content
 
 - Observation: JSON import works through the browser prompt, but agent-browser's initiating mouse command timed out while the prompt was pending.
   Evidence: `agent-browser dialog accept` supplied a valid `Imported Demo` JSON map, and the resulting smoke screenshot showed the imported session map selected with `Tiles 5` and `Route 5`.
+
+- Observation: The first issue #12 implementation intentionally stopped at session JSON import/export, so edited maps did not become repo artifacts unless a contributor copied JSON out manually.
+  Evidence: `PRODUCT.md` said there was no durable storage surface, localStorage save slot, production map browser, or external file-backed content pipeline; `src/frontend/main.ts` stored imports in `sessionAuthoredMaps`.
+
+- Observation: The browser starter cannot write repo files from a static build, so project saving needs an explicit local development write boundary.
+  Evidence: The implementation now mounts `POST` and `DELETE` routes under `__edhb/authored-maps` only through the Vite dev server in `vite.config.ts`; static builds can read committed JSON from `assets/authored-maps/` but cannot write files.
 
 ## Decision Log
 
@@ -59,9 +70,21 @@ This work matters because map topology becomes contributor-authored game content
   Rationale: The user wanted export/import JSON, not localStorage or durable save slots. Session-only catalog state keeps v1 reversible and avoids schema migration concerns.
   Date/Author: 2026-05-04 / Codex.
 
+- Decision: Store project-authored maps as one JSON file per map under `assets/authored-maps/`, with `index.json` as the browser-facing catalog.
+  Rationale: One file per map makes saves, deletes, reviews, and merge conflicts easier to reason about than a monolithic catalog, while Vite can serve `assets/` to both dev and static frontend builds.
+  Date/Author: 2026-05-04 / Codex.
+
+- Decision: Make project save/delete a local Vite dev-server capability rather than a production persistence layer.
+  Rationale: A browser-only static build cannot write repo files, and adding a real backend would exceed the current Pixi starter architecture. The local API gives contributors durable repo artifacts without changing authoritative simulation ownership.
+  Date/Author: 2026-05-04 / Codex.
+
+- Decision: Allow deletion of project-authored maps from the frontend, including seed examples that live in the project catalog.
+  Rationale: The user selected project-map deletion scope, and project catalog files are intended to be normal repo content rather than immutable baked-in runtime data.
+  Date/Author: 2026-05-04 / Codex.
+
 ## Outcomes & Retrospective
 
-Implemented and validated. EDHB now supports bounded custom-authored maps through public TypeScript APIs, built-in authored maps, map-source snapshots, a Pixi setup catalog, a pre-run map editor, and clipboard/prompt JSON sharing for session imports. The existing generated-map default still works, authored maps run through the same `RunController`, pathing, tower placement, waves, and snapshot flow, and root control documents describe the new current capability and remaining limitations.
+Implemented and validated. EDHB now supports bounded custom-authored maps through public TypeScript APIs, built-in authored maps, checked-in project-authored JSON maps, map-source snapshots, a Pixi setup catalog, a pre-run map editor, clipboard/prompt JSON sharing for session imports, and local-dev `Save to Project` / `Delete` controls backed by the Vite dev server. The existing generated-map default still works, authored maps run through the same `RunController`, pathing, tower placement, waves, and snapshot flow, project map files are durable repo artifacts under `assets/authored-maps/`, and root control documents describe the current capability and remaining production-persistence limits.
 
 ## Context and Orientation
 
@@ -95,11 +118,17 @@ In Edit mode, add core editor tools: add tile, erase tile, set entrance, set goa
 
 For JSON I/O, add Pixi buttons `Copy JSON` and `Import JSON` in setup. `Copy JSON` serializes the current edited map or selected authored map with stable key order and writes it to `navigator.clipboard.writeText` when available. If clipboard write fails, use `window.prompt` with the JSON text so the user can copy manually. `Import JSON` uses `window.prompt` to ask for pasted JSON, parses and validates it through the public authored map validation, adds it to the session catalog, selects it, and updates the preview. Invalid JSON or invalid maps should not replace the current setup state; they should update the frontend notice.
 
+For project persistence, add `assets/authored-maps/index.json` and one JSON file per project-authored map. Configure Vite with `publicDir: "assets"` so the frontend can load the committed catalog from `/authored-maps/index.json` in dev and static builds. Keep `DEFAULT_AUTHORED_MAPS` as a TypeScript fallback/public API catalog, but make the browser prefer the project JSON catalog whenever the static index is present.
+
+Add a local-only Vite dev-server API under `/__edhb/authored-maps`. `GET /capabilities` reports whether project writes are available. `POST /__edhb/authored-maps` accepts a prompted name, authored-map definition, and optional overwrite flag; it slugifies the name into the map id and filename, validates the map with existing authored-map validation, writes the map JSON, and rewrites the index. If the id already exists and overwrite is false, return a conflict so the frontend can ask for confirmation. `DELETE /__edhb/authored-maps/:id` deletes the selected project map JSON and removes it from the index. These routes must not be described as production persistence.
+
+Add Pixi buttons for `Save to Project` and `Delete`. Save should work from Authored or Edit mode after validating the current map and prompting for a map name. Delete should be enabled only for selected project-authored maps, confirm before deleting, then select the next remaining map or move the deleted definition into Edit mode if no authored maps remain. Static builds should load committed project maps but show save/delete as unavailable because the local Vite API is absent.
+
 Update rendering only as much as needed for authored editing. Continue drawing board cells, routes, endpoint colors, and non-buildable/blocked states from snapshots where possible. In editor mode, draw a hover or selected-tool preview for the nearest hex when the pointer is over the board. Keep all visible controls inside Pixi; utility browser prompts are allowed only for JSON transfer.
 
 Update tests. Add authored map tests in `tests/simulation.test.ts` or a new `tests/authoredMaps.test.ts`. Cover valid authored board creation, duplicate coordinate rejection, bounds rejection, missing endpoint rejection, endpoint non-buildability, no-path rejection, snapshot source exposure, deterministic JSON-friendly definitions, and public `RunController` playability on an authored map. Update existing generated map expectations to pass after adding map source fields.
 
-Update docs after behavior is implemented. `README.md` should show the new public authored-map API and mention browser editor/import/export. `PRODUCT.md` should list custom-authored maps, the current editor tools, and session JSON import/export as current capability while still saying there is no durable storage or production content editor. `ROADMAP.md` should remove or narrow the old blanket "map editor" and "saved maps" future language, leaving durable persistence, richer terrain, and production content pipelines as future work. `ARCHITECTURE.md` should describe generated and authored board creation paths, map source snapshots, and the frontend setup/editor boundary.
+Update docs after behavior is implemented. `README.md` should show the new public authored-map API and mention browser editor/import/export plus local project save/delete. `PRODUCT.md` should list custom-authored maps, the current editor tools, checked-in project JSON catalog, session JSON import/export, and local-dev save/delete as current capability while still saying there is no production content management system or deployed persistence. `ROADMAP.md` should move durable map catalog language out of future work and leave production content pipelines, richer terrain, and player-facing persisted libraries as future work. `ARCHITECTURE.md` should describe generated and authored board creation paths, project map JSON ownership, Vite dev API boundaries, map source snapshots, and the frontend setup/editor boundary.
 
 ## Concrete Steps
 
@@ -138,6 +167,34 @@ Final validation passed:
     # package build passed
     # frontend build passed
 
+Follow-up validation commands for project save/delete:
+
+    npm run typecheck
+    npm test
+    npm run build
+    npm run build:frontend
+    npm run validate
+
+Follow-up validation passed:
+
+    npm run validate
+    # typecheck passed
+    # 4 test files passed, 61 tests passed
+    # package build passed
+    # frontend build passed
+
+Follow-up dev-server smoke checks:
+
+    npm run dev -- --host 127.0.0.1
+    curl -s http://127.0.0.1:5173/authored-maps/index.json
+    curl -s http://127.0.0.1:5173/__edhb/authored-maps/capabilities
+    curl -s -X POST http://127.0.0.1:5173/__edhb/authored-maps ...
+    curl -s -X DELETE http://127.0.0.1:5173/__edhb/authored-maps/<id>
+
+Follow-up dev-server smoke passed:
+
+    static index, capabilities, save, file write, delete, and file cleanup passed
+
 Capture after artifacts at the same viewport classes and include editor/import/catalog states:
 
     plans/12-custom-authored-maps/screenshots/after-implementation-1.png
@@ -154,6 +211,8 @@ Simulation acceptance: a `RunController` created from an authored map can start 
 
 Frontend acceptance: the Pixi starter opens with setup controls that can switch between generated, authored catalog, and edit modes. Generated map behavior still works. Built-in authored maps and imported session maps can be selected and started. Edit mode can add tiles, erase tiles, set entrance, set goal, toggle buildable, copy JSON, import valid JSON, reject invalid JSON without losing the current map, and start a run on the edited/imported map.
 
+Project catalog acceptance: `assets/authored-maps/index.json` lists one JSON file per project-authored map. The browser loads project maps from that static catalog. `Save to Project` prompts for a name, slugifies it into the saved map id/file through the Vite API, validates before writing, asks before overwriting an existing id, updates the catalog selection, and leaves a repo-visible JSON/index diff. `Delete` is enabled only for selected project-authored maps, confirms first, removes the JSON file and index entry through the Vite API, and leaves generated maps plus session imports unaffected.
+
 Visual acceptance: before and after screenshots/videos exist under the plan artifact directory. Compare them directly. The after UI must pass the `DESIGN.md` quality bar across desktop, narrow desktop/tablet, and mobile: no text overlap, no clipped controls, readable disabled states, intentional button alignment, consistent spacing, and board-first composition. Fix visible regressions before calling the plan complete.
 
 Documentation acceptance: `README.md`, `PRODUCT.md`, `ROADMAP.md`, and `ARCHITECTURE.md` match the implemented behavior. They must not claim localStorage persistence, deployed map sharing, terrain weights, multiple entrances, multiple goals, or a final production content editor.
@@ -165,6 +224,8 @@ Backend map construction and validation must be pure and deterministic. Re-valid
 If editor changes produce an invalid draft, the frontend should keep the last valid preview visible when practical and show a notice explaining what must be fixed. Invalid import must leave the current setup state untouched. If clipboard access fails, the copy action should fall back to a prompt containing the JSON.
 
 If browser automation fails, keep backend validation and frontend build passing, record the limitation in `Surprises & Discoveries`, and use the Vite HTTP smoke check as a fallback only after attempting the required `agent-browser` workflow.
+
+Project save/delete smoke tests should use a temporary map name and then delete it so the final worktree only contains intentional seed catalog files. If a smoke test fails after writing a temporary map, remove that map file and its index entry before rerunning validation.
 
 ## Artifacts and Notes
 
@@ -200,6 +261,23 @@ Final validation transcript:
     npm run build passed
     npm run build:frontend passed
 
+Follow-up validation transcript:
+
+    Test Files  4 passed (4)
+    Tests  61 passed (61)
+    npm run build passed
+    npm run build:frontend passed
+
+Follow-up browser evidence:
+
+    plans/12-custom-authored-maps/screenshots/after-project-save-1.png
+    plans/12-custom-authored-maps/screenshots/after-project-save-2.png
+    plans/12-custom-authored-maps/screenshots/after-project-save-3.png
+    plans/12-custom-authored-maps/screenshots/after-project-save-4.png
+    plans/12-custom-authored-maps/videos/after-project-save-1.webm
+
+Follow-up browser smoke note: the screenshots show project-authored catalog selection with `Save to Project` and `Delete`, edit mode with `Save to Project`, narrow layout, and mobile layout. `agent-browser errors` reported no page errors; console output contained only normal Vite debug connection logs.
+
 ## Interfaces and Dependencies
 
 No new npm dependencies should be added for v1. The implementation should use TypeScript, Pixi.js, `@pixi/ui`, existing hex math helpers, existing pathfinding, and browser clipboard/prompt APIs.
@@ -231,3 +309,5 @@ Public exports expected by completion:
 The exact function signatures may add readonly return copies or helper options if the implementation needs them, but the public capability must remain equivalent and documented.
 
 Change note: This plan was created from the issue #12 planning conversation. The user selected editor plus catalog, export/import JSON, bounded map size 5-250, core editor tools, clipboard/prompt JSON I/O, and a session catalog for imported maps.
+
+Follow-up change note: The user later noticed edited maps were not permanently saved into the repo/project. The follow-up adds local-dev `Save to Project` and `Delete` behavior, one checked-in JSON file per project map, and a Vite-only file write API while preserving the static frontend's read-only behavior.

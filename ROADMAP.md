@@ -38,9 +38,9 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 
 - Feature-complete browser play loop, responsive desktop/mobile UX polish, animation, audio, and VFX.
 - Replay viewer or simulation debugger.
-- Durable content authoring workflows beyond the current session-only authored map editor.
+- Production-grade content authoring workflows beyond the current local-dev authored map editor and project JSON catalog.
 - Data-file scenario, wave, tower, enemy, and content formats.
-- Seeded map generation, persisted map libraries, and saved map slots.
+- Seeded map generation, player-facing persisted map libraries, and saved map slots.
 - Save/load and scenario serialization.
 - Performance profiling with larger waves, more towers, and more projectiles.
 
@@ -51,7 +51,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 - Server deployment.
 - Production deployment before the local playable browser experience is solid.
 - A complete balance model before the core simulation rules are stable.
-- Treating the current session-only map editor as a production content pipeline.
+- Treating the current local-dev map editor and project save/delete flow as a production content pipeline.
 
 ## 8. Relationship To Other Control Documents
 
@@ -66,6 +66,6 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 ## 9. Open Questions
 
 - Should content and scenarios move to data files before or after the next simulation expansion?
-- Should authored map JSON become a checked-in data-file catalog before or after richer terrain and validation rules exist?
+- When should the checked-in authored map catalog grow terrain, metadata, or validation rules beyond present tiles and buildability?
 - What minimum scenario coverage is required before richer UI work starts?
 - Which Pixi debug overlays should become durable tools instead of starter code?

@@ -9,7 +9,7 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
 - Accepts queued commands such as `buildTower`, `upgradeTower`, `sellTower`, and `startRun`.
 - Generates deterministic square, hexagon, and spiral maps from public shape and radius settings; the default run uses a spiral map at radius `4`.
-- Validates custom-authored hex maps, exposes built-in authored maps, and can create playable runs from authored map definitions.
+- Validates custom-authored hex maps, exposes built-in authored maps, loads checked-in project-authored JSON maps, and can create playable runs from authored map definitions.
 - Builds basic, laser, missile, and boost towers only when future spawned enemies and active enemies still have valid routes to the goal.
 - Upgrades placed towers to level `5` with aggressive incremental costs, fire-rate-heavy stat growth, range growth, damage growth for attacking towers, and stronger boost auras for boost towers.
 - Sells placed towers during non-terminal runs for half of their total invested cost rounded down, then frees the tile and reroutes active enemies.
@@ -20,7 +20,7 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
 - Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, authored map catalog selection, a pre-run custom map editor, JSON copy/import for authored maps, the board, path, tower picker, placed tower details, tower upgrades, tower selling, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
+- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, project/session authored map catalog selection, a pre-run custom map editor, project save/delete for authored maps during local development, JSON copy/import for authored maps, the board, path, tower picker, placed tower details, tower upgrades, tower selling, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
 
 ## Repository Layout
 
@@ -35,7 +35,8 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 │   └── index.ts           # Public package exports for backend simulation APIs.
 ├── tests/             # Vitest behavior tests for the simulation.
 ├── plans/             # Durable ExecPlans for substantial work.
-├── assets/            # Reserved for future static assets.
+├── assets/            # Static frontend assets, including checked-in authored map JSON.
+├── dev/               # Local development helpers used by tooling such as Vite.
 ├── index.html         # Vite entry point for the Pixi starter.
 └── *.md               # Root control documents.
 ```
@@ -69,7 +70,9 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select built-in or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, copy and import authored map JSON, starts the wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, and sells selected towers for the displayed half-cost refund while the run is not terminal.
+Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, and sells selected towers for the displayed half-cost refund while the run is not terminal.
+
+`Save to Project` and `Delete` use a local-only Vite dev-server API. They are available when the frontend is served by `npm run dev`; static frontend builds can load committed authored map JSON but cannot write files.
 
 ## Public API
 
