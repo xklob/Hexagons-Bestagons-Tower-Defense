@@ -19,7 +19,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Headless Run Controller
 
-`Core`: `RunController` accepts queued simulation commands, advances the run by fixed ticks, and returns read-only snapshots. The current command set includes `buildTower` and `startRun`.
+`Core`: `RunController` accepts queued simulation commands, advances the run by fixed ticks, and returns read-only snapshots. The current command set includes `buildTower`, `sellTower`, and `startRun`.
 
 ### 60 Hz Simulation
 
@@ -43,7 +43,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Damage and Economy
 
-`Core`: Damage packets are applied in one system. Dead enemies are cleaned up and grant money rewards. Enemies that reach the goal reduce player health.
+`Core`: Damage packets are applied in one system. Dead enemies are cleaned up and grant money rewards. Enemies that reach the goal reduce player health. Selling a tower during `ready` or `running` states refunds half of that tower's original cost rounded down, removes the tower, frees its tile, recomputes the board path, and immediately reroutes active enemies from their current tiles. Selling is rejected after terminal win or loss states.
 
 ### Wave Content Library
 
@@ -51,7 +51,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Snapshots and Notices
 
-`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, generated map settings, path, towers, tower catalog, enemies, projectiles, combat effects, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower attack kind, tower cost, tower range, tower fire rate, current boost-adjusted placed-tower fire rate, tower damage, projectile speed, projectile radius, projectile max age, laser beam width, missile splash radius, boost fire-rate multiplier, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
+`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, generated map settings, path, towers, tower catalog, enemies, projectiles, combat effects, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower attack kind, tower cost, tower range, tower fire rate, current boost-adjusted placed-tower fire rate, placed-tower sell refund, tower damage, projectile speed, projectile radius, projectile max age, laser beam width, missile splash radius, boost fire-rate multiplier, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath` and `sellRejectedNoTower`; user-facing UI text is not part of the current simulation product.
 
 ### Scenario Replay Tooling
 
@@ -59,7 +59,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Pixi Frontend Starter
 
-`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter previews the generated default spiral map, offers pre-run canvas controls for square, hexagon, or spiral shape plus radius, creates a `RunController` from the selected settings when Start is pressed, and then renders the board, route, tower picker, towers, enemies, projectiles, laser beams, missile explosions, boost aura rings, canvas HUD, wave percentage, selected-tile details, tower catalog stats, placed-tower inspection stats, notices, and canvas controls for start, pause/resume, reset, and build. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command after setup is locked. Clicking an occupied tower tile uses that same panel to show the placed tower's type, range, current boost-adjusted fire rate, damage when applicable, and attack-specific stats instead of showing build controls. Gameplay scale, map settings, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
+`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter previews the generated default spiral map, offers pre-run canvas controls for square, hexagon, or spiral shape plus radius, creates a `RunController` from the selected settings when Start is pressed, and then renders the board, route, tower picker, towers, enemies, projectiles, laser beams, missile explosions, boost aura rings, canvas HUD, wave percentage, selected-tile details, tower catalog stats, placed-tower inspection stats, notices, and canvas controls for start, pause/resume, reset, build, and sell. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command after setup is locked. Clicking an occupied tower tile uses that same panel to show the placed tower's type, range, current boost-adjusted fire rate, sell refund, damage when applicable, and attack-specific stats, plus a sell button while the run is not terminal. Gameplay scale, map settings, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
 
 ### Agent Runtime Defaults
 
@@ -73,7 +73,7 @@ A contributor installs dependencies with `npm install`, runs `npm run validate`,
 
 ### Run a Headless Scenario
 
-A caller creates a `RunController`, optionally creates an initial state with public map settings through `createGameState`, enqueues build and `startRun` commands, advances ticks with `tick(FIXED_DT)`, and reads `getSnapshot()` to inspect the result. The workflow ends at a snapshot, not at a rendered screen.
+A caller creates a `RunController`, optionally creates an initial state with public map settings through `createGameState`, enqueues build, sell, and `startRun` commands, advances ticks with `tick(FIXED_DT)`, and reads `getSnapshot()` to inspect the result. The workflow ends at a snapshot, not at a rendered screen.
 
 ### Run a Scenario Definition
 
@@ -81,13 +81,13 @@ A contributor defines a scenario with a name, tick count, and commands scheduled
 
 ### Run the Pixi Starter
 
-A contributor runs `npm run dev`, opens the local Vite URL, chooses generated map settings before the first start, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board, builds from the selected-tile HUD panel after setup is locked, and clicks occupied tower tiles to inspect placed-tower stats. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
+A contributor runs `npm run dev`, opens the local Vite URL, chooses generated map settings before the first start, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board, builds from the selected-tile HUD panel after setup is locked, clicks occupied tower tiles to inspect placed-tower stats, and sells selected towers for the displayed half-cost refund while the run is not terminal. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
 
 ## 5. Product Constraints and Known Limits
 
 - The frontend is an early Pixi.js and `@pixi/ui` browser game surface. It is intended to grow into a feature-complete, polished, playable desktop and mobile game UI, but the current implementation still lacks many final interaction, accessibility, rendering, content, and deployment features.
 - There is no audio layer, VFX layer, persistence, save/load system, content editor, or deployed application.
-- Only deterministic square, hexagon, and spiral generated map shapes are implemented. There is no seeded terrain, live map regeneration, map editor, or saved map format. The initial tower set includes basic, laser, missile, and boost towers, but there are no upgrades, status effects, tower synergies beyond boost fire-rate support, or complete balance model. Only one enemy type is implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
+- Only deterministic square, hexagon, and spiral generated map shapes are implemented. There is no seeded terrain, live map regeneration, map editor, or saved map format. The initial tower set includes basic, laser, missile, and boost towers, but there are no upgrades, status effects, tower synergies beyond boost fire-rate support, tower move command, or complete balance model. Only one enemy type is implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
 - The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
 - `SimulationNotice` codes are not end-user copy. Frontend layers translate them into readable messages.

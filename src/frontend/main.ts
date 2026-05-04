@@ -63,7 +63,10 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   buildRejectedInvalidTile: "Build rejected: tile does not exist.",
   buildRejectedTileUnavailable: "Build rejected: tile is unavailable.",
   buildRejectedInsufficientMoney: "Build rejected: not enough money.",
-  runAlreadyStarted: "Run has already started."
+  runAlreadyStarted: "Run has already started.",
+  sellRejectedInvalidTile: "Sell rejected: tile does not exist.",
+  sellRejectedNoTower: "Sell rejected: no tower on that tile.",
+  sellRejectedRunTerminal: "Sell rejected: run is already complete."
 };
 
 // Frame catch-up is a browser-loop safeguard. The simulation still advances in
@@ -71,6 +74,7 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 const CONTROL_BUTTON_WIDTH = 92;
 const BUILD_BUTTON_WIDTH = 156;
+const SELL_BUTTON_WIDTH = 156;
 const TOWER_PICKER_BUTTON_WIDTH = 58;
 const SETUP_SHAPE_BUTTON_WIDTH = 78;
 const SETUP_RADIUS_BUTTON_WIDTH = 42;
@@ -145,6 +149,7 @@ const startButton = createHudButton("Start", CONTROL_BUTTON_WIDTH, startRun);
 const pauseButton = createHudButton("Pause", CONTROL_BUTTON_WIDTH, togglePause);
 const resetButton = createHudButton("Reset", CONTROL_BUTTON_WIDTH, resetRun);
 const buildButton = createHudButton("Build Tower", BUILD_BUTTON_WIDTH, buildSelectedTower);
+const sellButton = createHudButton("Sell +0", SELL_BUTTON_WIDTH, sellSelectedTower);
 const basicTowerButton = createHudButton("Basic", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("basic"));
 const laserTowerButton = createHudButton("Laser", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("laser"));
 const missileTowerButton = createHudButton("Missile", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("missile"));
@@ -161,6 +166,7 @@ hudControlLayer.addChild(
   pauseButton,
   resetButton,
   buildButton,
+  sellButton,
   basicTowerButton,
   laserTowerButton,
   missileTowerButton,
@@ -378,6 +384,26 @@ function buildSelectedTower(): void {
     tileId: selectedTile.id,
     towerType: tower.towerType,
     commandId: `build-${selectedTile.id}-${snapshot.tick}`
+  });
+}
+
+/**
+ * Sells the selected placed tower when the occupied-tile panel allows it.
+ *
+ * The refund amount is owned by the backend and shown through `TowerSnapshot`;
+ * the frontend only submits intent through the public command boundary.
+ */
+function sellSelectedTower(): void {
+  const placedTower = getSelectedPlacedTower();
+
+  if (!placedTower || !canSellPlacedTower()) {
+    return;
+  }
+
+  enqueueAndStep({
+    type: "sellTower",
+    tileId: placedTower.tileId,
+    commandId: `sell-${placedTower.tileId}-${snapshot.tick}`
   });
 }
 
@@ -843,7 +869,7 @@ function drawPlacedTowerPanel(metrics: HudMetrics, placedTower: RunSnapshot["tow
 
   addHudText(`${formatTowerType(placedTower.towerType)} Tower`, x, y, "heading");
   addHudText(`Tile ${placedTower.tileId}`, x, y + 24, "success");
-  addHudText("Tower installed", x, y + 44, "label");
+  addHudText(`Tower installed - refund ${placedTower.sellRefund}`, x, y + 44, "label");
 
   if (metrics.isCompact) {
     addCompactStatGrid(
@@ -913,7 +939,8 @@ function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): [string, string][
 function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number]): [string, string][] {
   const rows: [string, string][] = [
     ["Range", tower.range.toString()],
-    ["Fire Rate", formatFireRate(tower.effectiveFireRate)]
+    ["Fire Rate", formatFireRate(tower.effectiveFireRate)],
+    ["Refund", `+${tower.sellRefund}`]
   ];
 
   if (tower.damage !== null) {
@@ -1015,6 +1042,10 @@ function updateHudControls(
     metrics.selectedPanel.x + (metrics.selectedPanel.width - BUILD_BUTTON_WIDTH) / 2,
     metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
   );
+  sellButton.position.set(
+    metrics.selectedPanel.x + (metrics.selectedPanel.width - SELL_BUTTON_WIDTH) / 2,
+    metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
+  );
   basicTowerButton.position.set(towerPickerX, towerPickerY);
   laserTowerButton.position.set(towerPickerX + TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP, towerPickerY);
   missileTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 2, towerPickerY);
@@ -1031,6 +1062,9 @@ function updateHudControls(
   resetButton.enabled = true;
   buildButton.visible = !setupOpen && !selectedHasPlacedTower;
   buildButton.enabled = !setupOpen && !selectedHasPlacedTower && Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+  sellButton.text = placedTower ? `Sell +${placedTower.sellRefund}` : "Sell +0";
+  sellButton.visible = !setupOpen && selectedHasPlacedTower;
+  sellButton.enabled = !setupOpen && selectedHasPlacedTower && canSellPlacedTower();
   basicTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
   laserTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
   missileTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
@@ -1295,6 +1329,11 @@ function canBuildOnTile(
   tower: TowerCatalogEntrySnapshot | undefined
 ): tower is TowerCatalogEntrySnapshot {
   return tile.buildable && !tile.blocked && Boolean(tower?.canAfford);
+}
+
+/** Returns whether the selected placed tower can be sold in the current run lifecycle. */
+function canSellPlacedTower(): boolean {
+  return snapshot.status === "ready" || snapshot.status === "running";
 }
 
 /**

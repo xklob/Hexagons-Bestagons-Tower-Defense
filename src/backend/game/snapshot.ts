@@ -7,6 +7,7 @@
  */
 
 import { DEFAULT_GAME_CONTENT, getWaveDefinition } from "./content.js";
+import { calculateTowerSellRefund } from "./towerEconomy.js";
 import { getEffectiveFireRate } from "./towerStats.js";
 import type {
   BoardTileSnapshot,
@@ -150,7 +151,8 @@ function toTowerSnapshot(
     beamWidth: tower.attack.kind === "laser" ? tower.attack.beamWidth : null,
     splashRadius: tower.attack.kind === "missile" ? tower.attack.splashRadius : null,
     fireRateMultiplier: tower.attack.kind === "boost" ? tower.attack.fireRateMultiplier : null,
-    cooldownRemaining: tower.cooldownRemaining
+    cooldownRemaining: tower.cooldownRemaining,
+    sellRefund: calculateTowerSellRefund(DEFAULT_GAME_CONTENT.towers[tower.towerType].cost)
   };
 }
 

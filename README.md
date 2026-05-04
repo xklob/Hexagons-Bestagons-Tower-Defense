@@ -7,9 +7,10 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 ## Current Capabilities
 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
-- Accepts queued commands such as `buildTower` and `startRun`.
+- Accepts queued commands such as `buildTower`, `sellTower`, and `startRun`.
 - Generates deterministic square, hexagon, and spiral maps from public shape and radius settings; the default run uses a spiral map at radius `4`.
 - Builds basic, laser, missile, and boost towers only when future spawned enemies and active enemies still have valid routes to the goal.
+- Sells placed towers during non-terminal runs for half of their original cost rounded down, then frees the tile and reroutes active enemies.
 - Uses axial hex-grid pathfinding with enemy rerouting after valid board changes.
 - Moves enemies along computed paths.
 - Runs distinct tower combat: basic bullets, piercing laser beams, missile splash explosions, and boost fire-rate auras.
@@ -17,7 +18,7 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
 - Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, the board, path, tower picker, placed tower details, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
+- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, the board, path, tower picker, placed tower details, tower selling, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
 
 ## Repository Layout
 
@@ -66,7 +67,7 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose square, hexagon, or spiral plus a supported radius before the first start, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel after setup is locked, and inspects placed tower stats by clicking occupied tower tiles.
+Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose square, hexagon, or spiral plus a supported radius before the first start, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel after setup is locked, inspects placed tower stats by clicking occupied tower tiles, and sells selected towers for the displayed half-cost refund while the run is not terminal.
 
 ## Public API
 
@@ -77,6 +78,9 @@ import { FIXED_DT, RunController, createGameState } from "edhb";
 
 const run = new RunController();
 run.enqueueCommand({ type: "buildTower", tileId: "-1,0" });
+run.tick(FIXED_DT);
+run.enqueueCommand({ type: "sellTower", tileId: "-1,0" });
+run.tick(FIXED_DT);
 run.enqueueCommand({ type: "startRun" });
 run.tick(FIXED_DT);
 

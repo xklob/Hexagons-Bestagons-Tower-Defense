@@ -226,7 +226,10 @@ export type SimulationNoticeCode =
   | "buildRejectedInvalidTile"
   | "buildRejectedTileUnavailable"
   | "buildRejectedInsufficientMoney"
-  | "runAlreadyStarted";
+  | "runAlreadyStarted"
+  | "sellRejectedInvalidTile"
+  | "sellRejectedNoTower"
+  | "sellRejectedRunTerminal";
 
 /** Structured feedback for rejected commands or blocked simulation actions. */
 export interface SimulationNotice {
@@ -268,8 +271,15 @@ export interface StartRunCommand {
   commandId?: string;
 }
 
+/** Caller command requesting that a placed tower be removed from a tile for a partial refund. */
+export interface SellTowerCommand {
+  type: "sellTower";
+  tileId: TileId;
+  commandId?: string;
+}
+
 /** All command shapes that the public run controller can enqueue. */
-export type GameCommand = BuildTowerCommand | StartRunCommand;
+export type GameCommand = BuildTowerCommand | StartRunCommand | SellTowerCommand;
 
 /** Copy-safe board tile view exposed in snapshots. */
 export interface BoardTileSnapshot {
@@ -324,6 +334,7 @@ export interface TowerSnapshot {
   splashRadius: number | null;
   fireRateMultiplier: number | null;
   cooldownRemaining: number;
+  sellRefund: number;
 }
 
 /** Copy-safe projectile view exposed in snapshots. */
