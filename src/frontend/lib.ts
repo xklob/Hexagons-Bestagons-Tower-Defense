@@ -6,7 +6,7 @@
  */
 
 import { Graphics } from "pixi.js";
-import type { BoardTileSnapshot, RunSnapshot, Vec2 } from "../index.js";
+import type { BoardTileSnapshot, HexCoord, RunSnapshot, Vec2 } from "../index.js";
 
 
 /// Interfaces
@@ -76,6 +76,22 @@ export function toScreen(point: Vec2, layout: BoardLayout): Vec2 {
   };
 }
 
+/**
+ * Converts a screen point to the nearest axial hex coordinate.
+ *
+ * Editor tools need this inverse transform so users can add tiles where no
+ * current board cell exists yet. The math reverses `axialToWorld`, then rounds
+ * through cube coordinates so the nearest valid hex is selected.
+ */
+export function findNearestHexCoordAtPoint(point: Vec2, layout: BoardLayout, tileSize: number): HexCoord {
+  const worldX = (point.x - layout.offsetX) / layout.scale;
+  const worldY = (point.y - layout.offsetY) / layout.scale;
+  const fractionalR = worldY / (tileSize * 1.5);
+  const fractionalQ = worldX / (Math.sqrt(3) * tileSize) - fractionalR / 2;
+
+  return roundAxialCoord(fractionalQ, fractionalR);
+}
+
 /** Small helper to avoid repeated square roots during hit testing. */
 export function squaredDistance(a: Vec2, b: Vec2): number {
   const dx = a.x - b.x;
@@ -101,4 +117,30 @@ function hexPoints(center: Vec2, radius: number): number[] {
   }
 
   return points;
+}
+
+/** Rounds fractional axial coordinates by preserving the cube-coordinate sum. */
+function roundAxialCoord(q: number, r: number): HexCoord {
+  const x = q;
+  const z = r;
+  const y = -x - z;
+  let roundedX = Math.round(x);
+  let roundedY = Math.round(y);
+  let roundedZ = Math.round(z);
+  const xDiff = Math.abs(roundedX - x);
+  const yDiff = Math.abs(roundedY - y);
+  const zDiff = Math.abs(roundedZ - z);
+
+  if (xDiff > yDiff && xDiff > zDiff) {
+    roundedX = -roundedY - roundedZ;
+  } else if (yDiff > zDiff) {
+    roundedY = -roundedX - roundedZ;
+  } else {
+    roundedZ = -roundedX - roundedY;
+  }
+
+  return {
+    q: roundedX,
+    r: roundedZ
+  };
 }

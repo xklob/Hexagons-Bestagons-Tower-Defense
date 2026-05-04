@@ -8,9 +8,10 @@
  */
 
 import { findPath } from "../simulation/pathing.js";
+import { createAuthoredBoard } from "./authoredMaps.js";
 import { DEFAULT_GAME_CONTENT } from "./content.js";
 import { createGeneratedBoard, DEFAULT_MAP_GENERATION_SETTINGS } from "./mapGeneration.js";
-import type { GameState, MapGenerationSettings } from "./types.js";
+import type { AuthoredMapDefinition, BoardState, GameState, MapGenerationSettings } from "./types.js";
 
 /**
  * Creates a fresh mutable game state with a valid default path.
@@ -29,12 +30,27 @@ export function createDefaultGameState(): GameState {
  * if they accidentally remove all entrance-to-goal routes.
  */
 export function createGameState(settings: Partial<MapGenerationSettings> = DEFAULT_MAP_GENERATION_SETTINGS): GameState {
-  const board = createGeneratedBoard(settings);
+  return createGameStateFromBoard(createGeneratedBoard(settings));
+}
+
+/** Creates a fresh mutable game state for a validated authored map definition. */
+export function createGameStateFromAuthoredMap(definition: AuthoredMapDefinition): GameState {
+  return createGameStateFromBoard(createAuthoredBoard(definition));
+}
+
+/**
+ * Creates a fresh mutable game state around a prepared board.
+ *
+ * Generated and authored maps share this initialization path so player
+ * resources, wave sequence state, entity counters, and path computation cannot
+ * drift between map sources.
+ */
+function createGameStateFromBoard(board: BoardState): GameState {
   const initialPath = findPath(board, board.entranceTileId, board.goalTileId);
   const { player, waves } = DEFAULT_GAME_CONTENT;
 
   if (initialPath.length === 0) {
-    throw new Error("Generated board must contain a valid entrance-to-goal path.");
+    throw new Error("Board must contain a valid entrance-to-goal path before a run can start.");
   }
 
   board.currentPath = initialPath;

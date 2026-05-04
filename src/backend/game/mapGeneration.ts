@@ -41,6 +41,11 @@ export function createGeneratedBoard(settings: Partial<MapGenerationSettings> = 
   const tiles = createTiles(shapeDefinition.coords, mapSettings, shapeDefinition.entranceCoord, shapeDefinition.goalCoord);
 
   return {
+    mapSource: {
+      kind: "generated",
+      label: formatGeneratedMapLabel(mapSettings),
+      settings: { ...mapSettings }
+    },
     mapSettings,
     tiles,
     tileRadius: DEFAULT_GAME_CONTENT.board.tileRadius,
@@ -101,6 +106,11 @@ function createShapeDefinition(settings: MapGenerationSettings): ShapeDefinition
   }
 
   return createSpiralShape(settings.radius);
+}
+
+/** Formats public generated settings for snapshots and setup UI. */
+function formatGeneratedMapLabel(settings: MapGenerationSettings): string {
+  return `${settings.shape[0]?.toUpperCase() ?? ""}${settings.shape.slice(1)} radius ${settings.radius}`;
 }
 
 /** Creates a square-like axial board from inclusive q/r ranges. */

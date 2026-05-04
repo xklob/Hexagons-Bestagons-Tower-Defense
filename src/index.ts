@@ -8,7 +8,21 @@
 
 export { FIXED_DT, TICK_RATE } from "./backend/simulation/constants.js";
 export { RunController } from "./backend/game/RunController.js";
-export { createDefaultGameState, createGameState } from "./backend/game/createDefaultGameState.js";
+export {
+  createDefaultGameState,
+  createGameState,
+  createGameStateFromAuthoredMap
+} from "./backend/game/createDefaultGameState.js";
+export {
+  createAuthoredBoard,
+  DEFAULT_AUTHORED_MAPS,
+  MAX_AUTHORED_MAP_TILES,
+  MIN_AUTHORED_MAP_TILES,
+  parseAuthoredMapJson,
+  stringifyAuthoredMapDefinition,
+  validateAuthoredMapCatalog,
+  validateAuthoredMapDefinition
+} from "./backend/game/authoredMaps.js";
 export {
   createGeneratedBoard,
   DEFAULT_MAP_GENERATION_SETTINGS,
@@ -27,6 +41,9 @@ export type {
   ScenarioTraceFrame
 } from "./backend/game/scenario.js";
 export type {
+  AuthoredMapDefinition,
+  AuthoredMapTileDefinition,
+  BoardMapSource,
   BoardState,
   BoardSnapshot,
   BoardTile,

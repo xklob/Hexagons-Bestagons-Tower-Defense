@@ -15,9 +15,23 @@
 
 import { FancyButton, ProgressBar } from "@pixi/ui";
 import { Application, Container, Graphics, Text } from "pixi.js";
-import { createGameState, DEFAULT_MAP_GENERATION_SETTINGS, FIXED_DT, MAP_RADIUS_LIMITS, RunController } from "../index.js";
+import {
+  DEFAULT_AUTHORED_MAPS,
+  DEFAULT_MAP_GENERATION_SETTINGS,
+  FIXED_DT,
+  MAP_RADIUS_LIMITS,
+  RunController,
+  createGameState,
+  createGameStateFromAuthoredMap,
+  parseAuthoredMapJson,
+  stringifyAuthoredMapDefinition,
+  validateAuthoredMapDefinition
+} from "../index.js";
 import type {
+  AuthoredMapDefinition,
+  AuthoredMapTileDefinition,
   BoardTileSnapshot,
+  HexCoord,
   MapGenerationSettings,
   MapShape,
   RunSnapshot,
@@ -28,7 +42,7 @@ import type {
   TowerTypeId,
   Vec2
 } from "../index.js";
-import { drawHex, findTileAtPoint, toScreen, type BoardLayout } from "./lib.js";
+import { drawHex, findNearestHexCoordAtPoint, findTileAtPoint, toScreen, type BoardLayout } from "./lib.js";
 
 // Pixi colors are numeric RGB values. Keeping semantic roles together lets the
 // starter evolve its HUD styling without mixing palette edits into gameplay code.
@@ -82,6 +96,9 @@ const TOWER_ACTION_BUTTON_WIDTH = 128;
 const TOWER_PICKER_BUTTON_WIDTH = 58;
 const SETUP_SHAPE_BUTTON_WIDTH = 78;
 const SETUP_RADIUS_BUTTON_WIDTH = 42;
+const SETUP_MODE_BUTTON_WIDTH = 84;
+const SETUP_SMALL_BUTTON_WIDTH = 84;
+const EDITOR_TOOL_BUTTON_WIDTH = 82;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
 const TOWER_PICKER_Y_OFFSET = 104;
@@ -119,6 +136,23 @@ interface HudMetrics {
   progressY: number;
   progressWidth: number;
 }
+
+/** Pre-run setup screens that choose or author the board before Start locks it. */
+type SetupMode = "generated" | "authored" | "edit";
+
+/** Core authored-map editing tools available in the Pixi setup panel. */
+type EditorTool = "add" | "erase" | "entrance" | "goal" | "buildable";
+
+/** Current setup selection that can be turned into a fresh `GameState`. */
+type SetupSelection =
+  | {
+      kind: "generated";
+      settings: MapGenerationSettings;
+    }
+  | {
+      kind: "authored";
+      definition: AuthoredMapDefinition;
+    };
 
 const stageHost = getRequiredElement<HTMLDivElement>("stage-host");
 const app = new Application();
@@ -164,6 +198,18 @@ const hexagonMapButton = createHudButton("Hex", SETUP_SHAPE_BUTTON_WIDTH, () => 
 const spiralMapButton = createHudButton("Spiral", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("spiral"));
 const radiusDownButton = createHudButton("-", SETUP_RADIUS_BUTTON_WIDTH, () => changeSetupRadius(-1));
 const radiusUpButton = createHudButton("+", SETUP_RADIUS_BUTTON_WIDTH, () => changeSetupRadius(1));
+const generatedModeButton = createHudButton("Generated", SETUP_MODE_BUTTON_WIDTH, () => chooseSetupMode("generated"));
+const authoredModeButton = createHudButton("Authored", SETUP_MODE_BUTTON_WIDTH, () => chooseSetupMode("authored"));
+const editModeButton = createHudButton("Edit", SETUP_MODE_BUTTON_WIDTH, () => chooseSetupMode("edit"));
+const previousAuthoredMapButton = createHudButton("Prev", SETUP_SMALL_BUTTON_WIDTH, () => cycleAuthoredMap(-1));
+const nextAuthoredMapButton = createHudButton("Next", SETUP_SMALL_BUTTON_WIDTH, () => cycleAuthoredMap(1));
+const addTileToolButton = createHudButton("Add", EDITOR_TOOL_BUTTON_WIDTH, () => chooseEditorTool("add"));
+const eraseTileToolButton = createHudButton("Erase", EDITOR_TOOL_BUTTON_WIDTH, () => chooseEditorTool("erase"));
+const entranceToolButton = createHudButton("Entry", EDITOR_TOOL_BUTTON_WIDTH, () => chooseEditorTool("entrance"));
+const goalToolButton = createHudButton("Goal", EDITOR_TOOL_BUTTON_WIDTH, () => chooseEditorTool("goal"));
+const buildableToolButton = createHudButton("Build", EDITOR_TOOL_BUTTON_WIDTH, () => chooseEditorTool("buildable"));
+const copyMapJsonButton = createHudButton("Copy JSON", TOWER_ACTION_BUTTON_WIDTH, copyCurrentMapJson);
+const importMapJsonButton = createHudButton("Import", TOWER_ACTION_BUTTON_WIDTH, importMapJson);
 const waveProgressBar = createProgressBar();
 
 hudControlLayer.addChild(
@@ -182,13 +228,30 @@ hudControlLayer.addChild(
   spiralMapButton,
   radiusDownButton,
   radiusUpButton,
+  generatedModeButton,
+  authoredModeButton,
+  editModeButton,
+  previousAuthoredMapButton,
+  nextAuthoredMapButton,
+  addTileToolButton,
+  eraseTileToolButton,
+  entranceToolButton,
+  goalToolButton,
+  buildableToolButton,
+  copyMapJsonButton,
+  importMapJsonButton,
   waveProgressBar
 );
 
 // The controller is the only mutable gameplay object. Remaining state here is
 // presentation state needed to render the latest snapshot and selected tile.
+let setupMode: SetupMode = "generated";
 let setupSettings: MapGenerationSettings = { ...DEFAULT_MAP_GENERATION_SETTINGS };
-let lockedSettings: MapGenerationSettings = { ...DEFAULT_MAP_GENERATION_SETTINGS };
+let sessionAuthoredMaps: AuthoredMapDefinition[] = [];
+let selectedAuthoredMapId = DEFAULT_AUTHORED_MAPS[0]?.id ?? "";
+let editorDraft = createEditableMapDraft(DEFAULT_AUTHORED_MAPS[0] ?? createFallbackAuthoredMap());
+let editorTool: EditorTool = "add";
+let lockedSelection: SetupSelection = { kind: "generated", settings: { ...DEFAULT_MAP_GENERATION_SETTINGS } };
 let settingsLocked = false;
 let controller = new RunController(createGameState(setupSettings));
 let snapshot = controller.getSnapshot();
@@ -196,6 +259,7 @@ let selectedTileId: TileId | null = null;
 let paused = false;
 let accumulator = 0;
 let latestNotice = "Ready";
+let setupValidationMessage: string | null = null;
 let latestLayout = buildLayout(snapshot);
 let hudHitAreas: HudHitArea[] = [];
 let selectedTowerType: TowerTypeId = "basic";
@@ -204,6 +268,11 @@ app.canvas.addEventListener("pointerdown", (event) => {
   const point = getCanvasPoint(event);
 
   if (isPointInsideHud(point)) {
+    return;
+  }
+
+  if (isSetupUnlocked() && setupMode === "edit") {
+    applyEditorToolAtPoint(point);
     return;
   }
 
@@ -273,10 +342,16 @@ function startRun(): void {
     return;
   }
 
+  const selection = readCurrentSetupSelection();
+
+  if (!selection) {
+    return;
+  }
+
   if (!settingsLocked) {
-    lockedSettings = { ...setupSettings };
+    lockedSelection = selection;
     settingsLocked = true;
-    controller = new RunController(createGameState(lockedSettings));
+    controller = new RunController(createGameStateForSelection(lockedSelection));
     snapshot = controller.getSnapshot();
   }
 
@@ -301,12 +376,17 @@ function togglePause(): void {
  * that belong to the simulation state.
  */
 function resetRun(): void {
-  controller = new RunController(createGameState(settingsLocked ? lockedSettings : setupSettings));
+  const selection = settingsLocked ? lockedSelection : readCurrentSetupSelection();
+
+  if (!selection) {
+    return;
+  }
+
+  controller = new RunController(createGameStateForSelection(selection));
   snapshot = controller.getSnapshot();
   selectedTileId = null;
   paused = false;
   accumulator = 0;
-  latestNotice = "Ready";
   render();
 }
 
@@ -322,6 +402,7 @@ function chooseMapShape(shape: MapShape): void {
     return;
   }
 
+  setupMode = "generated";
   const limits = MAP_RADIUS_LIMITS[shape];
   setupSettings = {
     shape,
@@ -359,16 +440,141 @@ function changeSetupRadius(delta: number): void {
  * Recreates the preview run after setup settings change.
  *
  * Replacing the controller keeps frontend setup on the same public state
- * factory used by tests instead of mutating `GameState` by hand.
+ * factories used by tests instead of mutating `GameState` by hand.
  */
 function rebuildSetupPreview(): void {
-  controller = new RunController(createGameState(setupSettings));
+  const selection = readCurrentSetupSelection();
+
+  if (!selection) {
+    render();
+    return;
+  }
+
+  controller = new RunController(createGameStateForSelection(selection));
   snapshot = controller.getSnapshot();
   selectedTileId = null;
   paused = false;
   accumulator = 0;
   latestNotice = "Ready";
   render();
+}
+
+/** Switches between generated, catalog-authored, and editor setup panels. */
+function chooseSetupMode(mode: SetupMode): void {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  setupMode = mode;
+  rebuildSetupPreview();
+}
+
+/** Selects the next or previous authored map in the combined built-in/session catalog. */
+function cycleAuthoredMap(delta: number): void {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  const catalog = getAuthoredCatalog();
+  const currentIndex = Math.max(0, catalog.findIndex((definition) => definition.id === selectedAuthoredMapId));
+  const nextIndex = (currentIndex + delta + catalog.length) % catalog.length;
+  const nextDefinition = catalog[nextIndex];
+
+  if (!nextDefinition) {
+    return;
+  }
+
+  setupMode = "authored";
+  selectedAuthoredMapId = nextDefinition.id;
+  rebuildSetupPreview();
+}
+
+/** Chooses which editor command a board click should apply. */
+function chooseEditorTool(tool: EditorTool): void {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  setupMode = "edit";
+  editorTool = tool;
+  latestNotice = `Editor tool: ${formatEditorTool(tool)}`;
+  render();
+}
+
+/** Copies the selected authored or edited map JSON using clipboard or prompt fallback. */
+async function copyCurrentMapJson(): Promise<void> {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  const definition = getCurrentAuthoredDefinitionForJson();
+
+  if (!definition) {
+    latestNotice = "Choose Authored or Edit mode before copying map JSON.";
+    render();
+    return;
+  }
+
+  let json: string;
+
+  try {
+    json = stringifyAuthoredMapDefinition(definition);
+  } catch (error) {
+    latestNotice = formatSetupError(error);
+    render();
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(json);
+    latestNotice = `Copied ${definition.label} JSON.`;
+  } catch {
+    window.prompt("Copy authored map JSON", json);
+    latestNotice = `Copy prompt opened for ${definition.label}.`;
+  }
+
+  render();
+}
+
+/** Imports pasted authored-map JSON into the current browser session catalog. */
+function importMapJson(): void {
+  if (!isSetupUnlocked()) {
+    return;
+  }
+
+  const json = window.prompt("Paste authored map JSON");
+
+  if (!json) {
+    latestNotice = "Import canceled.";
+    render();
+    return;
+  }
+
+  try {
+    const parsed = parseAuthoredMapJson(json);
+    const imported = makeSessionMapIdUnique(parsed);
+    sessionAuthoredMaps = [...sessionAuthoredMaps, imported];
+    selectedAuthoredMapId = imported.id;
+    setupMode = "authored";
+    latestNotice = `Imported ${imported.label}.`;
+    rebuildSetupPreview();
+  } catch (error) {
+    latestNotice = formatSetupError(error);
+    render();
+  }
+}
+
+/** Returns the authored map definition currently eligible for JSON export. */
+function getCurrentAuthoredDefinitionForJson(): AuthoredMapDefinition | null {
+  if (setupMode === "authored") {
+    return getSelectedAuthoredMap() ?? null;
+  }
+
+  if (setupMode === "edit") {
+    return editorDraft;
+  }
+
+  return null;
 }
 
 /**
@@ -452,6 +658,54 @@ function shouldAutoAdvance(currentSnapshot: RunSnapshot): boolean {
 function chooseTowerType(towerType: TowerTypeId): void {
   selectedTowerType = towerType;
   render();
+}
+
+/** Converts the active setup panel into a valid run-start selection. */
+function readCurrentSetupSelection(): SetupSelection | null {
+  try {
+    if (setupMode === "generated") {
+      setupValidationMessage = null;
+      return { kind: "generated", settings: { ...setupSettings } };
+    }
+
+    if (setupMode === "authored") {
+      const definition = getSelectedAuthoredMap();
+
+      if (!definition) {
+        throw new Error("No authored map is selected.");
+      }
+
+      setupValidationMessage = null;
+      return { kind: "authored", definition: validateAuthoredMapDefinition(definition) };
+    }
+
+    const validatedDraft = validateAuthoredMapDefinition(editorDraft);
+    setupValidationMessage = null;
+    return { kind: "authored", definition: validatedDraft };
+  } catch (error) {
+    setupValidationMessage = formatSetupError(error);
+    latestNotice = setupValidationMessage;
+    return null;
+  }
+}
+
+/** Creates a mutable state from the active setup source without exposing internals. */
+function createGameStateForSelection(selection: SetupSelection): ReturnType<typeof createGameState> {
+  if (selection.kind === "generated") {
+    return createGameState(selection.settings);
+  }
+
+  return createGameStateFromAuthoredMap(selection.definition);
+}
+
+/** Returns the built-in and imported authored maps visible in the setup catalog. */
+function getAuthoredCatalog(): readonly AuthoredMapDefinition[] {
+  return [...DEFAULT_AUTHORED_MAPS, ...sessionAuthoredMaps];
+}
+
+/** Returns the currently selected authored map from the combined catalog. */
+function getSelectedAuthoredMap(): AuthoredMapDefinition | undefined {
+  return getAuthoredCatalog().find((definition) => definition.id === selectedAuthoredMapId) ?? getAuthoredCatalog()[0];
 }
 
 /** Returns whether the pre-run map setup controls can still change settings. */
@@ -1012,7 +1266,7 @@ function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], compact:
 }
 
 /**
- * Draws pre-run generated-map controls in the selected-tile panel.
+ * Draws pre-run generated, authored catalog, or editor controls.
  *
  * These controls exist only before the first start. Once a map starts, settings
  * are locked and the panel returns to selected-tile and tower information.
@@ -1021,20 +1275,39 @@ function drawSetupPanel(metrics: HudMetrics): void {
   const panel = metrics.selectedPanel;
   const x = panel.x + HUD_CONTENT_PADDING;
   const y = panel.y + HUD_CONTENT_PADDING;
-  const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
   const routeLength = snapshot.board.currentPath.length;
   const tileCount = snapshot.board.tiles.length;
 
   addHudText("Map Setup", x, y, "heading");
-  addHudText(`${formatMapShape(setupSettings.shape)} radius ${setupSettings.radius}`, x, y + 24, "success");
-  addHudText("Shape", x, y + 62, "label");
-  addHudText("Radius", x, y + 126, "label");
-  addHudText(`${setupSettings.radius}`, x + SETUP_RADIUS_BUTTON_WIDTH + 18, y + 150, "title");
-  addHudText(`Range ${radiusLimits.min}-${radiusLimits.max}`, x + 170, y + 156, "label");
-  addHudText(`Tiles ${tileCount}`, x, y + 204, "value");
-  addHudText(`Route ${routeLength}`, x + 112, y + 204, "value");
-  addHudText(`Start ${snapshot.board.entranceTileId}`, x, y + 234, "label");
-  addHudText(`Goal ${snapshot.board.goalTileId}`, x + 112, y + 234, "label");
+  addHudText(formatSetupSummary(), x, y + 22, setupValidationMessage ? "label" : "success");
+  addHudText("Mode", x, y + 52, "label");
+
+  if (setupMode === "generated") {
+    const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
+
+    addHudText("Shape", x, y + 114, "label");
+    addHudText("Radius", x, y + 178, "label");
+    addHudText(`${setupSettings.radius}`, x + SETUP_RADIUS_BUTTON_WIDTH + 18, y + 202, "title");
+    addHudText(`Range ${radiusLimits.min}-${radiusLimits.max}`, x + 170, y + 208, "label");
+  }
+
+  if (setupMode === "authored") {
+    const selected = getSelectedAuthoredMap();
+
+    addHudText(selected?.label ?? "No authored maps", x, y + 118, "heading");
+    addHudText(selected ? `ID ${selected.id}` : "Import a map to continue", x, y + 140, "label");
+  }
+
+  if (setupMode === "edit") {
+    addHudText(`Tool ${formatEditorTool(editorTool)}`, x, y + 116, "heading");
+  }
+
+  if (setupMode !== "edit") {
+    addHudText(`Tiles ${tileCount}`, x, y + 260, "value");
+    addHudText(`Route ${routeLength}`, x + 92, y + 260, "value");
+    addHudText(`Start ${snapshot.board.entranceTileId}`, x, y + 282, "label");
+    addHudText(`Goal ${snapshot.board.goalTileId}`, x + 128, y + 282, "label");
+  }
 }
 
 /**
@@ -1064,6 +1337,7 @@ function updateHudControls(
   const selectedHasPlacedTower = Boolean(placedTower);
   const setupX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
   const setupY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
+  const setupModeY = setupY + 74;
   const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
   const towerPickerX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
   const towerPickerY = metrics.selectedPanel.y + HUD_CONTENT_PADDING + TOWER_PICKER_Y_OFFSET;
@@ -1084,13 +1358,25 @@ function updateHudControls(
   laserTowerButton.position.set(towerPickerX + TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP, towerPickerY);
   missileTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 2, towerPickerY);
   boostTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 3, towerPickerY);
-  squareMapButton.position.set(setupX, setupY + 84);
-  hexagonMapButton.position.set(setupX + SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP, setupY + 84);
-  spiralMapButton.position.set(setupX + (SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 84);
-  radiusDownButton.position.set(setupX, setupY + 150);
-  radiusUpButton.position.set(setupX + SETUP_RADIUS_BUTTON_WIDTH + 56, setupY + 150);
+  generatedModeButton.position.set(setupX, setupModeY);
+  authoredModeButton.position.set(setupX + SETUP_MODE_BUTTON_WIDTH + BUTTON_GAP, setupModeY);
+  editModeButton.position.set(setupX + (SETUP_MODE_BUTTON_WIDTH + BUTTON_GAP) * 2, setupModeY);
+  squareMapButton.position.set(setupX, setupY + 136);
+  hexagonMapButton.position.set(setupX + SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP, setupY + 136);
+  spiralMapButton.position.set(setupX + (SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 136);
+  radiusDownButton.position.set(setupX, setupY + 202);
+  radiusUpButton.position.set(setupX + SETUP_RADIUS_BUTTON_WIDTH + 56, setupY + 202);
+  previousAuthoredMapButton.position.set(setupX, setupY + 164);
+  nextAuthoredMapButton.position.set(setupX + SETUP_SMALL_BUTTON_WIDTH + BUTTON_GAP, setupY + 164);
+  addTileToolButton.position.set(setupX, setupY + 142);
+  eraseTileToolButton.position.set(setupX + EDITOR_TOOL_BUTTON_WIDTH + BUTTON_GAP, setupY + 142);
+  entranceToolButton.position.set(setupX + (EDITOR_TOOL_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 142);
+  goalToolButton.position.set(setupX, setupY + 184);
+  buildableToolButton.position.set(setupX + EDITOR_TOOL_BUTTON_WIDTH + BUTTON_GAP, setupY + 184);
+  copyMapJsonButton.position.set(setupX, setupY + 226);
+  importMapJsonButton.position.set(setupX + TOWER_ACTION_BUTTON_WIDTH + BUTTON_GAP, setupY + 226);
 
-  startButton.enabled = snapshot.status === "ready";
+  startButton.enabled = snapshot.status === "ready" && setupValidationMessage === null;
   pauseButton.text = paused ? "Resume" : "Pause";
   pauseButton.enabled = settingsLocked;
   resetButton.enabled = true;
@@ -1119,16 +1405,48 @@ function updateHudControls(
   laserTowerButton.alpha = selectedTowerType === "laser" ? 1 : 0.72;
   missileTowerButton.alpha = selectedTowerType === "missile" ? 1 : 0.72;
   boostTowerButton.alpha = selectedTowerType === "boost" ? 1 : 0.72;
-  squareMapButton.visible = setupOpen;
-  hexagonMapButton.visible = setupOpen;
-  spiralMapButton.visible = setupOpen;
-  radiusDownButton.visible = setupOpen;
-  radiusUpButton.visible = setupOpen;
-  squareMapButton.enabled = setupOpen;
-  hexagonMapButton.enabled = setupOpen;
-  spiralMapButton.enabled = setupOpen;
-  radiusDownButton.enabled = setupOpen && setupSettings.radius > radiusLimits.min;
-  radiusUpButton.enabled = setupOpen && setupSettings.radius < radiusLimits.max;
+  generatedModeButton.visible = setupOpen;
+  authoredModeButton.visible = setupOpen;
+  editModeButton.visible = setupOpen;
+  generatedModeButton.enabled = setupOpen;
+  authoredModeButton.enabled = setupOpen;
+  editModeButton.enabled = setupOpen;
+  generatedModeButton.alpha = setupMode === "generated" ? 1 : 0.72;
+  authoredModeButton.alpha = setupMode === "authored" ? 1 : 0.72;
+  editModeButton.alpha = setupMode === "edit" ? 1 : 0.72;
+  squareMapButton.visible = setupOpen && setupMode === "generated";
+  hexagonMapButton.visible = setupOpen && setupMode === "generated";
+  spiralMapButton.visible = setupOpen && setupMode === "generated";
+  radiusDownButton.visible = setupOpen && setupMode === "generated";
+  radiusUpButton.visible = setupOpen && setupMode === "generated";
+  squareMapButton.enabled = setupOpen && setupMode === "generated";
+  hexagonMapButton.enabled = setupOpen && setupMode === "generated";
+  spiralMapButton.enabled = setupOpen && setupMode === "generated";
+  radiusDownButton.enabled = setupOpen && setupMode === "generated" && setupSettings.radius > radiusLimits.min;
+  radiusUpButton.enabled = setupOpen && setupMode === "generated" && setupSettings.radius < radiusLimits.max;
+  previousAuthoredMapButton.visible = setupOpen && setupMode === "authored";
+  nextAuthoredMapButton.visible = setupOpen && setupMode === "authored";
+  previousAuthoredMapButton.enabled = setupOpen && setupMode === "authored" && getAuthoredCatalog().length > 1;
+  nextAuthoredMapButton.enabled = setupOpen && setupMode === "authored" && getAuthoredCatalog().length > 1;
+  addTileToolButton.visible = setupOpen && setupMode === "edit";
+  eraseTileToolButton.visible = setupOpen && setupMode === "edit";
+  entranceToolButton.visible = setupOpen && setupMode === "edit";
+  goalToolButton.visible = setupOpen && setupMode === "edit";
+  buildableToolButton.visible = setupOpen && setupMode === "edit";
+  addTileToolButton.enabled = setupOpen && setupMode === "edit";
+  eraseTileToolButton.enabled = setupOpen && setupMode === "edit";
+  entranceToolButton.enabled = setupOpen && setupMode === "edit";
+  goalToolButton.enabled = setupOpen && setupMode === "edit";
+  buildableToolButton.enabled = setupOpen && setupMode === "edit";
+  addTileToolButton.alpha = editorTool === "add" ? 1 : 0.72;
+  eraseTileToolButton.alpha = editorTool === "erase" ? 1 : 0.72;
+  entranceToolButton.alpha = editorTool === "entrance" ? 1 : 0.72;
+  goalToolButton.alpha = editorTool === "goal" ? 1 : 0.72;
+  buildableToolButton.alpha = editorTool === "buildable" ? 1 : 0.72;
+  copyMapJsonButton.visible = setupOpen && setupMode !== "generated";
+  importMapJsonButton.visible = setupOpen && setupMode !== "generated";
+  copyMapJsonButton.enabled = setupOpen && setupMode !== "generated";
+  importMapJsonButton.enabled = setupOpen && setupMode !== "generated";
 }
 
 /**
@@ -1369,6 +1687,98 @@ function selectTileAtPoint(point: Vec2): void {
   const targetTile = findTileAtPoint(point, snapshot, latestLayout);
   selectedTileId = targetTile?.id ?? null;
   render();
+}
+
+/** Applies the selected custom-map editor tool to the nearest hex under the pointer. */
+function applyEditorToolAtPoint(point: Vec2): void {
+  const coord = findNearestHexCoordAtPoint(point, latestLayout, snapshot.board.tileRadius);
+  const tileId = formatCoordId(coord);
+
+  if (editorTool === "add") {
+    upsertEditorTile(coord);
+    latestNotice = `Added ${tileId}`;
+  } else if (editorTool === "erase") {
+    if (isEditorEndpoint(coord)) {
+      latestNotice = "Editor: move entrance or goal before erasing that tile.";
+      render();
+      return;
+    }
+
+    editorDraft = {
+      ...editorDraft,
+      tiles: editorDraft.tiles.filter((tile) => formatCoordId(tile) !== tileId)
+    };
+    latestNotice = `Erased ${tileId}`;
+  } else if (editorTool === "entrance") {
+    upsertEditorTile(coord, false);
+    editorDraft = {
+      ...editorDraft,
+      entrance: coord
+    };
+    latestNotice = `Entrance ${tileId}`;
+  } else if (editorTool === "goal") {
+    upsertEditorTile(coord, false);
+    editorDraft = {
+      ...editorDraft,
+      goal: coord
+    };
+    latestNotice = `Goal ${tileId}`;
+  } else {
+    toggleEditorTileBuildable(coord);
+    return;
+  }
+
+  rebuildSetupPreview();
+}
+
+/** Adds a tile to the editable draft, or updates its buildability when present. */
+function upsertEditorTile(coord: HexCoord, buildable = true): void {
+  const tileId = formatCoordId(coord);
+  const existingTiles = editorDraft.tiles.filter((tile) => formatCoordId(tile) !== tileId);
+
+  editorDraft = {
+    ...editorDraft,
+    tiles: [...existingTiles, { q: coord.q, r: coord.r, ...(buildable ? {} : { buildable: false }) }]
+  };
+}
+
+/** Toggles tower buildability on an existing non-endpoint editor tile. */
+function toggleEditorTileBuildable(coord: HexCoord): void {
+  const tileId = formatCoordId(coord);
+
+  if (isEditorEndpoint(coord)) {
+    latestNotice = "Editor: entrance and goal are never buildable.";
+    render();
+    return;
+  }
+
+  if (!editorDraft.tiles.some((tile) => formatCoordId(tile) === tileId)) {
+    latestNotice = "Editor: add the tile before toggling buildability.";
+    render();
+    return;
+  }
+
+  editorDraft = {
+    ...editorDraft,
+    tiles: editorDraft.tiles.map((tile) =>
+      formatCoordId(tile) === tileId
+        ? {
+            q: tile.q,
+            r: tile.r,
+            ...(tile.buildable === false ? {} : { buildable: false })
+          }
+        : tile
+    )
+  };
+  latestNotice = `Buildable toggled ${tileId}`;
+  rebuildSetupPreview();
+}
+
+/** Returns true when the coordinate is the current editor entrance or goal. */
+function isEditorEndpoint(coord: HexCoord): boolean {
+  const tileId = formatCoordId(coord);
+
+  return tileId === formatCoordId(editorDraft.entrance) || tileId === formatCoordId(editorDraft.goal);
 }
 
 /**
@@ -1613,6 +2023,101 @@ function formatMapShape(shape: MapShape): string {
   }
 
   return shape.charAt(0).toUpperCase() + shape.slice(1);
+}
+
+/** Summarizes the current setup source for the panel subheading. */
+function formatSetupSummary(): string {
+  if (setupValidationMessage) {
+    return setupValidationMessage;
+  }
+
+  if (snapshot.board.mapSource.kind === "generated") {
+    return snapshot.board.mapSource.label;
+  }
+
+  return snapshot.board.mapSource.label;
+}
+
+/** Formats one editor tool id as compact button and panel copy. */
+function formatEditorTool(tool: EditorTool): string {
+  if (tool === "add") {
+    return "Add tile";
+  }
+
+  if (tool === "erase") {
+    return "Erase tile";
+  }
+
+  if (tool === "entrance") {
+    return "Set entrance";
+  }
+
+  if (tool === "goal") {
+    return "Set goal";
+  }
+
+  return "Toggle buildable";
+}
+
+/** Turns thrown validation or JSON errors into concise frontend notices. */
+function formatSetupError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Encodes an axial coordinate into the tile id string used by snapshots. */
+function formatCoordId(coord: HexCoord | AuthoredMapTileDefinition): TileId {
+  return `${coord.q},${coord.r}`;
+}
+
+/** Creates an editable copy of a catalog map with draft-specific identity. */
+function createEditableMapDraft(definition: AuthoredMapDefinition): AuthoredMapDefinition {
+  return {
+    id: "edited-session-map",
+    label: "Edited Session Map",
+    entrance: { ...definition.entrance },
+    goal: { ...definition.goal },
+    tiles: definition.tiles.map((tile) => ({ ...tile }))
+  };
+}
+
+/** Fallback authored map used only if the built-in catalog fails to load. */
+function createFallbackAuthoredMap(): AuthoredMapDefinition {
+  return {
+    id: "fallback-map",
+    label: "Fallback Map",
+    entrance: { q: -2, r: 0 },
+    goal: { q: 2, r: 0 },
+    tiles: [
+      { q: -2, r: 0, buildable: false },
+      { q: -1, r: 0 },
+      { q: 0, r: 0 },
+      { q: 1, r: 0 },
+      { q: 2, r: 0, buildable: false }
+    ]
+  };
+}
+
+/** Renames an imported map id only when it would collide with the visible catalog. */
+function makeSessionMapIdUnique(definition: AuthoredMapDefinition): AuthoredMapDefinition {
+  const existingIds = new Set(getAuthoredCatalog().map((map) => map.id));
+
+  if (!existingIds.has(definition.id)) {
+    return definition;
+  }
+
+  for (let index = 1; index < 1000; index += 1) {
+    const candidateId = `${definition.id}-${index}`;
+
+    if (!existingIds.has(candidateId)) {
+      return {
+        ...definition,
+        id: candidateId,
+        label: `${definition.label} ${index}`
+      };
+    }
+  }
+
+  throw new RangeError(`Imported map id "${definition.id}" has too many session duplicates.`);
 }
 
 /**
