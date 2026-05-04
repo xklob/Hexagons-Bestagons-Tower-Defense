@@ -205,6 +205,9 @@ describe("hex pathing and tower builds", () => {
     expect(run.getSnapshot().towers[0]).toMatchObject({
       towerType: "basic",
       attackKind: "bullet",
+      level: 1,
+      maxLevel: 5,
+      totalInvested: 10,
       range: 125,
       fireRate: 1.5,
       effectiveFireRate: 1.5,
@@ -215,7 +218,18 @@ describe("hex pathing and tower builds", () => {
       beamWidth: null,
       splashRadius: null,
       fireRateMultiplier: null,
-      sellRefund: 5
+      sellRefund: 5,
+      upgradeCost: 15,
+      canAffordUpgrade: true,
+      nextUpgradePreview: {
+        level: 2,
+        cost: 15,
+        range: 135,
+        fireRate: 2.1,
+        effectiveFireRate: 2.1,
+        damage: 16,
+        fireRateMultiplier: null
+      }
     });
 
     run.enqueueCommand({ type: "startRun", commandId: "content-run" });
@@ -278,6 +292,226 @@ describe("hex pathing and tower builds", () => {
       effectiveFireRate: 0,
       fireRateMultiplier: 1.35
     });
+  });
+
+  it("upgrades a placed tower with exact next-level stats and investment refund", () => {
+    // A successful upgrade should spend only the next level cost and expose the next preview in snapshots.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "build" });
+    run.tick();
+
+    const builtTower = run.getSnapshot().towers[0];
+    expect(builtTower).toMatchObject({
+      level: 1,
+      totalInvested: 10,
+      upgradeCost: 15,
+      sellRefund: 5,
+      nextUpgradePreview: {
+        level: 2,
+        cost: 15,
+        range: 135,
+        fireRate: 2.1,
+        damage: 16
+      }
+    });
+
+    run.enqueueCommand({ type: "upgradeTower", towerId: builtTower?.id ?? "", commandId: "upgrade" });
+    run.tick();
+
+    const upgradedTower = run.getSnapshot().towers[0];
+    expect(run.getSnapshot().money).toBe(75);
+    expect(run.getSnapshot().notices).toEqual([]);
+    expect(upgradedTower).toMatchObject({
+      level: 2,
+      totalInvested: 25,
+      range: 135,
+      fireRate: 2.1,
+      effectiveFireRate: 2.1,
+      damage: 16,
+      sellRefund: 12,
+      upgradeCost: 25,
+      canAffordUpgrade: true,
+      nextUpgradePreview: {
+        level: 3,
+        cost: 25,
+        range: 145,
+        fireRate: 2.85,
+        effectiveFireRate: 2.85,
+        damage: 20
+      }
+    });
+
+    run.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "sell-upgraded" });
+    run.tick();
+
+    expect(run.getSnapshot().money).toBe(87);
+    expect(run.getSnapshot().towers).toHaveLength(0);
+  });
+
+  it("uses aggressive upgrade costs and reaches max level with null preview", () => {
+    // The first upgrade ladder is expensive by design, so exact costs are locked by tests.
+    const state = createDefaultGameState();
+    state.player.money = 1000;
+    const run = new RunController(state);
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "build" });
+    run.tick();
+
+    const towerId = run.getSnapshot().towers[0]?.id ?? "";
+    const costs: Array<number | null> = [];
+
+    for (let i = 0; i < 4; i += 1) {
+      costs.push(run.getSnapshot().towers[0]?.upgradeCost ?? null);
+      run.enqueueCommand({ type: "upgradeTower", towerId, commandId: `upgrade-${i}` });
+      run.tick();
+    }
+
+    const maxTower = run.getSnapshot().towers[0];
+    expect(costs).toEqual([15, 25, 40, 60]);
+    expect(maxTower).toMatchObject({
+      level: 5,
+      totalInvested: 150,
+      range: 173,
+      fireRate: 5.25,
+      damage: 34,
+      sellRefund: 75,
+      upgradeCost: null,
+      canAffordUpgrade: false,
+      nextUpgradePreview: null
+    });
+
+    run.enqueueCommand({ type: "upgradeTower", towerId, commandId: "too-far" });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "upgradeRejectedMaxLevel",
+      commandId: "too-far",
+      towerId,
+      tick: 5
+    });
+  });
+
+  it("exposes per-type upgrade costs for the initial tower set", () => {
+    // Upgrade prices are derived from each tower's base cost instead of one shared flat price.
+    const state = createDefaultGameState();
+    state.player.money = 1000;
+    const run = new RunController(state);
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "basic" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "0,-1", towerType: "laser", commandId: "laser" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "1,-1", towerType: "missile", commandId: "missile" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "1,0", towerType: "boost", commandId: "boost" });
+    run.tick();
+
+    const upgradeCostsByType = Object.fromEntries(
+      run.getSnapshot().towers.map((tower) => [tower.towerType, tower.upgradeCost])
+    );
+
+    expect(upgradeCostsByType).toEqual({
+      basic: 15,
+      laser: 40,
+      missile: 55,
+      boost: 45
+    });
+  });
+
+  it("rejects invalid, unaffordable, terminal, and max-level upgrade commands", () => {
+    // Upgrade failures should produce structured notices so UI and scenario tooling can explain them.
+    const missingRun = new RunController();
+
+    missingRun.enqueueCommand({ type: "upgradeTower", towerId: "missing", commandId: "missing" });
+    missingRun.tick();
+
+    expect(missingRun.getSnapshot().notices).toContainEqual({
+      code: "upgradeRejectedInvalidTower",
+      commandId: "missing",
+      towerId: "missing",
+      tick: 0
+    });
+
+    const poorState = createDefaultGameState();
+    poorState.player.money = 24;
+    const poorRun = new RunController(poorState);
+
+    poorRun.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "build" });
+    poorRun.tick();
+    const poorTowerId = poorRun.getSnapshot().towers[0]?.id ?? "";
+    poorRun.enqueueCommand({ type: "upgradeTower", towerId: poorTowerId, commandId: "poor" });
+    poorRun.tick();
+
+    expect(poorRun.getSnapshot().towers[0]?.level).toBe(1);
+    expect(poorRun.getSnapshot().notices).toContainEqual({
+      code: "upgradeRejectedInsufficientMoney",
+      commandId: "poor",
+      towerId: poorTowerId,
+      tick: 1
+    });
+
+    const wonRun = new RunController(createTerminalTowerState("won"));
+    wonRun.enqueueCommand({ type: "upgradeTower", towerId: "tower-terminal", commandId: "won" });
+    wonRun.tick();
+
+    expect(wonRun.getSnapshot().notices).toContainEqual({
+      code: "upgradeRejectedRunTerminal",
+      commandId: "won",
+      towerId: "tower-terminal",
+      tick: 0
+    });
+  });
+
+  it("readies an upgraded tower for a same-tick attack", () => {
+    // Upgrade commands apply before autonomous firing, so the v1 instant refresh is observable in one tick.
+    const state = createCollisionState([makeEnemy("enemy-durable", { x: 100, y: 0 })]);
+    state.player.money = 100;
+    state.towers.push({
+      ...makeTower("tower-basic", "basic", { x: 0, y: 0 }, 125),
+      cooldownRemaining: 999
+    });
+    const run = new RunController(state);
+
+    run.enqueueCommand({ type: "upgradeTower", towerId: "tower-basic", commandId: "refresh" });
+    run.tick(FIXED_DT);
+
+    expect(run.getSnapshot().towers[0]).toMatchObject({
+      level: 2,
+      cooldownRemaining: expect.any(Number)
+    });
+    expect(run.getSnapshot().towers[0]?.cooldownRemaining).toBeGreaterThan(0);
+    expect(run.getSnapshot().projectiles).toHaveLength(1);
+  });
+
+  it("upgrades boost range and multiplier for nearby tower snapshots", () => {
+    // Boost upgrades do not deal damage, but they should increase covered towers' actual fire rate.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "basic" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "0,-1", towerType: "boost", commandId: "boost" });
+    run.tick();
+
+    const before = run.getSnapshot();
+    const boostTowerId = before.towers.find((tower) => tower.towerType === "boost")?.id ?? "";
+    expect(before.towers.find((tower) => tower.towerType === "basic")?.effectiveFireRate).toBeCloseTo(1.5 * 1.35);
+
+    run.enqueueCommand({ type: "upgradeTower", towerId: boostTowerId, commandId: "boost-upgrade" });
+    run.tick();
+
+    const after = run.getSnapshot();
+    const upgradedBoost = after.towers.find((tower) => tower.towerType === "boost");
+    const boostedBasic = after.towers.find((tower) => tower.towerType === "basic");
+
+    expect(upgradedBoost).toMatchObject({
+      level: 2,
+      range: 124,
+      fireRate: 0,
+      damage: null,
+      fireRateMultiplier: 1.49
+    });
+    expect(boostedBasic?.effectiveFireRate).toBeCloseTo(1.5 * 1.49);
   });
 
   it("builds every initial tower type and spends their typed costs", () => {
@@ -912,6 +1146,8 @@ function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y:
     towerType,
     tileId: "0,0",
     position,
+    level: 1,
+    totalInvested: DEFAULT_GAME_CONTENT.towers[towerType].cost,
     range,
     cooldownRemaining: 0
   };

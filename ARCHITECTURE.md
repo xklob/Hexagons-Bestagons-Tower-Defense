@@ -17,7 +17,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/game/createDefaultGameState.ts` - Generated board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
-- `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate.
+- `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate and level-based upgrade stats.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/backend/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
 - `src/backend/simulation/waves.ts` - Wave-sequence start, countdown, spawning, and auto-advance helpers.
@@ -57,9 +57,9 @@ External callers enqueue commands. The backend simulation consumes those command
 1. `src/frontend/main.ts` starts from public generated-map defaults and creates a preview `RunController` through the public package barrel.
 2. Before the first start, Pixi setup controls choose square, hexagon, or spiral plus a supported radius; changing settings recreates preview state through `createGameState`.
 3. Pressing Start locks the selected settings for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
-4. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, and `sellTower`.
+4. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, and `sellTower`.
 5. The frontend advances the controller with `FIXED_DT`.
-6. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, occupied-tower details, sell actions, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
+6. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, occupied-tower details, upgrade and sell actions, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
 7. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
 
 ### Wave Sequence
@@ -70,7 +70,7 @@ External callers enqueue commands. The backend simulation consumes those command
 4. Spawned enemies use the board path that is current at spawn time.
 5. The run reaches `won` only after all authored waves are complete and no active enemies remain.
 
-### Build, Sell, and Reroute
+### Build, Upgrade, Sell, and Reroute
 
 1. A `buildTower` command names a tile.
 2. The simulation previews that tile as blocked.
@@ -80,8 +80,17 @@ External callers enqueue commands. The backend simulation consumes those command
 6. If any route is impossible, the build is rejected with a `SimulationNotice`.
 7. A `sellTower` command names a tile that should contain a placed tower.
 8. Selling is rejected for invalid tiles, empty tiles, or terminal win/loss runs.
-9. A valid sale refunds half of the tower's original cost rounded down, removes the tower, clears the tile's tower block, recomputes the future spawn path, and increments the board path version.
+9. A valid sale refunds half of the tower's total invested cost rounded down, removes the tower, clears the tile's tower block, recomputes the future spawn path, and increments the board path version.
 10. Active enemies reroute from their current tiles after the tower is removed. Already-fired projectiles and combat effects remain independent entities and are not removed with the sold tower.
+
+### Tower Upgrades
+
+1. An `upgradeTower` command names a placed tower by tower id.
+2. The simulation rejects the command for terminal runs, missing tower ids, max-level towers, or insufficient money.
+3. A valid upgrade spends the next incremental cost, increases the tower's `level`, adds the cost to `totalInvested`, applies backend-derived stats, and sets `cooldownRemaining` to zero.
+4. Upgrade stats come from `src/backend/game/towerStats.ts`. Attacking towers gain range, fire rate, and damage. Boost towers gain range and a stronger support multiplier while staying non-damaging.
+5. Upgrades do not change board occupancy, future spawn paths, active enemy routes, already-fired projectiles, or already-created combat effects.
+6. `TowerSnapshot` exposes current level, max level, total investment, next upgrade cost, affordability, and next-upgrade preview values so the frontend can display upgrade decisions without copying gameplay formulas.
 
 ### Projectile Collision
 
@@ -98,7 +107,7 @@ External callers enqueue commands. The backend simulation consumes those command
 3. The laser attack also creates a short-lived combat-effect record for frontend rendering.
 4. A boost tower does not select enemies or deal damage.
 5. When a nearby non-boost tower fires, the simulation checks in-range boost towers and applies the strongest fire-rate multiplier to the cooldown reset. Boosts do not stack and do not change already-running cooldowns.
-6. The same boost-adjusted fire-rate helper feeds placed tower snapshots so the frontend can show the current actual fire rate without reimplementing boost rules.
+6. The same boost-adjusted fire-rate helper feeds placed tower snapshots and upgrade previews so the frontend can show current and next actual fire rate without reimplementing boost rules.
 
 ### Scenario Replay
 
@@ -116,7 +125,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - No event bus, entity callback chain, or UI callback should drive authoritative simulation behavior.
 - Human-facing UI strings do not belong in simulation state. The simulation emits structured `SimulationNotice` codes.
 - Frontend code may translate notice codes, draw snapshots, and enqueue commands, but it must not mutate `GameState` directly.
-- Frontend code should not copy gameplay constants such as tile radius, tower cost, tower range, tower damage, projectile stats, laser width, missile splash radius, boost multiplier, enemy health, or projectile radius. Render-relevant values belong in snapshots.
+- Frontend code should not copy gameplay constants such as tile radius, tower cost, tower level, upgrade cost, tower range, tower damage, projectile stats, laser width, missile splash radius, boost multiplier, enemy health, or projectile radius. Render-relevant values belong in snapshots.
 - Pathfinding must actually compute routes used by enemies; routes are not cosmetic.
 - Projectiles are free objects and collision is based on their movement through space, not instant-hit damage.
 - Tests should prefer public `RunController` behavior unless a low-level algorithm such as collision or pathfinding needs direct coverage.
@@ -139,7 +148,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as the half-cost sell refund. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, placed tower stats, placed tower sell refunds, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, placed tower stats, placed tower upgrade previews, placed tower sell refunds, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
@@ -147,7 +156,7 @@ Default gameplay content is centralized in TypeScript records. `src/backend/game
 
 ## How To Extend The System Safely
 
-To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board.
+To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board. Commands that only change tower stats, such as upgrades, should not reroute enemies or touch board pathing.
 
 To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes or a similarly typed rule path; do not add entity-owned callbacks or frontend-driven damage logic.
 
