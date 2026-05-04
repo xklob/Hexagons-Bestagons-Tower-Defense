@@ -145,6 +145,8 @@ export interface TowerState {
   towerType: TowerTypeId;
   tileId: TileId;
   position: Vec2;
+  level: number;
+  totalInvested: number;
   range: number;
   fireRate: number;
   cooldownRemaining: number;
@@ -229,7 +231,11 @@ export type SimulationNoticeCode =
   | "runAlreadyStarted"
   | "sellRejectedInvalidTile"
   | "sellRejectedNoTower"
-  | "sellRejectedRunTerminal";
+  | "sellRejectedRunTerminal"
+  | "upgradeRejectedInvalidTower"
+  | "upgradeRejectedMaxLevel"
+  | "upgradeRejectedInsufficientMoney"
+  | "upgradeRejectedRunTerminal";
 
 /** Structured feedback for rejected commands or blocked simulation actions. */
 export interface SimulationNotice {
@@ -237,6 +243,7 @@ export interface SimulationNotice {
   tick: number;
   commandId?: string;
   tileId?: TileId;
+  towerId?: EntityId;
 }
 
 /** Authoritative mutable state owned by the simulation tick pipeline. */
@@ -278,8 +285,15 @@ export interface SellTowerCommand {
   commandId?: string;
 }
 
+/** Caller command requesting that one placed tower advance to its next upgrade level. */
+export interface UpgradeTowerCommand {
+  type: "upgradeTower";
+  towerId: EntityId;
+  commandId?: string;
+}
+
 /** All command shapes that the public run controller can enqueue. */
-export type GameCommand = BuildTowerCommand | StartRunCommand | SellTowerCommand;
+export type GameCommand = BuildTowerCommand | StartRunCommand | SellTowerCommand | UpgradeTowerCommand;
 
 /** Copy-safe board tile view exposed in snapshots. */
 export interface BoardTileSnapshot {
@@ -322,6 +336,9 @@ export interface TowerSnapshot {
   towerType: TowerTypeId;
   tileId: TileId;
   position: Vec2;
+  level: number;
+  maxLevel: number;
+  totalInvested: number;
   range: number;
   fireRate: number;
   effectiveFireRate: number;
@@ -335,6 +352,20 @@ export interface TowerSnapshot {
   fireRateMultiplier: number | null;
   cooldownRemaining: number;
   sellRefund: number;
+  upgradeCost: number | null;
+  canAffordUpgrade: boolean;
+  nextUpgradePreview: TowerUpgradePreviewSnapshot | null;
+}
+
+/** Snapshot of the next upgrade level shown by renderer-side tower inspection UI. */
+export interface TowerUpgradePreviewSnapshot {
+  level: number;
+  cost: number;
+  range: number;
+  fireRate: number;
+  effectiveFireRate: number;
+  damage: number | null;
+  fireRateMultiplier: number | null;
 }
 
 /** Copy-safe projectile view exposed in snapshots. */

@@ -12,8 +12,8 @@ import { findSegmentCircleIntersection } from "./collision.js";
 import { advanceClearedWaves, advanceWaveSpawning, areAllWavesComplete, startRun } from "./waves.js";
 import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
 import { getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
-import { calculateTowerSellRefund } from "../game/towerEconomy.js";
-import { getEffectiveFireRate } from "../game/towerStats.js";
+import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "../game/towerEconomy.js";
+import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "../game/towerStats.js";
 import type {
   BoardState,
   BuildTowerCommand,
@@ -28,6 +28,7 @@ import type {
   SellTowerCommand,
   TileId,
   TowerAttackDefinition,
+  UpgradeTowerCommand,
   TowerState
 } from "../game/types.js";
 
@@ -79,6 +80,11 @@ export class Simulation {
 
     if (command.type === "sellTower") {
       this.applySellTower(state, command);
+      return;
+    }
+
+    if (command.type === "upgradeTower") {
+      this.applyUpgradeTower(state, command);
       return;
     }
 
@@ -196,9 +202,7 @@ export class Simulation {
       return;
     }
 
-    const towerDefinition = getTowerDefinition(tower.towerType);
-
-    state.player.money += calculateTowerSellRefund(towerDefinition.cost);
+    state.player.money += calculateTowerSellRefund(tower.totalInvested);
     state.towers = state.towers.filter((candidate) => candidate.id !== tower.id);
     tile.blockedByTowerId = null;
     state.board.currentPath = findPath(state.board, state.board.entranceTileId, state.board.goalTileId);
@@ -219,6 +223,55 @@ export class Simulation {
       // Index 1 means "head toward the next tile" because index 0 is the enemy's current tile.
       enemy.routeIndex = Math.min(1, route.length);
     }
+  }
+
+  /**
+   * Advances one placed tower to its next level and refreshes its next shot.
+   *
+   * Upgrading changes only that tower's stats and economy fields. Board
+   * occupancy, enemy routes, already-fired projectiles, and combat effects are
+   * left alone because an upgrade does not move or remove the tower.
+   */
+  private applyUpgradeTower(state: GameState, command: UpgradeTowerCommand): void {
+    if (state.status === "won" || state.status === "lost") {
+      pushNotice(state, "upgradeRejectedRunTerminal", command.commandId, undefined, command.towerId);
+      return;
+    }
+
+    const tower = state.towers.find((candidate) => candidate.id === command.towerId);
+
+    if (!tower) {
+      pushNotice(state, "upgradeRejectedInvalidTower", command.commandId, undefined, command.towerId);
+      return;
+    }
+
+    if (tower.level >= TOWER_MAX_LEVEL) {
+      pushNotice(state, "upgradeRejectedMaxLevel", command.commandId, undefined, command.towerId);
+      return;
+    }
+
+    const upgradeCost = getNextTowerUpgradeCost(tower.towerType, tower.level);
+
+    if (upgradeCost === null) {
+      pushNotice(state, "upgradeRejectedMaxLevel", command.commandId, undefined, command.towerId);
+      return;
+    }
+
+    if (state.player.money < upgradeCost) {
+      pushNotice(state, "upgradeRejectedInsufficientMoney", command.commandId, undefined, command.towerId);
+      return;
+    }
+
+    const nextLevelStats = getTowerLevelStats(tower.towerType, tower.level + 1);
+
+    state.player.money -= upgradeCost;
+    tower.level = nextLevelStats.level;
+    tower.totalInvested += upgradeCost;
+    tower.range = nextLevelStats.range;
+    tower.fireRate = nextLevelStats.fireRate;
+    tower.attack = cloneTowerAttack(nextLevelStats.attack);
+    // The v1 upgrade is intentionally tactical: a paid upgrade readies the next shot immediately.
+    tower.cooldownRemaining = 0;
   }
 
   /**
@@ -620,15 +673,19 @@ function createTower(
   position: TowerState["position"],
   definition: TowerContentDefinition
 ): TowerState {
+  const levelStats = getTowerLevelStats(definition.towerType, 1);
+
   return {
     id,
     towerType: definition.towerType,
     tileId,
     position: { ...position },
-    range: definition.range,
-    fireRate: definition.fireRate,
+    level: 1,
+    totalInvested: definition.cost,
+    range: levelStats.range,
+    fireRate: levelStats.fireRate,
     cooldownRemaining: 0,
-    attack: cloneTowerAttack(definition.attack)
+    attack: cloneTowerAttack(levelStats.attack)
   };
 }
 
@@ -702,7 +759,8 @@ function pushNotice(
   state: GameState,
   code: SimulationNoticeCode,
   commandId?: string,
-  tileId?: TileId
+  tileId?: TileId,
+  towerId?: EntityId
 ): void {
   const notice: SimulationNotice = {
     code,
@@ -716,6 +774,10 @@ function pushNotice(
 
   if (tileId !== undefined) {
     notice.tileId = tileId;
+  }
+
+  if (towerId !== undefined) {
+    notice.towerId = towerId;
   }
 
   state.notices.push(notice);

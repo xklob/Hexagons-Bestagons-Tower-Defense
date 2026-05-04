@@ -64,6 +64,8 @@ export type {
   TowerTypeId,
   TowerState,
   TowerSnapshot,
+  TowerUpgradePreviewSnapshot,
+  UpgradeTowerCommand,
   Vec2,
   WaveId,
   WaveSnapshot,

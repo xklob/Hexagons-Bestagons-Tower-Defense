@@ -66,7 +66,11 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   runAlreadyStarted: "Run has already started.",
   sellRejectedInvalidTile: "Sell rejected: tile does not exist.",
   sellRejectedNoTower: "Sell rejected: no tower on that tile.",
-  sellRejectedRunTerminal: "Sell rejected: run is already complete."
+  sellRejectedRunTerminal: "Sell rejected: run is already complete.",
+  upgradeRejectedInvalidTower: "Upgrade rejected: tower does not exist.",
+  upgradeRejectedMaxLevel: "Upgrade rejected: tower is already max level.",
+  upgradeRejectedInsufficientMoney: "Upgrade rejected: not enough money.",
+  upgradeRejectedRunTerminal: "Upgrade rejected: run is already complete."
 };
 
 // Frame catch-up is a browser-loop safeguard. The simulation still advances in
@@ -74,7 +78,7 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 const CONTROL_BUTTON_WIDTH = 92;
 const BUILD_BUTTON_WIDTH = 156;
-const SELL_BUTTON_WIDTH = 156;
+const TOWER_ACTION_BUTTON_WIDTH = 128;
 const TOWER_PICKER_BUTTON_WIDTH = 58;
 const SETUP_SHAPE_BUTTON_WIDTH = 78;
 const SETUP_RADIUS_BUTTON_WIDTH = 42;
@@ -83,7 +87,7 @@ const BUTTON_GAP = 8;
 const TOWER_PICKER_Y_OFFSET = 104;
 const TOWER_STAT_GRID_GAP = 18;
 const COMPACT_TOWER_STAT_GRID_GAP = 10;
-const COMPACT_TOWER_STAT_GRID_COLUMNS = 4;
+const COMPACT_TOWER_STAT_GRID_COLUMNS = 2;
 const COMPACT_TOWER_STAT_GRID_ROW_GAP = 17;
 const HUD_MARGIN = 16;
 const HUD_CONTENT_PADDING = 16;
@@ -149,7 +153,8 @@ const startButton = createHudButton("Start", CONTROL_BUTTON_WIDTH, startRun);
 const pauseButton = createHudButton("Pause", CONTROL_BUTTON_WIDTH, togglePause);
 const resetButton = createHudButton("Reset", CONTROL_BUTTON_WIDTH, resetRun);
 const buildButton = createHudButton("Build Tower", BUILD_BUTTON_WIDTH, buildSelectedTower);
-const sellButton = createHudButton("Sell +0", SELL_BUTTON_WIDTH, sellSelectedTower);
+const upgradeButton = createHudButton("Upgrade", TOWER_ACTION_BUTTON_WIDTH, upgradeSelectedTower);
+const sellButton = createHudButton("Sell +0", TOWER_ACTION_BUTTON_WIDTH, sellSelectedTower);
 const basicTowerButton = createHudButton("Basic", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("basic"));
 const laserTowerButton = createHudButton("Laser", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("laser"));
 const missileTowerButton = createHudButton("Missile", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("missile"));
@@ -166,6 +171,7 @@ hudControlLayer.addChild(
   pauseButton,
   resetButton,
   buildButton,
+  upgradeButton,
   sellButton,
   basicTowerButton,
   laserTowerButton,
@@ -404,6 +410,26 @@ function sellSelectedTower(): void {
     type: "sellTower",
     tileId: placedTower.tileId,
     commandId: `sell-${placedTower.tileId}-${snapshot.tick}`
+  });
+}
+
+/**
+ * Upgrades the selected placed tower when the occupied-tower panel allows it.
+ *
+ * Upgrade commands target the stable tower id from `TowerSnapshot`, while tile
+ * selection remains only a frontend convenience for finding that tower.
+ */
+function upgradeSelectedTower(): void {
+  const placedTower = getSelectedPlacedTower();
+
+  if (!placedTower || !canUpgradePlacedTower(placedTower)) {
+    return;
+  }
+
+  enqueueAndStep({
+    type: "upgradeTower",
+    towerId: placedTower.id,
+    commandId: `upgrade-${placedTower.id}-${snapshot.tick}`
   });
 }
 
@@ -863,13 +889,19 @@ function drawPlacedTowerPanel(metrics: HudMetrics, placedTower: RunSnapshot["tow
   const panel = metrics.selectedPanel;
   const x = panel.x + HUD_CONTENT_PADDING;
   const y = panel.y + HUD_CONTENT_PADDING;
-  const statRows = buildPlacedTowerStatRows(placedTower);
+  const statRows = buildPlacedTowerStatRows(placedTower, metrics.isCompact);
   const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
-  const statGridY = y + 88;
+  const statGridY = y + 104;
+  const upgradeLine =
+    placedTower.nextUpgradePreview === null
+      ? "Max level"
+      : `Next level ${placedTower.nextUpgradePreview.level} - cost ${placedTower.nextUpgradePreview.cost}`;
 
   addHudText(`${formatTowerType(placedTower.towerType)} Tower`, x, y, "heading");
-  addHudText(`Tile ${placedTower.tileId}`, x, y + 24, "success");
-  addHudText(`Tower installed - refund ${placedTower.sellRefund}`, x, y + 44, "label");
+  addHudText(`Tile ${placedTower.tileId}`, x, y + 22, "success");
+  addHudText(`Level ${placedTower.level}/${placedTower.maxLevel}`, x, y + 42, "value");
+  addHudText(upgradeLine, x, y + 62, placedTower.nextUpgradePreview === null ? "success" : "label");
+  addHudText(`Refund ${placedTower.sellRefund}`, x, y + 80, "label");
 
   if (metrics.isCompact) {
     addCompactStatGrid(
@@ -936,19 +968,20 @@ function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): [string, string][
 }
 
 /** Builds stat rows for a placed tower selected on the board. */
-function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number]): [string, string][] {
+function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], compact: boolean): [string, string][] {
+  const preview = tower.nextUpgradePreview;
   const rows: [string, string][] = [
-    ["Range", tower.range.toString()],
-    ["Fire Rate", formatFireRate(tower.effectiveFireRate)],
+    ["Range", formatUpgradeNumber(tower.range, preview?.range, compact)],
+    ["Fire Rate", formatFireRateUpgrade(tower.effectiveFireRate, preview?.effectiveFireRate, compact)],
     ["Refund", `+${tower.sellRefund}`]
   ];
 
   if (tower.damage !== null) {
-    rows.push(["Damage", tower.damage.toString()]);
+    rows.push(["Damage", formatUpgradeNumber(tower.damage, preview?.damage ?? undefined, compact)]);
   }
 
   if (tower.effectiveFireRate !== tower.fireRate && tower.fireRate > 0) {
-    rows.push(["Base Rate", formatFireRate(tower.fireRate)]);
+    rows.push(["Base Rate", formatFireRateUpgrade(tower.fireRate, preview?.fireRate, compact)]);
   }
 
   if (tower.attackKind === "bullet") {
@@ -972,7 +1005,7 @@ function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number]): [string
   }
 
   if (tower.attackKind === "boost") {
-    rows.push(["Boost", formatBoostMultiplier(tower.fireRateMultiplier)]);
+    rows.push(["Boost", formatBoostUpgrade(tower.fireRateMultiplier, preview?.fireRateMultiplier ?? undefined, compact)]);
   }
 
   return rows;
@@ -1034,6 +1067,9 @@ function updateHudControls(
   const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
   const towerPickerX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
   const towerPickerY = metrics.selectedPanel.y + HUD_CONTENT_PADDING + TOWER_PICKER_Y_OFFSET;
+  const towerActionGroupWidth = TOWER_ACTION_BUTTON_WIDTH * 2 + BUTTON_GAP;
+  const towerActionY = metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING;
+  const towerActionX = metrics.selectedPanel.x + (metrics.selectedPanel.width - towerActionGroupWidth) / 2;
 
   startButton.position.set(metrics.controlsX, metrics.controlsY);
   pauseButton.position.set(metrics.controlsX + CONTROL_BUTTON_WIDTH + BUTTON_GAP, metrics.controlsY);
@@ -1042,10 +1078,8 @@ function updateHudControls(
     metrics.selectedPanel.x + (metrics.selectedPanel.width - BUILD_BUTTON_WIDTH) / 2,
     metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
   );
-  sellButton.position.set(
-    metrics.selectedPanel.x + (metrics.selectedPanel.width - SELL_BUTTON_WIDTH) / 2,
-    metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
-  );
+  upgradeButton.position.set(towerActionX, towerActionY);
+  sellButton.position.set(towerActionX + TOWER_ACTION_BUTTON_WIDTH + BUTTON_GAP, towerActionY);
   basicTowerButton.position.set(towerPickerX, towerPickerY);
   laserTowerButton.position.set(towerPickerX + TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP, towerPickerY);
   missileTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 2, towerPickerY);
@@ -1062,6 +1096,14 @@ function updateHudControls(
   resetButton.enabled = true;
   buildButton.visible = !setupOpen && !selectedHasPlacedTower;
   buildButton.enabled = !setupOpen && !selectedHasPlacedTower && Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+  upgradeButton.text =
+    placedTower?.upgradeCost === null
+      ? "Max Level"
+      : placedTower?.upgradeCost === undefined
+        ? "Upgrade"
+        : `Upgrade -${placedTower.upgradeCost}`;
+  upgradeButton.visible = !setupOpen && selectedHasPlacedTower;
+  upgradeButton.enabled = !setupOpen && selectedHasPlacedTower && placedTower !== undefined && canUpgradePlacedTower(placedTower);
   sellButton.text = placedTower ? `Sell +${placedTower.sellRefund}` : "Sell +0";
   sellButton.visible = !setupOpen && selectedHasPlacedTower;
   sellButton.enabled = !setupOpen && selectedHasPlacedTower && canSellPlacedTower();
@@ -1168,9 +1210,50 @@ function formatFireRate(fireRate: number): string {
   return fireRate > 0 ? `${formatStatNumber(fireRate)}/s` : "support";
 }
 
+/** Formats a numeric stat with its next upgrade value when a preview exists. */
+function formatUpgradeNumber(current: number, next: number | undefined, compact: boolean): string {
+  if (next === undefined || next === current) {
+    return formatStatNumber(current);
+  }
+
+  const separator = compact ? ">" : " > ";
+
+  return `${formatStatNumber(current)}${separator}${formatStatNumber(next)}`;
+}
+
+/** Formats current and next shots-per-second values without duplicating backend upgrade math. */
+function formatFireRateUpgrade(current: number, next: number | undefined, compact: boolean): string {
+  if (next === undefined || next === current) {
+    return formatFireRate(current);
+  }
+
+  const separator = compact ? ">" : " > ";
+
+  if (current <= 0 && next <= 0) {
+    return "support";
+  }
+
+  return `${formatStatNumber(current)}${separator}${formatStatNumber(next)}/s`;
+}
+
 /** Formats a boost multiplier as the percentage gain players expect to read. */
 function formatBoostMultiplier(multiplier: number | null): string {
   return multiplier === null ? "-" : `+${Math.round((multiplier - 1) * 100)}%`;
+}
+
+/** Formats a support-aura multiplier with its next upgraded value when available. */
+function formatBoostUpgrade(current: number | null, next: number | undefined, compact: boolean): string {
+  if (current === null) {
+    return "-";
+  }
+
+  if (next === undefined || next === current) {
+    return formatBoostMultiplier(current);
+  }
+
+  const separator = compact ? ">" : " > ";
+
+  return `${formatBoostMultiplier(current)}${separator}${formatBoostMultiplier(next)}`;
 }
 
 /** Keeps fractional stat values compact without hiding meaningful decimals. */
@@ -1334,6 +1417,11 @@ function canBuildOnTile(
 /** Returns whether the selected placed tower can be sold in the current run lifecycle. */
 function canSellPlacedTower(): boolean {
   return snapshot.status === "ready" || snapshot.status === "running";
+}
+
+/** Returns whether the selected placed tower can request its next paid upgrade. */
+function canUpgradePlacedTower(tower: RunSnapshot["towers"][number]): boolean {
+  return canSellPlacedTower() && tower.upgradeCost !== null && tower.canAffordUpgrade;
 }
 
 /**
@@ -1534,8 +1622,8 @@ function formatMapShape(shape: MapShape): string {
  * rejected command.
  */
 function formatNotice(notice: SimulationNotice): string {
-  const tileSuffix = notice.tileId ? ` (${notice.tileId})` : "";
-  return `${NOTICE_TEXT[notice.code]}${tileSuffix}`;
+  const targetSuffix = notice.tileId ? ` (${notice.tileId})` : notice.towerId ? ` (${notice.towerId})` : "";
+  return `${NOTICE_TEXT[notice.code]}${targetSuffix}`;
 }
 
 /**

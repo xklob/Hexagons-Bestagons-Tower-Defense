@@ -7,8 +7,8 @@
  */
 
 import { DEFAULT_GAME_CONTENT, getWaveDefinition } from "./content.js";
-import { calculateTowerSellRefund } from "./towerEconomy.js";
-import { getEffectiveFireRate } from "./towerStats.js";
+import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "./towerEconomy.js";
+import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "./towerStats.js";
 import type {
   BoardTileSnapshot,
   CombatEffectSnapshot,
@@ -18,6 +18,7 @@ import type {
   RunSnapshot,
   TowerCatalogEntrySnapshot,
   TowerSnapshot,
+  TowerUpgradePreviewSnapshot,
   WaveSnapshot
 } from "./types.js";
 
@@ -40,7 +41,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
       tiles: Object.values(state.board.tiles).map(toBoardTileSnapshot)
     },
     enemies: state.enemies.map(toEnemySnapshot),
-    towers: state.towers.map((tower) => toTowerSnapshot(tower, state.towers)),
+    towers: state.towers.map((tower) => toTowerSnapshot(tower, state)),
     towerCatalog: buildTowerCatalogSnapshot(state),
     projectiles: state.projectiles.map(toProjectileSnapshot),
     combatEffects: state.combatEffects.map(toCombatEffectSnapshot),
@@ -131,18 +132,20 @@ function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
 }
 
 /** Copies the public tower fields without exposing mutable tower records. */
-function toTowerSnapshot(
-  tower: GameState["towers"][number],
-  towers: readonly GameState["towers"][number][]
-): TowerSnapshot {
+function toTowerSnapshot(tower: GameState["towers"][number], state: GameState): TowerSnapshot {
+  const upgradeCost = getNextTowerUpgradeCost(tower.towerType, tower.level);
+
   return {
     id: tower.id,
     towerType: tower.towerType,
     tileId: tower.tileId,
     position: { ...tower.position },
+    level: tower.level,
+    maxLevel: TOWER_MAX_LEVEL,
+    totalInvested: tower.totalInvested,
     range: tower.range,
     fireRate: tower.fireRate,
-    effectiveFireRate: getEffectiveFireRate(towers, tower),
+    effectiveFireRate: getEffectiveFireRate(state.towers, tower),
     attackKind: tower.attack.kind,
     damage: "damage" in tower.attack ? tower.attack.damage : null,
     projectileSpeed: "projectileSpeed" in tower.attack ? tower.attack.projectileSpeed : null,
@@ -152,7 +155,42 @@ function toTowerSnapshot(
     splashRadius: tower.attack.kind === "missile" ? tower.attack.splashRadius : null,
     fireRateMultiplier: tower.attack.kind === "boost" ? tower.attack.fireRateMultiplier : null,
     cooldownRemaining: tower.cooldownRemaining,
-    sellRefund: calculateTowerSellRefund(DEFAULT_GAME_CONTENT.towers[tower.towerType].cost)
+    sellRefund: calculateTowerSellRefund(tower.totalInvested),
+    upgradeCost,
+    canAffordUpgrade: upgradeCost !== null && state.player.money >= upgradeCost,
+    nextUpgradePreview: buildNextUpgradePreview(tower, state.towers)
+  };
+}
+
+/** Builds the next-level preview shown by occupied-tower inspection UI. */
+function buildNextUpgradePreview(
+  tower: GameState["towers"][number],
+  towers: readonly GameState["towers"][number][]
+): TowerUpgradePreviewSnapshot | null {
+  const cost = getNextTowerUpgradeCost(tower.towerType, tower.level);
+
+  if (cost === null) {
+    return null;
+  }
+
+  const nextLevelStats = getTowerLevelStats(tower.towerType, tower.level + 1);
+  const previewTower = {
+    ...tower,
+    level: nextLevelStats.level,
+    range: nextLevelStats.range,
+    fireRate: nextLevelStats.fireRate,
+    attack: { ...nextLevelStats.attack }
+  };
+  const previewTowers = towers.map((candidate) => (candidate.id === tower.id ? previewTower : candidate));
+
+  return {
+    level: nextLevelStats.level,
+    cost,
+    range: nextLevelStats.range,
+    fireRate: nextLevelStats.fireRate,
+    effectiveFireRate: getEffectiveFireRate(previewTowers, previewTower),
+    damage: "damage" in nextLevelStats.attack ? nextLevelStats.attack.damage : null,
+    fireRateMultiplier: nextLevelStats.attack.kind === "boost" ? nextLevelStats.attack.fireRateMultiplier : null
   };
 }
 
