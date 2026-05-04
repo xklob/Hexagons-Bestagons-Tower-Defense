@@ -27,9 +27,9 @@ Files whose format does not support comments, such as JSON and lockfiles, must s
 
 ## Code File Size
 
-Strongly prefer keeping each hand-written code file below 600 lines, counting comments and blank lines. This is a maintainability guide, not a mechanical rewrite trigger. Generated files, lockfiles, package metadata, and other machine-owned artifacts are exempt.
+Strongly prefer keeping each hand-written non-test code file below 600 lines, counting comments and blank lines. This is a maintainability guide, not a mechanical rewrite trigger. Test files are allowed to exceed 600 lines when that keeps related behavior coverage readable in one place. Generated files, lockfiles, package metadata, and other machine-owned artifacts are exempt.
 
-When a code file is over 600 lines, or when a change would move a file close enough to the limit that future work is likely to push it over, first look for a clearer ownership boundary. Good responses include splitting a module by responsibility, extracting pure helpers, moving tests into focused files, or adding a well-supported library when the file is carrying framework or algorithm code that the project should not own. Do not perform such refactors or dependency additions automatically. Present the recommendation, explain the tradeoff, and wait for explicit user approval before implementing it.
+When a non-test code file is over 600 lines, or when a change would move a non-test file close enough to the limit that future work is likely to push it over, first look for a clearer ownership boundary. Good responses include splitting a module by responsibility, extracting pure helpers, or adding a well-supported library when the file is carrying framework or algorithm code that the project should not own. Do not perform such refactors or dependency additions automatically. Present the recommendation, explain the tradeoff, and wait for explicit user approval before implementing it.
 
 ## Naming
 
@@ -136,13 +136,13 @@ Before calling code changes complete, run:
 npm run validate
 ```
 
-For code changes, include a line-count review of hand-written code files before calling work complete. One useful inventory command for the current layout is:
+For code changes, include a line-count review of hand-written non-test code files before calling work complete. Test files may be counted for visibility, but they do not trigger the 600-line refactor recommendation by line count alone. One useful inventory command for the current layout is:
 
 ```sh
-{ rg --files src tests dev -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
+{ rg --files src dev -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
 ```
 
-If any hand-written code file exceeds 600 lines, or if a changed file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, test split, helper extraction, or library addition. Do not implement that follow-up without explicit user approval.
+If any hand-written non-test code file exceeds 600 lines, or if a changed non-test file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, helper extraction, or library addition. Do not implement that follow-up without explicit user approval.
 
 For frontend-visible code changes, also run a browser smoke pass with the local `agent-browser` skill. Capture and inspect screenshots across desktop, narrow desktop or tablet, and mobile viewports, and record videos when changed behavior involves animation or a multi-step visible workflow. Apply the UX quality bar in `DESIGN.md`, including alignment, spacing, internal padding, button placement, text fit, disabled states, and responsive composition.
 

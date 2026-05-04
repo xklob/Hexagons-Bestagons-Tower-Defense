@@ -20,7 +20,13 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
 - `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate and level-based upgrade stats.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
-- `src/backend/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
+- `src/backend/simulation/Simulation.ts` - Ordered tick orchestration that delegates to focused simulation system modules.
+- `src/backend/simulation/towerCommands.ts` - Tower build, sell, upgrade, command dispatch, economy, board-occupancy, and active-enemy reroute command handling.
+- `src/backend/simulation/enemyMovement.ts` - Per-tick enemy route movement and leak damage.
+- `src/backend/simulation/combat.ts` - Tower cooldowns, targeting, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
+- `src/backend/simulation/entities.ts` - Shared active-enemy checks and deterministic entity id allocation.
+- `src/backend/simulation/notices.ts` - Shared structured simulation notice construction.
+- `src/backend/simulation/runStatus.ts` - Coarse win/loss lifecycle updates after ordered systems complete.
 - `src/backend/simulation/waves.ts` - Wave-sequence start, countdown, spawning, and auto-advance helpers.
 - `src/backend/simulation/pathing.ts` - Axial hex-grid BFS pathfinding.
 - `src/backend/simulation/collision.ts` - Swept segment-against-circle collision helper.
@@ -49,7 +55,7 @@ External callers enqueue commands. The backend simulation consumes those command
 1. A caller creates a run from the default generated map, a generated settings object, an authored map definition, or a custom `GameState` passed into `RunController`.
 2. A caller enqueues a `GameCommand` with `RunController.enqueueCommand`.
 3. `RunController.tick` drains queued commands and calls `Simulation.tick`.
-4. `Simulation` applies commands, updates systems in a fixed order, and mutates `GameState`.
+4. `Simulation` applies commands, delegates focused system modules in a fixed order, and mutates `GameState`.
 5. `RunController` rebuilds a `RunSnapshot`.
 6. The caller reads `RunController.getSnapshot()`.
 
@@ -174,7 +180,9 @@ Default gameplay content is centralized in TypeScript records. `src/backend/game
 
 To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board. Commands that only change tower stats, such as upgrades, should not reroute enemies or touch board pathing.
 
-To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes or a similarly typed rule path; do not add entity-owned callbacks or frontend-driven damage logic.
+Tower-related command behavior currently lives in `src/backend/simulation/towerCommands.ts`; use that module for build, sell, upgrade, economy, and reroute command changes while keeping `Simulation.ts` focused on tick ordering.
+
+To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes or a similarly typed rule path, with attack and projectile behavior in `src/backend/simulation/combat.ts`; do not add entity-owned callbacks or frontend-driven damage logic.
 
 To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
 
@@ -189,5 +197,5 @@ To add frontend code, build it around `RunController.enqueueCommand` and `RunCon
 ## Open Questions
 
 - When should TypeScript content definitions move to external data files?
-- How much of `Simulation.ts` should split into separate system modules as behavior grows?
+- How far should the focused simulation system modules split as status effects, enemy behaviors, and larger combat rules grow?
 - Which frontend controls and overlays should become durable tools instead of starter code?
