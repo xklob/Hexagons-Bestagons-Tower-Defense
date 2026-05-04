@@ -59,7 +59,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 - `README.md` describes setup and validation.
 - `DESIGN.md` describes visual and interaction direction.
 - `ARCHITECTURE.md` describes system structure and invariants.
-- `CODESTYLE.md` describes code formatting, naming, commenting, and code-file documentation standards.
+- `CODESTYLE.md` describes code formatting, file-size, naming, commenting, and code-file documentation standards.
 - `PLANS.md` defines ExecPlan requirements.
 - `AGENTS.md` gives repository-specific contributor guidance.
 

@@ -111,7 +111,7 @@ EDHB is working toward a feature-complete, polished, playable browser tower-defe
 - `ROADMAP.md` captures future product direction.
 - `DESIGN.md` captures future visual and interaction language.
 - `ARCHITECTURE.md` captures code boundaries and invariants.
-- `CODESTYLE.md` captures code formatting, naming, commenting, and code-file documentation standards.
+- `CODESTYLE.md` captures code formatting, file-size, naming, commenting, and code-file documentation standards.
 - `PLANS.md` explains how ExecPlans must be written and maintained.
 - `AGENTS.md` explains repository-specific guidance for coding agents.
 

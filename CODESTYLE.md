@@ -1,8 +1,8 @@
 # Code Style: EDHB
 
-`CODESTYLE.md` is the durable source of truth for EDHB code formatting, naming, commenting, and code-file documentation standards.
+`CODESTYLE.md` is the durable source of truth for EDHB code formatting, file size, naming, commenting, and code-file documentation standards.
 
-Update this file whenever the project-wide code style, naming rules, commenting rules, language conventions, or code review expectations change. Keep `AGENTS.md`, `PLANS.md`, and any root control-document relationship lists in sync when this file's purpose or authority changes.
+Update this file whenever the project-wide code style, file-size expectations, naming rules, commenting rules, language conventions, or code review expectations change. Keep `AGENTS.md`, `PLANS.md`, and any root control-document relationship lists in sync when this file's purpose or authority changes.
 
 ## Scope
 
@@ -24,6 +24,12 @@ Files whose format does not support comments, such as JSON and lockfiles, must s
 - Prefer small pure helpers for math, pathing, collision, snapshot construction, and other deterministic transformations.
 - Avoid `any`. If an unknown external value must be accepted, narrow it near the boundary and document why the loose type is necessary.
 - Keep generated output, build artifacts, and dependency metadata out of hand-written style cleanup unless the task explicitly covers them.
+
+## Code File Size
+
+Strongly prefer keeping each hand-written code file below 600 lines, counting comments and blank lines. This is a maintainability guide, not a mechanical rewrite trigger. Generated files, lockfiles, package metadata, and other machine-owned artifacts are exempt.
+
+When a code file is over 600 lines, or when a change would move a file close enough to the limit that future work is likely to push it over, first look for a clearer ownership boundary. Good responses include splitting a module by responsibility, extracting pure helpers, moving tests into focused files, or adding a well-supported library when the file is carrying framework or algorithm code that the project should not own. Do not perform such refactors or dependency additions automatically. Present the recommendation, explain the tradeoff, and wait for explicit user approval before implementing it.
 
 ## Naming
 
@@ -129,6 +135,14 @@ Before calling code changes complete, run:
 ```sh
 npm run validate
 ```
+
+For code changes, include a line-count review of hand-written code files before calling work complete. One useful inventory command for the current layout is:
+
+```sh
+{ rg --files src tests dev -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
+```
+
+If any hand-written code file exceeds 600 lines, or if a changed file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, test split, helper extraction, or library addition. Do not implement that follow-up without explicit user approval.
 
 For frontend-visible code changes, also run a browser smoke pass with the local `agent-browser` skill. Capture and inspect screenshots across desktop, narrow desktop or tablet, and mobile viewports, and record videos when changed behavior involves animation or a multi-step visible workflow. Apply the UX quality bar in `DESIGN.md`, including alignment, spacing, internal padding, button placement, text fit, disabled states, and responsive composition.
 

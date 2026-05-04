@@ -2,7 +2,7 @@
 
 ## ExecPlans
 
-When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds.
+When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds. For ExecPlans that include code changes, include a final code-file line-count review before calling the plan complete. EDHB strongly prefers hand-written code files below 600 lines. If that review finds an over-limit file, or a changed file close enough to the limit that maintainability is at risk, recommend a refactor, file split, test split, helper extraction, or library addition as appropriate. Do not implement that follow-up unless the user explicitly approves it.
 
 ## Planning and Change Intake
 
@@ -22,9 +22,9 @@ Treat the root documentation files as durable project control documents:
 - `PLANS.md` defines how ExecPlans must be written and maintained.
 - `DESIGN.md` captures the future semantic design system in descriptive language.
 - `ARCHITECTURE.md` captures the high-level codemap, architectural boundaries, and invariants.
-- `CODESTYLE.md` captures code formatting, naming, commenting, and code-file documentation standards.
+- `CODESTYLE.md` captures code formatting, file-size, naming, commenting, and code-file documentation standards.
 
-When a change materially affects current capabilities, workflows, scope boundaries, or important limitations, update `PRODUCT.md` in the same change. When a change materially affects future direction or priorities, update `ROADMAP.md`. When a change materially affects design language, update `DESIGN.md`. When a change materially affects structure, ownership, extension points, or system boundaries, update `ARCHITECTURE.md`. When a change materially affects code style, naming, comments, or code-file documentation standards, update `CODESTYLE.md`.
+When a change materially affects current capabilities, workflows, scope boundaries, or important limitations, update `PRODUCT.md` in the same change. When a change materially affects future direction or priorities, update `ROADMAP.md`. When a change materially affects design language, update `DESIGN.md`. When a change materially affects structure, ownership, extension points, or system boundaries, update `ARCHITECTURE.md`. When a change materially affects code style, file-size expectations, naming, comments, or code-file documentation standards, update `CODESTYLE.md`.
 
 If you introduce a new root-level `ALLCAPS.md` file, treat it as a new control document by default. Define its purpose inside the file, update this section, update `PLANS.md` if ExecPlans must read or validate it, and state what changes must keep it in sync.
 
@@ -70,7 +70,7 @@ For ExecPlan-driven frontend work, make baseline capture an explicit first imple
 
 ## Coding Style & Naming Conventions
 
-Use `CODESTYLE.md` as the source of truth for formatting, naming, comments, and code-file documentation. It also records the code-level simulation boundary rules that implementation work must preserve.
+Use `CODESTYLE.md` as the source of truth for formatting, file size, naming, comments, and code-file documentation. It also records the code-level simulation boundary rules that implementation work must preserve.
 
 ## Testing Guidelines
 

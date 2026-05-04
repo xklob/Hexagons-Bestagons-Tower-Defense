@@ -40,7 +40,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `vite.config.ts` - Vite dev-server, local authored-map project API, and static frontend-build configuration.
 - `tests/` - Vitest behavior coverage for the public flow and key simulation internals.
 - `plans/` - Durable ExecPlans for substantial work.
-- `CODESTYLE.md` - Code formatting, naming, commenting, and code-file documentation standards.
+- `CODESTYLE.md` - Code formatting, file-size, naming, commenting, and code-file documentation standards.
 
 ## Main Flows
 
@@ -168,7 +168,7 @@ Default gameplay content is centralized in TypeScript records. `src/backend/game
 
 ### Code Style And Comments
 
-`CODESTYLE.md` owns formatting, naming, and commenting standards for code files. Update it when project-wide code conventions or required comment coverage changes.
+`CODESTYLE.md` owns formatting, file-size, naming, and commenting standards for code files. Update it when project-wide code conventions, file-size expectations, or required comment coverage changes.
 
 ## How To Extend The System Safely
 

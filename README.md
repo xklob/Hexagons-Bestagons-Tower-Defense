@@ -145,7 +145,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Keep authoritative simulation code in `src/backend/`.
 - Keep browser-only Pixi starter code in `src/frontend/`.
 - Mirror behavior tests under `tests/`.
-- Follow `CODESTYLE.md` for formatting, naming, comments, and code-file documentation standards.
+- Follow `CODESTYLE.md` for formatting, file size, naming, comments, and code-file documentation standards.
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
