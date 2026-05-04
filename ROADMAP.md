@@ -24,15 +24,15 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus generated-map and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, pathfinding, projectile, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi browser surface into a playable, polished desktop and mobile experience without letting frontend code own game rules.
+EDHB is in the simulation foundation plus generated-map, initial tower-diversity, and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, pathfinding, projectile, laser, missile, boost, damage, economy, authored wave progression, and snapshot contracts while growing the Pixi browser surface into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
-- Expand content definitions for multiple tower types and enemy types, then make the existing twenty-wave sequence more varied.
-- Add status effects and upgrade rules through the same ordered tick pipeline.
+- Expand content definitions for multiple enemy types, tune the initial tower set, and make the existing twenty-wave sequence more varied.
+- Add status effects, tower upgrades, and richer tower synergies through the same ordered tick pipeline.
 - Improve generated map and pathing rules with explicit terrain, blocked-tile policy, route-cost tests, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the Pixi starter from its current canvas HUD and generated-map setup toward richer selection tools, tower choices, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
+- Expand the Pixi starter from its current canvas HUD, generated-map setup, and tower picker toward richer selection tools, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
 
 ## 6. Later Opportunities
 

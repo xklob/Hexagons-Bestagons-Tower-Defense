@@ -7,7 +7,7 @@
  * snapshots instead of being copied into frontend constants.
  */
 
-import type { EnemyTypeId, TowerTypeId, WaveId } from "./types.js";
+import type { EnemyTypeId, TowerAttackDefinition, TowerTypeId, WaveId } from "./types.js";
 
 /** Static board content shared by generated maps. */
 export interface BoardContentDefinition {
@@ -36,10 +36,7 @@ export interface TowerContentDefinition {
   cost: number;
   range: number;
   fireRate: number;
-  damage: number;
-  projectileSpeed: number;
-  projectileRadius: number;
-  projectileMaxAge: number;
+  attack: TowerAttackDefinition;
 }
 
 /** Static stats for one supported enemy type. */
@@ -73,7 +70,7 @@ const DEFAULT_WAVES: readonly WaveDefinition[] = Array.from({ length: DEFAULT_WA
   startDelay: index === 0 ? 0 : 3
 }));
 
-/** Default content for EDHB's generated boards, starter tower, drone enemy, and wave sequence. */
+/** Default content for EDHB's generated boards, tower set, drone enemy, and wave sequence. */
 export const DEFAULT_GAME_CONTENT = {
   board: {
     tileRadius: 32
@@ -84,15 +81,53 @@ export const DEFAULT_GAME_CONTENT = {
   },
   waves: DEFAULT_WAVES,
   towers: {
-    starter: {
-      towerType: "starter",
+    basic: {
+      towerType: "basic",
       cost: 10,
       range: 125,
       fireRate: 1.5,
-      damage: 12,
-      projectileSpeed: 260,
-      projectileRadius: 4,
-      projectileMaxAge: 2.5
+      attack: {
+        kind: "bullet",
+        damage: 12,
+        projectileSpeed: 260,
+        projectileRadius: 4,
+        projectileMaxAge: 2.5
+      }
+    },
+    laser: {
+      towerType: "laser",
+      cost: 25,
+      range: 145,
+      fireRate: 0.9,
+      attack: {
+        kind: "laser",
+        damage: 8,
+        beamWidth: 12
+      }
+    },
+    missile: {
+      towerType: "missile",
+      cost: 35,
+      range: 170,
+      fireRate: 0.6,
+      attack: {
+        kind: "missile",
+        damage: 16,
+        projectileSpeed: 190,
+        projectileRadius: 6,
+        projectileMaxAge: 3.2,
+        splashRadius: 44
+      }
+    },
+    boost: {
+      towerType: "boost",
+      cost: 30,
+      range: 115,
+      fireRate: 0,
+      attack: {
+        kind: "boost",
+        fireRateMultiplier: 1.35
+      }
     }
   },
   enemies: {

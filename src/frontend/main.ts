@@ -25,6 +25,7 @@ import type {
   SimulationNoticeCode,
   TileId,
   TowerCatalogEntrySnapshot,
+  TowerTypeId,
   Vec2
 } from "../index.js";
 import { drawHex, findTileAtPoint, toScreen, type BoardLayout } from "./lib.js";
@@ -70,10 +71,16 @@ const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
 const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 const CONTROL_BUTTON_WIDTH = 92;
 const BUILD_BUTTON_WIDTH = 156;
+const TOWER_PICKER_BUTTON_WIDTH = 58;
 const SETUP_SHAPE_BUTTON_WIDTH = 78;
 const SETUP_RADIUS_BUTTON_WIDTH = 42;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
+const TOWER_PICKER_Y_OFFSET = 104;
+const TOWER_STAT_GRID_GAP = 18;
+const COMPACT_TOWER_STAT_GRID_GAP = 10;
+const COMPACT_TOWER_STAT_GRID_COLUMNS = 4;
+const COMPACT_TOWER_STAT_GRID_ROW_GAP = 17;
 const HUD_MARGIN = 16;
 const HUD_CONTENT_PADDING = 16;
 const HUD_PANEL_GAP = 12;
@@ -138,6 +145,10 @@ const startButton = createHudButton("Start", CONTROL_BUTTON_WIDTH, startRun);
 const pauseButton = createHudButton("Pause", CONTROL_BUTTON_WIDTH, togglePause);
 const resetButton = createHudButton("Reset", CONTROL_BUTTON_WIDTH, resetRun);
 const buildButton = createHudButton("Build Tower", BUILD_BUTTON_WIDTH, buildSelectedTower);
+const basicTowerButton = createHudButton("Basic", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("basic"));
+const laserTowerButton = createHudButton("Laser", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("laser"));
+const missileTowerButton = createHudButton("Missile", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("missile"));
+const boostTowerButton = createHudButton("Boost", TOWER_PICKER_BUTTON_WIDTH, () => chooseTowerType("boost"));
 const squareMapButton = createHudButton("Square", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("square"));
 const hexagonMapButton = createHudButton("Hex", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("hexagon"));
 const spiralMapButton = createHudButton("Spiral", SETUP_SHAPE_BUTTON_WIDTH, () => chooseMapShape("spiral"));
@@ -150,6 +161,10 @@ hudControlLayer.addChild(
   pauseButton,
   resetButton,
   buildButton,
+  basicTowerButton,
+  laserTowerButton,
+  missileTowerButton,
+  boostTowerButton,
   squareMapButton,
   hexagonMapButton,
   spiralMapButton,
@@ -171,6 +186,7 @@ let accumulator = 0;
 let latestNotice = "Ready";
 let latestLayout = buildLayout(snapshot);
 let hudHitAreas: HudHitArea[] = [];
+let selectedTowerType: TowerTypeId = "basic";
 
 app.canvas.addEventListener("pointerdown", (event) => {
   const point = getCanvasPoint(event);
@@ -351,7 +367,7 @@ function rebuildSetupPreview(): void {
  */
 function buildSelectedTower(): void {
   const selectedTile = getSelectedTile();
-  const tower = getPrimaryTowerCatalogEntry();
+  const tower = getSelectedTowerCatalogEntry();
 
   if (!selectedTile || !tower || !canBuildOnTile(selectedTile, tower)) {
     return;
@@ -375,8 +391,15 @@ function shouldAutoAdvance(currentSnapshot: RunSnapshot): boolean {
   return (
     currentSnapshot.status === "running" ||
     currentSnapshot.enemies.length > 0 ||
-    currentSnapshot.projectiles.length > 0
+    currentSnapshot.projectiles.length > 0 ||
+    currentSnapshot.combatEffects.length > 0
   );
+}
+
+/** Selects which tower catalog entry subsequent build commands should request. */
+function chooseTowerType(towerType: TowerTypeId): void {
+  selectedTowerType = towerType;
+  render();
 }
 
 /** Returns whether the pre-run map setup controls can still change settings. */
@@ -502,7 +525,7 @@ function drawPath(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
  */
 function drawSelection(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   const selectedTile = getSelectedTile();
-  const tower = getPrimaryTowerCatalogEntry();
+  const tower = getSelectedTowerCatalogEntry();
 
   selectionLayer.clear();
 
@@ -533,28 +556,31 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
 
   for (const tower of currentSnapshot.towers) {
     const center = toScreen(tower.position, layout);
+    const rangeColor = tower.attackKind === "boost" ? COLORS.path : COLORS.command;
 
     rangeLayer
       .circle(center.x, center.y, tower.range * layout.scale)
-      .stroke({ color: COLORS.command, alpha: 0.18, width: Math.max(1, layout.scale * 1.25) });
+      .stroke({ color: rangeColor, alpha: tower.attackKind === "boost" ? 0.24 : 0.18, width: Math.max(1, layout.scale * 1.25) });
 
-    entityLayer.circle(center.x, center.y, Math.max(6, layout.tileRadius * 0.28)).fill({ color: COLORS.command });
-    entityLayer
-      .circle(center.x, center.y, Math.max(10, layout.tileRadius * 0.42))
-      .stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
+    drawTowerBody(entityLayer, tower.attackKind, center, layout.tileRadius);
   }
 
   for (const projectile of currentSnapshot.projectiles) {
     const previous = toScreen(projectile.previousPosition, layout);
     const current = toScreen(projectile.position, layout);
+    const projectileColor = projectile.projectileType === "missile" ? COLORS.threat : COLORS.projectile;
 
     entityLayer
       .moveTo(previous.x, previous.y)
       .lineTo(current.x, current.y)
-      .stroke({ color: COLORS.projectile, alpha: 0.55, width: Math.max(2, layout.scale * 1.5) });
+      .stroke({ color: projectileColor, alpha: 0.55, width: Math.max(2, layout.scale * 1.5) });
     entityLayer
       .circle(current.x, current.y, Math.max(3, projectile.radius * layout.scale))
-      .fill({ color: COLORS.projectile });
+      .fill({ color: projectileColor });
+  }
+
+  for (const effect of currentSnapshot.combatEffects) {
+    drawCombatEffect(entityLayer, effect, layout);
   }
 
   for (const enemy of currentSnapshot.enemies) {
@@ -572,6 +598,81 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   }
 }
 
+/** Draws one placed tower with a simple shape tied to its attack behavior. */
+function drawTowerBody(
+  graphics: Graphics,
+  attackKind: RunSnapshot["towers"][number]["attackKind"],
+  center: Vec2,
+  tileRadius: number
+): void {
+  const innerRadius = Math.max(6, tileRadius * 0.28);
+  const outerRadius = Math.max(10, tileRadius * 0.42);
+
+  if (attackKind === "laser") {
+    graphics
+      .poly([center.x, center.y - outerRadius, center.x + outerRadius, center.y, center.x, center.y + outerRadius, center.x - outerRadius, center.y])
+      .fill({ color: COLORS.path, alpha: 0.96 })
+      .stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
+    graphics.circle(center.x, center.y, innerRadius * 0.48).fill({ color: COLORS.text });
+    return;
+  }
+
+  if (attackKind === "missile") {
+    graphics
+      .roundRect(center.x - outerRadius * 0.72, center.y - outerRadius * 0.72, outerRadius * 1.44, outerRadius * 1.44, 4)
+      .fill({ color: COLORS.threat, alpha: 0.96 })
+      .stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
+    graphics.circle(center.x, center.y, innerRadius * 0.52).fill({ color: COLORS.projectile });
+    return;
+  }
+
+  if (attackKind === "boost") {
+    graphics.circle(center.x, center.y, innerRadius).fill({ color: COLORS.path, alpha: 0.95 });
+    graphics.circle(center.x, center.y, outerRadius).stroke({ color: COLORS.command, alpha: 0.9, width: 2 });
+    graphics
+      .moveTo(center.x - innerRadius * 0.72, center.y)
+      .lineTo(center.x + innerRadius * 0.72, center.y)
+      .moveTo(center.x, center.y - innerRadius * 0.72)
+      .lineTo(center.x, center.y + innerRadius * 0.72)
+      .stroke({ color: COLORS.text, alpha: 0.82, width: 1.4 });
+    return;
+  }
+
+  graphics.circle(center.x, center.y, innerRadius).fill({ color: COLORS.command });
+  graphics.circle(center.x, center.y, outerRadius).stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
+}
+
+/** Draws transient combat feedback emitted by the backend snapshot. */
+function drawCombatEffect(
+  graphics: Graphics,
+  effect: RunSnapshot["combatEffects"][number],
+  layout: BoardLayout
+): void {
+  const alpha = Math.max(0, 1 - effect.progressRatio);
+
+  if (effect.effectType === "laser") {
+    const start = toScreen(effect.start, layout);
+    const end = toScreen(effect.end, layout);
+
+    graphics
+      .moveTo(start.x, start.y)
+      .lineTo(end.x, end.y)
+      .stroke({ color: COLORS.path, alpha: 0.28 + alpha * 0.5, width: Math.max(2, effect.width * layout.scale) });
+    graphics
+      .moveTo(start.x, start.y)
+      .lineTo(end.x, end.y)
+      .stroke({ color: COLORS.text, alpha: 0.18 + alpha * 0.32, width: Math.max(1, effect.width * layout.scale * 0.34) });
+    return;
+  }
+
+  const center = toScreen(effect.position, layout);
+  const radius = effect.radius * layout.scale * (0.35 + effect.progressRatio * 0.65);
+
+  graphics
+    .circle(center.x, center.y, Math.max(5, radius))
+    .stroke({ color: COLORS.projectile, alpha: 0.24 + alpha * 0.58, width: Math.max(2, layout.scale * 2.2) });
+}
+
 /**
  * Draws the canvas HUD panels, text, buttons, progress bar, and hit areas.
  *
@@ -581,7 +682,7 @@ function drawEntities(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
 function drawHud(currentSnapshot: RunSnapshot): void {
   const metrics = buildHudMetrics();
   const selectedTile = getSelectedTile();
-  const tower = getPrimaryTowerCatalogEntry();
+  const tower = getSelectedTowerCatalogEntry();
   const latestSnapshotNotice = currentSnapshot.notices.at(-1);
 
   if (latestSnapshotNotice) {
@@ -685,16 +786,74 @@ function drawSelectedTilePanel(
   }
 
   addHudText(`${formatTowerType(tower.towerType)} Tower`, x, y + 58, "heading");
-  addStatGrid(x, y + 88, panel.width - HUD_CONTENT_PADDING * 2, metrics.isCompact ? 28 : 34, [
+  addHudText("Type", x, y + 82, "label");
+  const statRows = buildTowerStatRows(tower);
+  const statGridGap = metrics.isCompact ? COMPACT_TOWER_STAT_GRID_GAP : TOWER_STAT_GRID_GAP;
+  const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
+  const statGridY = y + TOWER_PICKER_Y_OFFSET + BUTTON_HEIGHT + statGridGap;
+
+  if (metrics.isCompact) {
+    addCompactStatGrid(
+      x,
+      statGridY,
+      statGridWidth,
+      COMPACT_TOWER_STAT_GRID_ROW_GAP,
+      statRows
+    );
+    return;
+  }
+
+  addStatGrid(
+    x,
+    statGridY,
+    statGridWidth,
+    30,
+    statRows
+  );
+}
+
+/** Builds the compact stat rows shown for the currently selected tower type. */
+function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): [string, string][] {
+  const rows: [string, string][] = [
     ["Cost", tower.cost.toString()],
-    ["Range", tower.range.toString()],
-    ["Damage", tower.damage.toString()],
-    ["Fire Rate", `${tower.fireRate}/s`],
-    ["Projectile Speed", tower.projectileSpeed.toString()],
-    ["Projectile Radius", tower.projectileRadius.toString()],
-    ["Projectile Max Age", `${tower.projectileMaxAge}s`],
-    ["Can Afford", tower.canAfford ? "yes" : "no"]
-  ]);
+    ["Range", tower.range.toString()]
+  ];
+
+  if (tower.damage !== null) {
+    rows.push(["Damage", tower.damage.toString()]);
+  }
+
+  rows.push(["Fire Rate", tower.fireRate > 0 ? `${tower.fireRate}/s` : "support"]);
+
+  if (tower.attackKind === "bullet") {
+    rows.push(
+      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
+      ["Radius", tower.projectileRadius?.toString() ?? "-"],
+      ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
+    );
+  }
+
+  if (tower.attackKind === "laser") {
+    rows.push(["Beam", tower.beamWidth?.toString() ?? "-"]);
+  }
+
+  if (tower.attackKind === "missile") {
+    rows.push(
+      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
+      ["Splash", tower.splashRadius?.toString() ?? "-"],
+      ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
+    );
+  }
+
+  if (tower.attackKind === "boost") {
+    const boostPercent =
+      tower.fireRateMultiplier === null ? "-" : `+${Math.round((tower.fireRateMultiplier - 1) * 100)}%`;
+    rows.push(["Boost", boostPercent]);
+  }
+
+  rows.push(["Can Afford", tower.canAfford ? "yes" : "no"]);
+
+  return rows;
 }
 
 /**
@@ -749,6 +908,8 @@ function updateHudControls(
   const setupX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
   const setupY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
   const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
+  const towerPickerX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
+  const towerPickerY = metrics.selectedPanel.y + HUD_CONTENT_PADDING + TOWER_PICKER_Y_OFFSET;
 
   startButton.position.set(metrics.controlsX, metrics.controlsY);
   pauseButton.position.set(metrics.controlsX + CONTROL_BUTTON_WIDTH + BUTTON_GAP, metrics.controlsY);
@@ -757,6 +918,10 @@ function updateHudControls(
     metrics.selectedPanel.x + (metrics.selectedPanel.width - BUILD_BUTTON_WIDTH) / 2,
     metrics.selectedPanel.y + metrics.selectedPanel.height - BUTTON_HEIGHT - HUD_CONTENT_PADDING
   );
+  basicTowerButton.position.set(towerPickerX, towerPickerY);
+  laserTowerButton.position.set(towerPickerX + TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP, towerPickerY);
+  missileTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 2, towerPickerY);
+  boostTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 3, towerPickerY);
   squareMapButton.position.set(setupX, setupY + 84);
   hexagonMapButton.position.set(setupX + SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP, setupY + 84);
   spiralMapButton.position.set(setupX + (SETUP_SHAPE_BUTTON_WIDTH + BUTTON_GAP) * 2, setupY + 84);
@@ -769,6 +934,18 @@ function updateHudControls(
   resetButton.enabled = true;
   buildButton.visible = !setupOpen;
   buildButton.enabled = !setupOpen && Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+  basicTowerButton.visible = !setupOpen;
+  laserTowerButton.visible = !setupOpen;
+  missileTowerButton.visible = !setupOpen;
+  boostTowerButton.visible = !setupOpen;
+  basicTowerButton.enabled = !setupOpen;
+  laserTowerButton.enabled = !setupOpen;
+  missileTowerButton.enabled = !setupOpen;
+  boostTowerButton.enabled = !setupOpen;
+  basicTowerButton.alpha = selectedTowerType === "basic" ? 1 : 0.72;
+  laserTowerButton.alpha = selectedTowerType === "laser" ? 1 : 0.72;
+  missileTowerButton.alpha = selectedTowerType === "missile" ? 1 : 0.72;
+  boostTowerButton.alpha = selectedTowerType === "boost" ? 1 : 0.72;
   squareMapButton.visible = setupOpen;
   hexagonMapButton.visible = setupOpen;
   spiralMapButton.visible = setupOpen;
@@ -782,12 +959,18 @@ function updateHudControls(
 }
 
 /**
- * Adds a compact two-column stat grid to the HUD text layer.
+ * Adds the desktop two-column stat grid to the HUD text layer.
  *
- * The grid uses small labels and monospace-like numeric values so tower stats
- * stay readable inside the fixed canvas panel.
+ * The grid uses small labels and numeric values so tower stats stay readable
+ * inside the fixed canvas panel.
  */
-function addStatGrid(x: number, y: number, width: number, rowGap: number, rows: [string, string][]): void {
+function addStatGrid(
+  x: number,
+  y: number,
+  width: number,
+  rowGap: number,
+  rows: [string, string][]
+): void {
   const columnWidth = Math.max(118, width / 2);
 
   rows.forEach(([label, value], index) => {
@@ -799,6 +982,50 @@ function addStatGrid(x: number, y: number, width: number, rowGap: number, rows: 
     addHudText(label, rowX, rowY, "label");
     addHudText(value, rowX, rowY + 14, "value");
   });
+}
+
+/**
+ * Adds the compact stat grid as single-line cells.
+ *
+ * Short phone layouts cannot fit two-line stat cells below the tower picker and
+ * above the build button, so compact mode trades vertical detail for separation.
+ */
+function addCompactStatGrid(x: number, y: number, width: number, rowGap: number, rows: [string, string][]): void {
+  const columnWidth = width / COMPACT_TOWER_STAT_GRID_COLUMNS;
+
+  rows.forEach(([label, value], index) => {
+    const column = index % COMPACT_TOWER_STAT_GRID_COLUMNS;
+    const row = Math.floor(index / COMPACT_TOWER_STAT_GRID_COLUMNS);
+    const rowX = x + column * columnWidth;
+    const rowY = y + row * rowGap;
+
+    addHudText(`${formatCompactStatLabel(label)} ${value}`, rowX, rowY, "value");
+  });
+}
+
+/** Shortens stat labels that otherwise crowd compact stat cells. */
+function formatCompactStatLabel(label: string): string {
+  if (label === "Damage") {
+    return "Dmg";
+  }
+
+  if (label === "Fire Rate") {
+    return "Rate";
+  }
+
+  if (label === "Radius") {
+    return "Rad";
+  }
+
+  if (label === "Max Age") {
+    return "Age";
+  }
+
+  if (label === "Can Afford") {
+    return "Afford";
+  }
+
+  return label;
 }
 
 /**
@@ -922,13 +1149,13 @@ function getSelectedTile(): BoardTileSnapshot | undefined {
 }
 
 /**
- * Returns the primary tower catalog entry used by the v1 build HUD.
+ * Returns the catalog entry selected in the HUD tower picker.
  *
- * EDHB currently has one starter tower, but reading it from the catalog keeps
- * the UI ready for multiple tower entries later.
+ * Reading from the latest snapshot keeps build commands and stat readouts tied
+ * to backend content instead of frontend-owned gameplay constants.
  */
-function getPrimaryTowerCatalogEntry(): TowerCatalogEntrySnapshot | undefined {
-  return snapshot.towerCatalog[0];
+function getSelectedTowerCatalogEntry(): TowerCatalogEntrySnapshot | undefined {
+  return snapshot.towerCatalog.find((tower) => tower.towerType === selectedTowerType) ?? snapshot.towerCatalog[0];
 }
 
 /**

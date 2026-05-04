@@ -8,6 +8,7 @@
 
 import type {
   BoardTileSnapshot,
+  CombatEffectSnapshot,
   EnemySnapshot,
   GameState,
   ProjectileSnapshot,
@@ -40,6 +41,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     towers: state.towers.map(toTowerSnapshot),
     towerCatalog: buildTowerCatalogSnapshot(state),
     projectiles: state.projectiles.map(toProjectileSnapshot),
+    combatEffects: state.combatEffects.map(toCombatEffectSnapshot),
     notices: state.notices.map((notice) => ({ ...notice }))
   };
 }
@@ -78,13 +80,17 @@ function buildWaveSnapshot(state: GameState): WaveSnapshot {
 function buildTowerCatalogSnapshot(state: GameState): TowerCatalogEntrySnapshot[] {
   return Object.values(DEFAULT_GAME_CONTENT.towers).map((tower) => ({
     towerType: tower.towerType,
+    attackKind: tower.attack.kind,
     cost: tower.cost,
     range: tower.range,
     fireRate: tower.fireRate,
-    damage: tower.damage,
-    projectileSpeed: tower.projectileSpeed,
-    projectileRadius: tower.projectileRadius,
-    projectileMaxAge: tower.projectileMaxAge,
+    damage: "damage" in tower.attack ? tower.attack.damage : null,
+    projectileSpeed: "projectileSpeed" in tower.attack ? tower.attack.projectileSpeed : null,
+    projectileRadius: "projectileRadius" in tower.attack ? tower.attack.projectileRadius : null,
+    projectileMaxAge: "projectileMaxAge" in tower.attack ? tower.attack.projectileMaxAge : null,
+    beamWidth: tower.attack.kind === "laser" ? tower.attack.beamWidth : null,
+    splashRadius: tower.attack.kind === "missile" ? tower.attack.splashRadius : null,
+    fireRateMultiplier: tower.attack.kind === "boost" ? tower.attack.fireRateMultiplier : null,
     canAfford: state.player.money >= tower.cost
   }));
 }
@@ -130,6 +136,7 @@ function toTowerSnapshot(tower: GameState["towers"][number]): TowerSnapshot {
     tileId: tower.tileId,
     position: { ...tower.position },
     range: tower.range,
+    attackKind: tower.attack.kind,
     cooldownRemaining: tower.cooldownRemaining
   };
 }
@@ -138,10 +145,38 @@ function toTowerSnapshot(tower: GameState["towers"][number]): TowerSnapshot {
 function toProjectileSnapshot(projectile: GameState["projectiles"][number]): ProjectileSnapshot {
   return {
     id: projectile.id,
+    projectileType: projectile.projectileType,
     position: { ...projectile.position },
     previousPosition: { ...projectile.previousPosition },
     velocity: { ...projectile.velocity },
     radius: projectile.radius,
+    splashRadius: projectile.splashRadius ?? null,
     destroyed: projectile.destroyed
+  };
+}
+
+/** Copies one short-lived combat effect and normalizes its animation progress. */
+function toCombatEffectSnapshot(effect: GameState["combatEffects"][number]): CombatEffectSnapshot {
+  const progressRatio = clampRatio(effect.maxAge === 0 ? 1 : effect.age / effect.maxAge);
+
+  if (effect.effectType === "laser") {
+    return {
+      id: effect.id,
+      effectType: effect.effectType,
+      sourceTowerId: effect.sourceTowerId,
+      start: { ...effect.start },
+      end: { ...effect.end },
+      width: effect.width,
+      progressRatio
+    };
+  }
+
+  return {
+    id: effect.id,
+    effectType: effect.effectType,
+    sourceTowerId: effect.sourceTowerId,
+    position: { ...effect.position },
+    radius: effect.radius,
+    progressRatio
   };
 }

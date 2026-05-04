@@ -15,7 +15,16 @@ export type EntityId = string;
 export type TileId = string;
 
 /** Supported tower catalog entries for the current simulation slice. */
-export type TowerTypeId = "starter";
+export type TowerTypeId = "basic" | "laser" | "missile" | "boost";
+
+/** High-level behavior family for one tower definition or placed tower. */
+export type TowerAttackKind = "bullet" | "laser" | "missile" | "boost";
+
+/** Projectile behavior families that can travel through the simulation. */
+export type ProjectileKind = "bullet" | "missile";
+
+/** Short-lived combat visuals exposed to renderers without giving them game-rule authority. */
+export type CombatEffectKind = "laser" | "explosion";
 
 /** Supported enemy catalog entries for the current simulation slice. */
 export type EnemyTypeId = "drone";
@@ -91,7 +100,46 @@ export interface EnemyState {
   reachedGoal: boolean;
 }
 
-/** Mutable tower record used for targeting, cooldown timing, and projectile creation. */
+/** Projectile stats for towers that launch a normal non-homing bullet. */
+export interface BulletAttackDefinition {
+  kind: "bullet";
+  damage: number;
+  projectileSpeed: number;
+  projectileRadius: number;
+  projectileMaxAge: number;
+}
+
+/** Beam stats for towers that instantly pierce every enemy along a line. */
+export interface LaserAttackDefinition {
+  kind: "laser";
+  damage: number;
+  beamWidth: number;
+}
+
+/** Projectile and splash stats for towers that launch exploding missiles. */
+export interface MissileAttackDefinition {
+  kind: "missile";
+  damage: number;
+  projectileSpeed: number;
+  projectileRadius: number;
+  projectileMaxAge: number;
+  splashRadius: number;
+}
+
+/** Support stats for towers that boost nearby non-boost towers. */
+export interface BoostAttackDefinition {
+  kind: "boost";
+  fireRateMultiplier: number;
+}
+
+/** Complete attack behavior attached to a tower definition or placed tower. */
+export type TowerAttackDefinition =
+  | BulletAttackDefinition
+  | LaserAttackDefinition
+  | MissileAttackDefinition
+  | BoostAttackDefinition;
+
+/** Mutable tower record used for targeting, cooldown timing, attacks, and support auras. */
 export interface TowerState {
   id: EntityId;
   towerType: TowerTypeId;
@@ -100,16 +148,14 @@ export interface TowerState {
   range: number;
   fireRate: number;
   cooldownRemaining: number;
-  projectileSpeed: number;
-  projectileRadius: number;
-  projectileMaxAge: number;
-  damage: number;
+  attack: TowerAttackDefinition;
 }
 
 /** Free-moving projectile record; shots are not homing once created. */
 export interface ProjectileState {
   id: EntityId;
   sourceTowerId: EntityId;
+  projectileType: ProjectileKind;
   position: Vec2;
   previousPosition: Vec2;
   velocity: Vec2;
@@ -117,8 +163,35 @@ export interface ProjectileState {
   damage: number;
   age: number;
   maxAge: number;
+  splashRadius?: number;
   destroyed: boolean;
 }
+
+/** Short-lived line effect produced by a laser attack. */
+export interface LaserCombatEffectState {
+  id: EntityId;
+  effectType: "laser";
+  sourceTowerId: EntityId;
+  start: Vec2;
+  end: Vec2;
+  width: number;
+  age: number;
+  maxAge: number;
+}
+
+/** Short-lived radial effect produced by a missile explosion. */
+export interface ExplosionCombatEffectState {
+  id: EntityId;
+  effectType: "explosion";
+  sourceTowerId: EntityId;
+  position: Vec2;
+  radius: number;
+  age: number;
+  maxAge: number;
+}
+
+/** All transient combat effects that renderers may draw for feedback. */
+export type CombatEffectState = LaserCombatEffectState | ExplosionCombatEffectState;
 
 /** Coarse wave-sequence lifecycle visible through snapshots. */
 export type WaveStatus = "idle" | "waiting" | "spawning" | "complete";
@@ -174,6 +247,7 @@ export interface GameState {
   enemies: EnemyState[];
   towers: TowerState[];
   projectiles: ProjectileState[];
+  combatEffects: CombatEffectState[];
   damagePackets: DamagePacket[];
   pendingRewards: RewardPacket[];
   notices: SimulationNotice[];
@@ -239,29 +313,60 @@ export interface TowerSnapshot {
   tileId: TileId;
   position: Vec2;
   range: number;
+  attackKind: TowerAttackKind;
   cooldownRemaining: number;
 }
 
 /** Copy-safe projectile view exposed in snapshots. */
 export interface ProjectileSnapshot {
   id: EntityId;
+  projectileType: ProjectileKind;
   position: Vec2;
   previousPosition: Vec2;
   velocity: Vec2;
   radius: number;
+  splashRadius: number | null;
   destroyed: boolean;
 }
+
+/** Copy-safe line effect view exposed for rendering laser attacks. */
+export interface LaserCombatEffectSnapshot {
+  id: EntityId;
+  effectType: "laser";
+  sourceTowerId: EntityId;
+  start: Vec2;
+  end: Vec2;
+  width: number;
+  progressRatio: number;
+}
+
+/** Copy-safe radial effect view exposed for rendering missile explosions. */
+export interface ExplosionCombatEffectSnapshot {
+  id: EntityId;
+  effectType: "explosion";
+  sourceTowerId: EntityId;
+  position: Vec2;
+  radius: number;
+  progressRatio: number;
+}
+
+/** All transient combat effect snapshots available to renderers. */
+export type CombatEffectSnapshot = LaserCombatEffectSnapshot | ExplosionCombatEffectSnapshot;
 
 /** Copy-safe tower catalog entry exposed so UI can describe available builds. */
 export interface TowerCatalogEntrySnapshot {
   towerType: TowerTypeId;
+  attackKind: TowerAttackKind;
   cost: number;
   range: number;
   fireRate: number;
-  damage: number;
-  projectileSpeed: number;
-  projectileRadius: number;
-  projectileMaxAge: number;
+  damage: number | null;
+  projectileSpeed: number | null;
+  projectileRadius: number | null;
+  projectileMaxAge: number | null;
+  beamWidth: number | null;
+  splashRadius: number | null;
+  fireRateMultiplier: number | null;
   canAfford: boolean;
 }
 
@@ -295,5 +400,6 @@ export interface RunSnapshot {
   towers: TowerSnapshot[];
   towerCatalog: TowerCatalogEntrySnapshot[];
   projectiles: ProjectileSnapshot[];
+  combatEffects: CombatEffectSnapshot[];
   notices: SimulationNotice[];
 }

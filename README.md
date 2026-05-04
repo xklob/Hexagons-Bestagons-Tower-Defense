@@ -9,15 +9,15 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
 - Accepts queued commands such as `buildTower` and `startRun`.
 - Generates deterministic square, hexagon, and spiral maps from public shape and radius settings; the default run uses a spiral map at radius `4`.
-- Builds starter towers only when future spawned enemies and active enemies still have valid routes to the goal.
+- Builds basic, laser, missile, and boost towers only when future spawned enemies and active enemies still have valid routes to the goal.
 - Uses axial hex-grid pathfinding with enemy rerouting after valid board changes.
 - Moves enemies along computed paths.
-- Fires free, non-homing projectiles that use swept collision detection against enemies.
+- Runs distinct tower combat: basic bullets, piercing laser beams, missile splash explosions, and boost fire-rate auras.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
 - Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
-- Produces read-only snapshots with board, wave percentage, tower catalog, entity, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
+- Produces read-only snapshots with board, wave percentage, tower catalog, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, the board, path, towers, enemies, projectiles, canvas HUD, and canvas controls.
+- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, the board, path, tower picker, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
 
 ## Repository Layout
 
@@ -66,7 +66,7 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose square, hexagon, or spiral plus a supported radius before the first start, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, and builds towers through the selected-tile HUD panel after setup is locked.
+Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose square, hexagon, or spiral plus a supported radius before the first start, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, chooses between basic, laser, missile, and boost towers, and builds through the selected-tile HUD panel after setup is locked.
 
 ## Public API
 
@@ -83,7 +83,7 @@ run.tick(FIXED_DT);
 const snapshot = run.getSnapshot();
 const waveNumber = snapshot.wave.currentWaveNumber;
 const waveProgress = snapshot.wave.progressRatio;
-const starterTower = snapshot.towerCatalog[0];
+const basicTower = snapshot.towerCatalog.find((tower) => tower.towerType === "basic");
 const mapShape = snapshot.board.mapSettings.shape;
 
 const customRun = new RunController(createGameState({ shape: "hexagon", radius: 3 }));
@@ -97,10 +97,10 @@ For repeatable engine scenarios, use `runScenario`:
 import { runScenario } from "edhb";
 
 const result = runScenario({
-  name: "starter tower wave",
+  name: "basic tower wave",
   ticks: 601,
   commands: [
-    { atTick: 0, command: { type: "buildTower", tileId: "1,0" } },
+    { atTick: 0, command: { type: "buildTower", tileId: "1,0", towerType: "basic" } },
     { atTick: 1, command: { type: "startRun" } }
   ]
 });

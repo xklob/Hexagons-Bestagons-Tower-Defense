@@ -24,10 +24,13 @@ import type {
   SimulationNotice,
   SimulationNoticeCode,
   TileId,
+  TowerAttackDefinition,
   TowerState
 } from "../game/types.js";
 
 const EPSILON = 0.0001;
+const LASER_EFFECT_MAX_AGE = 0.18;
+const EXPLOSION_EFFECT_MAX_AGE = 0.24;
 
 /** Runs one deterministic simulation tick against the mutable game state. */
 export class Simulation {
@@ -49,6 +52,7 @@ export class Simulation {
     const waveAdvance = advanceWaveSpawning(state, dt, (prefix) => nextEntityId(state, prefix));
     this.moveEnemies(state, waveAdvance.enemyMovementDt);
     this.updateTowerCooldowns(state, dt);
+    this.ageCombatEffects(state, dt);
     this.fireReadyTowers(state);
     this.moveProjectiles(state, dt);
     this.resolveProjectileCollisions(state);
@@ -83,7 +87,7 @@ export class Simulation {
    */
   private applyBuildTower(state: GameState, command: BuildTowerCommand): void {
     const tile = state.board.tiles[command.tileId];
-    const towerDefinition = getTowerDefinition(command.towerType ?? "starter");
+    const towerDefinition = getTowerDefinition(command.towerType ?? "basic");
 
     if (!tile) {
       pushNotice(state, "buildRejectedInvalidTile", command.commandId, command.tileId);
@@ -214,14 +218,14 @@ export class Simulation {
   }
 
   /**
-   * Lets ready towers choose targets and launch free, non-homing projectiles.
+   * Lets ready towers choose targets and perform their attack behavior.
    *
-   * Projectiles remember their starting position for the current tick so the
-   * collision system can later sweep from previous to current position.
+   * Basic and missile towers launch free, non-homing projectiles. Laser towers
+   * queue immediate line damage. Boost towers never attack directly.
    */
   private fireReadyTowers(state: GameState): void {
     for (const tower of state.towers) {
-      if (tower.cooldownRemaining > 0) {
+      if (tower.cooldownRemaining > 0 || tower.attack.kind === "boost") {
         continue;
       }
 
@@ -231,30 +235,119 @@ export class Simulation {
         continue;
       }
 
-      const direction = normalize(subtract(target.position, tower.position));
+      const fired = this.fireTowerAtTarget(state, tower, target);
 
-      // A zero vector would create a stationary projectile, so skip perfectly overlapping shots.
-      if (direction.x === 0 && direction.y === 0) {
+      if (fired) {
+        // Fire rate is shots per second, so cooldown is the inverse interval between shots.
+        tower.cooldownRemaining = 1 / getEffectiveFireRate(state, tower);
+      }
+    }
+  }
+
+  /** Routes one ready tower to the concrete attack implementation for its mode. */
+  private fireTowerAtTarget(state: GameState, tower: TowerState, target: EnemyState): boolean {
+    if (tower.attack.kind === "laser") {
+      return this.fireLaser(state, tower, target);
+    }
+
+    if (tower.attack.kind === "bullet" || tower.attack.kind === "missile") {
+      return this.fireProjectile(state, tower, target);
+    }
+
+    return false;
+  }
+
+  /**
+   * Launches a free projectile from a basic or missile tower.
+   *
+   * The projectile remembers its starting position for the current tick so the
+   * collision system can later sweep from previous to current position.
+   */
+  private fireProjectile(state: GameState, tower: TowerState, target: EnemyState): boolean {
+    if (tower.attack.kind !== "bullet" && tower.attack.kind !== "missile") {
+      return false;
+    }
+
+    const direction = normalize(subtract(target.position, tower.position));
+
+    // A zero vector would create a stationary projectile, so skip perfectly overlapping shots.
+    if (direction.x === 0 && direction.y === 0) {
+      return false;
+    }
+
+    const projectile: ProjectileState = {
+      id: nextEntityId(state, "projectile"),
+      sourceTowerId: tower.id,
+      projectileType: tower.attack.kind === "missile" ? "missile" : "bullet",
+      position: copyVec2(tower.position),
+      previousPosition: copyVec2(tower.position),
+      velocity: scale(direction, tower.attack.projectileSpeed),
+      radius: tower.attack.projectileRadius,
+      damage: tower.attack.damage,
+      age: 0,
+      maxAge: tower.attack.projectileMaxAge,
+      destroyed: false
+    };
+
+    if (tower.attack.kind === "missile") {
+      projectile.splashRadius = tower.attack.splashRadius;
+    }
+
+    state.projectiles.push(projectile);
+    return true;
+  }
+
+  /**
+   * Applies one instant laser beam through the target and out to tower range.
+   *
+   * The beam uses circle-vs-segment checks against every active enemy so a
+   * single shot can pierce several enemies without depending on scan order.
+   */
+  private fireLaser(state: GameState, tower: TowerState, target: EnemyState): boolean {
+    if (tower.attack.kind !== "laser") {
+      return false;
+    }
+
+    const direction = normalize(subtract(target.position, tower.position));
+
+    // A zero-length beam would have no stable facing direction.
+    if (direction.x === 0 && direction.y === 0) {
+      return false;
+    }
+
+    const start = copyVec2(tower.position);
+    const end = add(start, scale(direction, tower.range));
+
+    state.combatEffects.push({
+      id: nextEntityId(state, "effect"),
+      effectType: "laser",
+      sourceTowerId: tower.id,
+      start,
+      end,
+      width: tower.attack.beamWidth,
+      age: 0,
+      maxAge: LASER_EFFECT_MAX_AGE
+    });
+
+    for (const enemy of state.enemies) {
+      if (!isActiveEnemy(enemy)) {
         continue;
       }
 
-      const projectile: ProjectileState = {
-        id: nextEntityId(state, "projectile"),
-        sourceTowerId: tower.id,
-        position: copyVec2(tower.position),
-        previousPosition: copyVec2(tower.position),
-        velocity: scale(direction, tower.projectileSpeed),
-        radius: tower.projectileRadius,
-        damage: tower.damage,
-        age: 0,
-        maxAge: tower.projectileMaxAge,
-        destroyed: false
-      };
+      const hit = findSegmentCircleIntersection(start, end, enemy.position, enemy.radius + tower.attack.beamWidth / 2);
 
-      state.projectiles.push(projectile);
-      // Fire rate is shots per second, so cooldown is the inverse interval between shots.
-      tower.cooldownRemaining = 1 / tower.fireRate;
+      if (!hit) {
+        continue;
+      }
+
+      state.damagePackets.push({
+        sourceId: tower.id,
+        targetId: enemy.id,
+        amount: tower.attack.damage
+      });
     }
+
+    return true;
   }
 
   /**
@@ -296,6 +389,7 @@ export class Simulation {
 
       // `t` is the hit fraction from previousPosition (0) to position (1).
       let bestHit: { enemy: EnemyState; t: number } | null = null;
+      let bestHitPoint = projectile.position;
 
       for (const enemy of state.enemies) {
         if (!isActiveEnemy(enemy)) {
@@ -317,6 +411,7 @@ export class Simulation {
         // Keep the closest hit along this tick's travel segment.
         if (!bestHit || hit.t < bestHit.t) {
           bestHit = { enemy, t: hit.t };
+          bestHitPoint = hit.point;
         }
       }
 
@@ -325,10 +420,48 @@ export class Simulation {
       }
 
       projectile.destroyed = true;
+
+      if (projectile.projectileType === "missile" && projectile.splashRadius !== undefined) {
+        this.resolveMissileExplosion(state, projectile, bestHitPoint);
+        continue;
+      }
+
       // Damage is deferred so collision detection does not mutate enemy health mid-scan.
       state.damagePackets.push({
         sourceId: projectile.sourceTowerId,
         targetId: bestHit.enemy.id,
+        amount: projectile.damage
+      });
+    }
+  }
+
+  /** Queues missile splash damage and records the explosion effect for snapshots. */
+  private resolveMissileExplosion(state: GameState, projectile: ProjectileState, position: ProjectileState["position"]): void {
+    const splashRadius = projectile.splashRadius ?? 0;
+
+    state.combatEffects.push({
+      id: nextEntityId(state, "effect"),
+      effectType: "explosion",
+      sourceTowerId: projectile.sourceTowerId,
+      position: copyVec2(position),
+      radius: splashRadius,
+      age: 0,
+      maxAge: EXPLOSION_EFFECT_MAX_AGE
+    });
+
+    for (const enemy of state.enemies) {
+      if (!isActiveEnemy(enemy)) {
+        continue;
+      }
+
+      // Include the enemy collision radius so splash behaves like a physical area effect.
+      if (distance(enemy.position, position) > splashRadius + enemy.radius) {
+        continue;
+      }
+
+      state.damagePackets.push({
+        sourceId: projectile.sourceTowerId,
+        targetId: enemy.id,
         amount: projectile.damage
       });
     }
@@ -345,6 +478,15 @@ export class Simulation {
         projectile.destroyed = true;
       }
     }
+  }
+
+  /** Advances short-lived combat visuals and removes effects whose display time elapsed. */
+  private ageCombatEffects(state: GameState, dt: number): void {
+    for (const effect of state.combatEffects) {
+      effect.age += dt;
+    }
+
+    state.combatEffects = state.combatEffects.filter((effect) => effect.age < effect.maxAge);
   }
 
   /**
@@ -423,11 +565,36 @@ function createTower(
     range: definition.range,
     fireRate: definition.fireRate,
     cooldownRemaining: 0,
-    projectileSpeed: definition.projectileSpeed,
-    projectileRadius: definition.projectileRadius,
-    projectileMaxAge: definition.projectileMaxAge,
-    damage: definition.damage
+    attack: cloneTowerAttack(definition.attack)
   };
+}
+
+/** Copies a tower attack definition so placed towers do not share nested content objects. */
+function cloneTowerAttack(attack: TowerAttackDefinition): TowerAttackDefinition {
+  return { ...attack };
+}
+
+/**
+ * Calculates a tower's fire rate after nearby boost support is considered.
+ *
+ * Boost towers do not stack in v1; the strongest in-range multiplier wins.
+ */
+function getEffectiveFireRate(state: GameState, tower: TowerState): number {
+  let multiplier = 1;
+
+  for (const supportTower of state.towers) {
+    if (supportTower.attack.kind !== "boost" || supportTower.id === tower.id) {
+      continue;
+    }
+
+    if (distanceSquared(tower.position, supportTower.position) > supportTower.range * supportTower.range) {
+      continue;
+    }
+
+    multiplier = Math.max(multiplier, supportTower.attack.fireRateMultiplier);
+  }
+
+  return tower.fireRate * multiplier;
 }
 
 /**

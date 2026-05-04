@@ -59,6 +59,7 @@ export function createGameState(settings: Partial<MapGenerationSettings> = DEFAU
     enemies: [],
     towers: [],
     projectiles: [],
+    combatEffects: [],
     damagePackets: [],
     pendingRewards: [],
     notices: [],

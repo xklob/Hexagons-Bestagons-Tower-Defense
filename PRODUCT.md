@@ -6,7 +6,7 @@
 
 EDHB is an early local prototype for a 2D hex tower-defense game. It is currently for developers and agents building deterministic game rules and the first browser rendering surface.
 
-The product helps contributors run and validate deterministic tower-defense scenarios in TypeScript, then inspect a small Pixi.js starter that renders those snapshots in the browser. A successful current outcome is a reproducible simulation run where commands create towers, start an authored wave sequence, reroute enemies, fire projectiles, apply damage, expose the result through snapshots, and let the starter display that state without owning game rules.
+The product helps contributors run and validate deterministic tower-defense scenarios in TypeScript, then inspect a small Pixi.js starter that renders those snapshots in the browser. A successful current outcome is a reproducible simulation run where commands create different tower types, start an authored wave sequence, reroute enemies, apply bullets, lasers, missiles, boost auras, damage, and rewards, expose the result through snapshots, and let the starter display that state without owning game rules.
 
 ## 2. Users and Jobs To Be Done
 
@@ -33,9 +33,13 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 `Core`: Fresh runs are created from deterministic map settings. The supported shapes are square, hexagon, and spiral. Square and hexagon maps accept radius values from `2` through `6`; spiral maps accept radius values from `4` through `6`. The default run uses `{ shape: "spiral", radius: 4 }`. Spiral maps start from a true hex outline and remove an interior spiral wall so the remaining board routes from an outside entrance to the exact center goal tile `0,0`.
 
-### Projectiles and Collision
+### Initial Tower Diversity
 
-`Core`: Starter towers fire free, non-homing projectiles. Projectiles use swept segment-against-circle collision so fast bullets do not pass through enemies between ticks. A projectile can hit a different enemy than the one that informed the initial aim.
+`Core`: Default tower content includes four tower types. `basic` towers fire free, non-homing bullet projectiles. `laser` towers apply instant piercing line damage through every enemy intersecting the beam segment. `missile` towers fire non-homing missiles that explode on first enemy hit and damage enemies inside the splash radius. `boost` towers do not damage enemies directly; they apply a non-stacking fire-rate aura to nearby non-boost towers when those towers reset cooldowns.
+
+### Projectiles, Effects, and Collision
+
+`Core`: Bullet and missile projectiles use swept segment-against-circle collision so fast shots do not pass through enemies between ticks. A projectile can hit a different enemy than the one that informed the initial aim. Laser beams and missile explosions create short-lived structured combat effects for renderers; those effects do not drive game rules.
 
 ### Damage and Economy
 
@@ -47,7 +51,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Snapshots and Notices
 
-`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, generated map settings, path, towers, tower catalog, enemies, projectiles, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower cost, tower range, tower fire rate, tower damage, projectile speed, projectile radius, projectile max age, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
+`Core`: `RunSnapshot` exposes tick, time, status, health, money, wave progress, board, generated map settings, path, towers, tower catalog, enemies, projectiles, combat effects, render-relevant board and entity stats, and structured `SimulationNotice` records. The wave progress fields include current wave identity, current wave number, total wave count, remaining unspawned enemies, spawned and cleared counts, countdowns for the next spawn or wave, and a normalized progress ratio. The render-relevant stats include the board tile radius, tower type, tower attack kind, tower cost, tower range, tower fire rate, tower damage, projectile speed, projectile radius, projectile max age, laser beam width, missile splash radius, boost fire-rate multiplier, enemy type, enemy maximum health, and enemy radius so frontend code does not copy gameplay constants. Notices use stable codes such as `buildRejectedNoPath`; user-facing UI text is not part of the current simulation product.
 
 ### Scenario Replay Tooling
 
@@ -55,7 +59,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Pixi Frontend Starter
 
-`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter previews the generated default spiral map, offers pre-run canvas controls for square, hexagon, or spiral shape plus radius, creates a `RunController` from the selected settings when Start is pressed, and then renders the board, route, towers, enemies, projectiles, canvas HUD, wave percentage, selected-tile details, tower catalog stats, notices, and canvas controls for start, pause/resume, reset, and build. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command after setup is locked. Gameplay scale, map settings, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
+`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter previews the generated default spiral map, offers pre-run canvas controls for square, hexagon, or spiral shape plus radius, creates a `RunController` from the selected settings when Start is pressed, and then renders the board, route, tower picker, towers, enemies, projectiles, laser beams, missile explosions, boost aura rings, canvas HUD, wave percentage, selected-tile details, tower catalog stats, notices, and canvas controls for start, pause/resume, reset, and build. Board clicks select tiles; building happens from the selected-tile HUD panel through the public `buildTower` command after setup is locked. Gameplay scale, map settings, tower stats, range, health, wave, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, or complete game interface.
 
 ### Agent Runtime Defaults
 
@@ -83,7 +87,7 @@ A contributor runs `npm run dev`, opens the local Vite URL, chooses generated ma
 
 - The frontend is an early Pixi.js and `@pixi/ui` browser game surface. It is intended to grow into a feature-complete, polished, playable desktop and mobile game UI, but the current implementation still lacks many final interaction, accessibility, rendering, content, and deployment features.
 - There is no audio layer, VFX layer, persistence, save/load system, content editor, or deployed application.
-- Only deterministic square, hexagon, and spiral generated map shapes are implemented. There is no seeded terrain, live map regeneration, map editor, or saved map format. Only one starter tower and one enemy type are implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
+- Only deterministic square, hexagon, and spiral generated map shapes are implemented. There is no seeded terrain, live map regeneration, map editor, or saved map format. The initial tower set includes basic, laser, missile, and boost towers, but there are no upgrades, status effects, tower synergies beyond boost fire-rate support, or complete balance model. Only one enemy type is implemented. The default run has twenty authored waves, but they all currently use the drone enemy type. Current content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
 - The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
 - `SimulationNotice` codes are not end-user copy. Frontend layers translate them into readable messages.

@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAP_GENERATION_SETTINGS,
+  FIXED_DT,
   MAP_RADIUS_LIMITS,
   RunController,
   createDefaultGameState,
@@ -19,7 +20,7 @@ import {
 } from "../src/index.js";
 import { DEFAULT_GAME_CONTENT } from "../src/backend/game/content.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
-import type { EnemyState, GameState, ProjectileState } from "../src/backend/game/types.js";
+import type { EnemyState, GameState, ProjectileState, TowerState, TowerTypeId } from "../src/backend/game/types.js";
 
 /** Verifies deterministic map generation before simulation systems consume the board. */
 describe("generated maps", () => {
@@ -98,25 +99,31 @@ describe("hex pathing and tower builds", () => {
     const run = new RunController();
 
     expect(run.getSnapshot().board.tileRadius).toBe(32);
-    expect(run.getSnapshot().towerCatalog).toEqual([
-      {
-        towerType: "starter",
-        cost: 10,
-        range: 125,
-        fireRate: 1.5,
-        damage: 12,
-        projectileSpeed: 260,
-        projectileRadius: 4,
-        projectileMaxAge: 2.5,
-        canAfford: true
-      }
+    expect(run.getSnapshot().towerCatalog.map((tower) => tower.towerType)).toEqual([
+      "basic",
+      "laser",
+      "missile",
+      "boost"
     ]);
+    expect(run.getSnapshot().towerCatalog[0]).toMatchObject({
+      towerType: "basic",
+      attackKind: "bullet",
+      cost: 10,
+      range: 125,
+      fireRate: 1.5,
+      damage: 12,
+      projectileSpeed: 260,
+      projectileRadius: 4,
+      projectileMaxAge: 2.5,
+      canAfford: true
+    });
 
     run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "content-tower" });
     run.tick();
 
     expect(run.getSnapshot().towers[0]).toMatchObject({
-      towerType: "starter",
+      towerType: "basic",
+      attackKind: "bullet",
       range: 125
     });
 
@@ -145,9 +152,47 @@ describe("hex pathing and tower builds", () => {
     const run = new RunController(state);
 
     expect(run.getSnapshot().towerCatalog[0]).toMatchObject({
-      towerType: "starter",
+      towerType: "basic",
       cost: 10,
       canAfford: false
+    });
+  });
+
+  it("builds every initial tower type and spends their typed costs", () => {
+    // A missing towerType remains a public shorthand for the basic tower.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "basic-default" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "0,-1", towerType: "laser", commandId: "laser" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "1,-1", towerType: "missile", commandId: "missile" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "1,0", towerType: "boost", commandId: "boost" });
+    run.tick();
+
+    const snapshot = run.getSnapshot();
+    expect(snapshot.notices).toEqual([]);
+    expect(snapshot.money).toBe(0);
+    expect(snapshot.towers.map((tower) => tower.towerType)).toEqual(["basic", "laser", "missile", "boost"]);
+    expect(snapshot.towers.map((tower) => tower.attackKind)).toEqual(["bullet", "laser", "missile", "boost"]);
+  });
+
+  it("rejects higher-cost typed towers when money is insufficient", () => {
+    // Cost checks must use the selected tower definition, not the basic tower cost.
+    const state = createDefaultGameState();
+    state.player.money = 20;
+    const run = new RunController(state);
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "laser", commandId: "too-expensive" });
+    run.tick();
+
+    expect(run.getSnapshot().towers).toHaveLength(0);
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "buildRejectedInsufficientMoney",
+      commandId: "too-expensive",
+      tileId: "-1,0",
+      tick: 0
     });
   });
 
@@ -548,6 +593,77 @@ describe("free projectile collision", () => {
   });
 });
 
+/** Verifies the initial diverse tower behaviors beyond basic bullets. */
+describe("initial tower diversity combat", () => {
+  it("laser beams damage every active enemy intersecting the beam line", () => {
+    // The laser aims at the first in-range enemy and pierces other enemies along the same segment.
+    const state = createCollisionState([
+      makeEnemy("enemy-target", { x: 90, y: 0 }),
+      makeEnemy("enemy-pierced", { x: 45, y: 5 }),
+      makeEnemy("enemy-off-line", { x: 60, y: 40 })
+    ]);
+    state.towers.push(makeTower("tower-laser", "laser", { x: 0, y: 0 }, 145));
+
+    new Simulation().tick(state, [], 0);
+
+    expect(state.enemies.find((enemy) => enemy.id === "enemy-target")?.hp).toBe(10);
+    expect(state.enemies.find((enemy) => enemy.id === "enemy-pierced")?.hp).toBe(10);
+    expect(state.enemies.find((enemy) => enemy.id === "enemy-off-line")?.hp).toBe(18);
+    expect(state.combatEffects).toContainEqual(
+      expect.objectContaining({
+        effectType: "laser",
+        sourceTowerId: "tower-laser"
+      })
+    );
+  });
+
+  it("missile explosions damage enemies inside splash radius", () => {
+    // A missile stops on the first swept collision, then applies area damage around that hit point.
+    const state = createCollisionState([
+      makeEnemy("enemy-direct-hit", { x: 50, y: 0 }),
+      makeEnemy("enemy-splashed", { x: 70, y: 20 }),
+      makeEnemy("enemy-outside-splash", { x: 130, y: 90 })
+    ]);
+    state.projectiles.push({
+      ...makeProjectile({ x: 0, y: 0 }, { x: 260, y: 0 }, 16),
+      projectileType: "missile",
+      radius: 6,
+      splashRadius: 44
+    });
+
+    new Simulation().tick(state, [], 0.25);
+
+    expect(state.enemies.find((enemy) => enemy.id === "enemy-direct-hit")?.hp).toBe(2);
+    expect(state.enemies.find((enemy) => enemy.id === "enemy-splashed")?.hp).toBe(2);
+    expect(state.enemies.find((enemy) => enemy.id === "enemy-outside-splash")?.hp).toBe(18);
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.combatEffects).toContainEqual(
+      expect.objectContaining({
+        effectType: "explosion",
+        sourceTowerId: "tower-test",
+        radius: 44
+      })
+    );
+  });
+
+  it("boost towers increase nearby non-boost tower fire rate without firing directly", () => {
+    // Compare identical combat setups so the only difference is the nearby boost aura.
+    const unboostedState = createBoostComparisonState(false);
+    const boostedState = createBoostComparisonState(true);
+
+    for (let i = 0; i < 180; i += 1) {
+      new Simulation().tick(unboostedState, [], FIXED_DT);
+      new Simulation().tick(boostedState, [], FIXED_DT);
+    }
+
+    const unboostedEnemy = unboostedState.enemies[0];
+    const boostedEnemy = boostedState.enemies[0];
+
+    expect(boostedState.towers.find((tower) => tower.towerType === "boost")?.cooldownRemaining).toBe(0);
+    expect(boostedEnemy?.hp).toBeLessThan(unboostedEnemy?.hp ?? Number.NEGATIVE_INFINITY);
+  });
+});
+
 /** Verifies that identical command streams produce identical public snapshots. */
 describe("deterministic run snapshots", () => {
   it("replays the same command sequence into the same snapshot sequence", () => {
@@ -622,6 +738,86 @@ function makeEnemy(id: string, position: { x: number; y: number }): EnemyState {
   };
 }
 
+/** Builds a focused tower record for direct simulation combat tests. */
+function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y: number }, range: number): TowerState {
+  const base = {
+    id,
+    towerType,
+    tileId: "0,0",
+    position,
+    range,
+    cooldownRemaining: 0
+  };
+
+  if (towerType === "laser") {
+    return {
+      ...base,
+      fireRate: 0.9,
+      attack: {
+        kind: "laser",
+        damage: 8,
+        beamWidth: 12
+      }
+    };
+  }
+
+  if (towerType === "missile") {
+    return {
+      ...base,
+      fireRate: 0.6,
+      attack: {
+        kind: "missile",
+        damage: 16,
+        projectileSpeed: 190,
+        projectileRadius: 6,
+        projectileMaxAge: 3.2,
+        splashRadius: 44
+      }
+    };
+  }
+
+  if (towerType === "boost") {
+    return {
+      ...base,
+      fireRate: 0,
+      attack: {
+        kind: "boost",
+        fireRateMultiplier: 1.35
+      }
+    };
+  }
+
+  return {
+    ...base,
+    fireRate: 1.5,
+    attack: {
+      kind: "bullet",
+      damage: 12,
+      projectileSpeed: 260,
+      projectileRadius: 4,
+      projectileMaxAge: 2.5
+    }
+  };
+}
+
+/** Creates paired states where only one has a boost aura near the basic tower. */
+function createBoostComparisonState(withBoost: boolean): GameState {
+  const enemy = {
+    ...makeEnemy("enemy-durable", { x: 100, y: 0 }),
+    hp: 1000,
+    maxHp: 1000
+  };
+  const state = createCollisionState([enemy]);
+
+  state.towers.push(makeTower("tower-basic", "basic", { x: 0, y: 0 }, 125));
+
+  if (withBoost) {
+    state.towers.push(makeTower("tower-boost", "boost", { x: 0, y: 50 }, 115));
+  }
+
+  return state;
+}
+
 /** Builds a projectile with caller-controlled motion for collision tests. */
 function makeProjectile(
   position: { x: number; y: number },
@@ -631,6 +827,7 @@ function makeProjectile(
   return {
     id: "projectile-test",
     sourceTowerId: "tower-test",
+    projectileType: "bullet",
     position: { ...position },
     previousPosition: { ...position },
     velocity,
