@@ -124,7 +124,16 @@ describe("hex pathing and tower builds", () => {
     expect(run.getSnapshot().towers[0]).toMatchObject({
       towerType: "basic",
       attackKind: "bullet",
-      range: 125
+      range: 125,
+      fireRate: 1.5,
+      effectiveFireRate: 1.5,
+      damage: 12,
+      projectileSpeed: 260,
+      projectileRadius: 4,
+      projectileMaxAge: 2.5,
+      beamWidth: null,
+      splashRadius: null,
+      fireRateMultiplier: null
     });
 
     run.enqueueCommand({ type: "startRun", commandId: "content-run" });
@@ -155,6 +164,37 @@ describe("hex pathing and tower builds", () => {
       towerType: "basic",
       cost: 10,
       canAfford: false
+    });
+  });
+
+  it("exposes placed tower inspection stats with boost-adjusted fire rate", () => {
+    // Placed tower snapshots should expose actual support-adjusted values for the Pixi inspection panel.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "basic" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "0,-1", towerType: "boost", commandId: "boost" });
+    run.tick();
+
+    const snapshot = run.getSnapshot();
+    const basicTower = snapshot.towers.find((tower) => tower.towerType === "basic");
+    const boostTower = snapshot.towers.find((tower) => tower.towerType === "boost");
+
+    expect(basicTower).toMatchObject({
+      tileId: "-1,0",
+      range: 125,
+      fireRate: 1.5,
+      damage: 12,
+      fireRateMultiplier: null
+    });
+    expect(basicTower?.effectiveFireRate).toBeCloseTo(1.5 * 1.35);
+    expect(boostTower).toMatchObject({
+      tileId: "0,-1",
+      attackKind: "boost",
+      damage: null,
+      fireRate: 0,
+      effectiveFireRate: 0,
+      fireRateMultiplier: 1.35
     });
   });
 

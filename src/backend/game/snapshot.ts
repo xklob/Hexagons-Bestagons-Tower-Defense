@@ -6,6 +6,8 @@
  * without accidentally mutating live simulation data.
  */
 
+import { DEFAULT_GAME_CONTENT, getWaveDefinition } from "./content.js";
+import { getEffectiveFireRate } from "./towerStats.js";
 import type {
   BoardTileSnapshot,
   CombatEffectSnapshot,
@@ -17,7 +19,6 @@ import type {
   TowerSnapshot,
   WaveSnapshot
 } from "./types.js";
-import { DEFAULT_GAME_CONTENT, getWaveDefinition } from "./content.js";
 
 /** Builds the complete public view for the current tick. */
 export function buildSnapshot(state: GameState): RunSnapshot {
@@ -38,7 +39,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
       tiles: Object.values(state.board.tiles).map(toBoardTileSnapshot)
     },
     enemies: state.enemies.map(toEnemySnapshot),
-    towers: state.towers.map(toTowerSnapshot),
+    towers: state.towers.map((tower) => toTowerSnapshot(tower, state.towers)),
     towerCatalog: buildTowerCatalogSnapshot(state),
     projectiles: state.projectiles.map(toProjectileSnapshot),
     combatEffects: state.combatEffects.map(toCombatEffectSnapshot),
@@ -129,14 +130,26 @@ function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
 }
 
 /** Copies the public tower fields without exposing mutable tower records. */
-function toTowerSnapshot(tower: GameState["towers"][number]): TowerSnapshot {
+function toTowerSnapshot(
+  tower: GameState["towers"][number],
+  towers: readonly GameState["towers"][number][]
+): TowerSnapshot {
   return {
     id: tower.id,
     towerType: tower.towerType,
     tileId: tower.tileId,
     position: { ...tower.position },
     range: tower.range,
+    fireRate: tower.fireRate,
+    effectiveFireRate: getEffectiveFireRate(towers, tower),
     attackKind: tower.attack.kind,
+    damage: "damage" in tower.attack ? tower.attack.damage : null,
+    projectileSpeed: "projectileSpeed" in tower.attack ? tower.attack.projectileSpeed : null,
+    projectileRadius: "projectileRadius" in tower.attack ? tower.attack.projectileRadius : null,
+    projectileMaxAge: "projectileMaxAge" in tower.attack ? tower.attack.projectileMaxAge : null,
+    beamWidth: tower.attack.kind === "laser" ? tower.attack.beamWidth : null,
+    splashRadius: tower.attack.kind === "missile" ? tower.attack.splashRadius : null,
+    fireRateMultiplier: tower.attack.kind === "boost" ? tower.attack.fireRateMultiplier : null,
     cooldownRemaining: tower.cooldownRemaining
   };
 }

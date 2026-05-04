@@ -17,6 +17,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/game/createDefaultGameState.ts` - Generated board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
+- `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/backend/simulation/Simulation.ts` - Ordered tick orchestration and current game-rule systems.
 - `src/backend/simulation/waves.ts` - Wave-sequence start, countdown, spawning, and auto-advance helpers.
@@ -58,7 +59,7 @@ External callers enqueue commands. The backend simulation consumes those command
 3. Pressing Start locks the selected settings for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
 4. Pixi board input selects tiles, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun` and `buildTower`.
 5. The frontend advances the controller with `FIXED_DT`.
-6. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
+6. The frontend redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, tower picker state, occupied-tower details, canvas controls, wave percentage, tower catalog stats, generated-map setup, and notices from the latest `RunSnapshot`.
 7. Human-facing notice text is created in the frontend from structured `SimulationNotice` codes.
 
 ### Wave Sequence
@@ -93,6 +94,7 @@ External callers enqueue commands. The backend simulation consumes those command
 3. The laser attack also creates a short-lived combat-effect record for frontend rendering.
 4. A boost tower does not select enemies or deal damage.
 5. When a nearby non-boost tower fires, the simulation checks in-range boost towers and applies the strongest fire-rate multiplier to the cooldown reset. Boosts do not stack and do not change already-running cooldowns.
+6. The same boost-adjusted fire-rate helper feeds placed tower snapshots so the frontend can show the current actual fire rate without reimplementing boost rules.
 
 ### Scenario Replay
 
@@ -133,7 +135,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSettings`, `towerCatalog` entries, placed tower stats, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for those values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
