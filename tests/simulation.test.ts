@@ -20,7 +20,7 @@ import {
 } from "../src/index.js";
 import { DEFAULT_GAME_CONTENT } from "../src/backend/game/content.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
-import type { EnemyState, GameState, ProjectileState, TowerState, TowerTypeId } from "../src/backend/game/types.js";
+import type { EnemyState, GameState, ProjectileState, RunStatus, TowerState, TowerTypeId } from "../src/backend/game/types.js";
 
 /** Verifies deterministic map generation before simulation systems consume the board. */
 describe("generated maps", () => {
@@ -94,6 +94,87 @@ describe("hex pathing and tower builds", () => {
     expect(snapshot.notices).toEqual([]);
   });
 
+  it("sells a tower for a half-cost refund and frees its tile", () => {
+    // Selling uses public commands and should update economy, occupancy, and placed tower snapshots together.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "build" });
+    run.tick();
+
+    const afterBuild = run.getSnapshot();
+    expect(afterBuild.towers[0]).toMatchObject({
+      tileId: "-1,0",
+      sellRefund: 5
+    });
+    expect(afterBuild.money).toBe(90);
+    expect(afterBuild.board.tiles.find((tile) => tile.id === "-1,0")?.blocked).toBe(true);
+
+    run.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "sell" });
+    run.tick();
+
+    const afterSell = run.getSnapshot();
+    expect(afterSell.towers).toHaveLength(0);
+    expect(afterSell.money).toBe(95);
+    expect(afterSell.board.tiles.find((tile) => tile.id === "-1,0")?.blocked).toBe(false);
+    expect(afterSell.notices).toEqual([]);
+  });
+
+  it("rejects invalid or empty sell targets with structured notices", () => {
+    // The command reports why no sale happened instead of silently ignoring bad UI or caller input.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "sellTower", tileId: "missing", commandId: "invalid" });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "sellRejectedInvalidTile",
+      commandId: "invalid",
+      tileId: "missing",
+      tick: 0
+    });
+
+    run.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "empty" });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "sellRejectedNoTower",
+      commandId: "empty",
+      tileId: "-1,0",
+      tick: 1
+    });
+  });
+
+  it("rejects selling after terminal win or loss states", () => {
+    // Terminal snapshots should stay stable even if a caller submits a late sell command.
+    const wonRun = new RunController(createTerminalTowerState("won"));
+    expect(wonRun.getSnapshot().status).toBe("won");
+
+    wonRun.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "sell-won" });
+    wonRun.tick();
+
+    expect(wonRun.getSnapshot().towers).toHaveLength(1);
+    expect(wonRun.getSnapshot().notices).toContainEqual({
+      code: "sellRejectedRunTerminal",
+      commandId: "sell-won",
+      tileId: "-1,0",
+      tick: 0
+    });
+
+    const lostRun = new RunController(createTerminalTowerState("lost"));
+    expect(lostRun.getSnapshot().status).toBe("lost");
+
+    lostRun.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "sell-lost" });
+    lostRun.tick();
+
+    expect(lostRun.getSnapshot().towers).toHaveLength(1);
+    expect(lostRun.getSnapshot().notices).toContainEqual({
+      code: "sellRejectedRunTerminal",
+      commandId: "sell-lost",
+      tileId: "-1,0",
+      tick: 0
+    });
+  });
+
   it("exposes render-relevant content values through public snapshots", () => {
     // The frontend should draw from snapshot data, not from copied gameplay constants.
     const run = new RunController();
@@ -133,7 +214,8 @@ describe("hex pathing and tower builds", () => {
       projectileMaxAge: 2.5,
       beamWidth: null,
       splashRadius: null,
-      fireRateMultiplier: null
+      fireRateMultiplier: null,
+      sellRefund: 5
     });
 
     run.enqueueCommand({ type: "startRun", commandId: "content-run" });
@@ -284,6 +366,31 @@ describe("hex pathing and tower builds", () => {
     expect(afterReroute?.route).not.toContain("-1,0");
     expect(afterReroute?.routeIndex).toBe(1);
     expect(afterReroute?.position.x).toBeGreaterThan(beforeReroute?.position.x ?? Number.POSITIVE_INFINITY);
+  });
+
+  it("reroutes active enemies immediately when a sold tower reopens a shorter path", () => {
+    // Selling is the inverse board change of building, so active enemies should pick up reopened routes.
+    const run = new RunController(createGameState({ shape: "square", radius: 2 }));
+
+    run.enqueueCommand({ type: "startRun", commandId: "run" });
+    run.tick();
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "block-route" });
+    run.tick();
+
+    const afterBuild = run.getSnapshot();
+    expect(afterBuild.enemies[0]?.route).not.toContain("-1,0");
+    expect(afterBuild.board.currentPath).not.toContain("-1,0");
+
+    run.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "open-route" });
+    run.tick();
+
+    const afterSell = run.getSnapshot();
+    expect(afterSell.notices).toEqual([]);
+    expect(afterSell.towers).toHaveLength(0);
+    expect(afterSell.money).toBe(95);
+    expect(afterSell.board.currentPath).toContain("-1,0");
+    expect(afterSell.enemies[0]?.route).toContain("-1,0");
+    expect(afterSell.enemies[0]?.routeIndex).toBe(1);
   });
 
   it("rejects a build only when future spawns would have no route to the goal", () => {
@@ -754,6 +861,26 @@ function createFastLeakState(totalWaves: number, health = 1000): GameState {
   state.player.health = health;
   state.wave.totalWaves = totalWaves;
   state.board.currentPath = [state.board.entranceTileId];
+
+  return state;
+}
+
+/** Creates a terminal run that still has a placed tower for sell rejection tests. */
+function createTerminalTowerState(status: Extract<RunStatus, "won" | "lost">): GameState {
+  const state = createDefaultGameState();
+  const tile = state.board.tiles["-1,0"];
+
+  if (!tile) {
+    throw new Error("Expected default board to include tower test tile -1,0.");
+  }
+
+  tile.blockedByTowerId = "tower-terminal";
+  state.status = status;
+  state.towers.push({
+    ...makeTower("tower-terminal", "basic", tile.center, 125),
+    tileId: tile.id,
+    position: { ...tile.center }
+  });
 
   return state;
 }

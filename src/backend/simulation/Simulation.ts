@@ -12,6 +12,7 @@ import { findSegmentCircleIntersection } from "./collision.js";
 import { advanceClearedWaves, advanceWaveSpawning, areAllWavesComplete, startRun } from "./waves.js";
 import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
 import { getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
+import { calculateTowerSellRefund } from "../game/towerEconomy.js";
 import { getEffectiveFireRate } from "../game/towerStats.js";
 import type {
   BoardState,
@@ -24,6 +25,7 @@ import type {
   ProjectileState,
   SimulationNotice,
   SimulationNoticeCode,
+  SellTowerCommand,
   TileId,
   TowerAttackDefinition,
   TowerState
@@ -72,6 +74,11 @@ export class Simulation {
   private applyCommand(state: GameState, command: GameCommand): void {
     if (command.type === "buildTower") {
       this.applyBuildTower(state, command);
+      return;
+    }
+
+    if (command.type === "sellTower") {
+      this.applySellTower(state, command);
       return;
     }
 
@@ -156,6 +163,61 @@ export class Simulation {
         // Index 1 means "head toward the next tile" because index 0 is the enemy's current tile.
         enemy.routeIndex = Math.min(1, route.length);
       }
+    }
+  }
+
+  /**
+   * Removes a placed tower, refunds part of its cost, and opens the board tile again.
+   *
+   * Selling is an active-run command, but terminal outcomes stay immutable. The
+   * board path and active enemy routes are recomputed after the tile opens so
+   * future spawns and current enemies can immediately use the new shortest path.
+   */
+  private applySellTower(state: GameState, command: SellTowerCommand): void {
+    if (state.status === "won" || state.status === "lost") {
+      pushNotice(state, "sellRejectedRunTerminal", command.commandId, command.tileId);
+      return;
+    }
+
+    const tile = state.board.tiles[command.tileId];
+
+    if (!tile) {
+      pushNotice(state, "sellRejectedInvalidTile", command.commandId, command.tileId);
+      return;
+    }
+
+    const tower =
+      tile.blockedByTowerId === null
+        ? undefined
+        : state.towers.find((candidate) => candidate.id === tile.blockedByTowerId);
+
+    if (!tower) {
+      pushNotice(state, "sellRejectedNoTower", command.commandId, command.tileId);
+      return;
+    }
+
+    const towerDefinition = getTowerDefinition(tower.towerType);
+
+    state.player.money += calculateTowerSellRefund(towerDefinition.cost);
+    state.towers = state.towers.filter((candidate) => candidate.id !== tower.id);
+    tile.blockedByTowerId = null;
+    state.board.currentPath = findPath(state.board, state.board.entranceTileId, state.board.goalTileId);
+    state.board.pathVersion += 1;
+
+    for (const enemy of state.enemies) {
+      if (!isActiveEnemy(enemy)) {
+        continue;
+      }
+
+      const route = findPath(state.board, enemy.currentTileId, state.board.goalTileId);
+
+      if (route.length === 0) {
+        continue;
+      }
+
+      enemy.route = route;
+      // Index 1 means "head toward the next tile" because index 0 is the enemy's current tile.
+      enemy.routeIndex = Math.min(1, route.length);
     }
   }
 
