@@ -76,6 +76,11 @@ const SETUP_SHAPE_BUTTON_WIDTH = 78;
 const SETUP_RADIUS_BUTTON_WIDTH = 42;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
+const TOWER_PICKER_Y_OFFSET = 104;
+const TOWER_STAT_GRID_GAP = 18;
+const COMPACT_TOWER_STAT_GRID_GAP = 10;
+const COMPACT_TOWER_STAT_GRID_COLUMNS = 4;
+const COMPACT_TOWER_STAT_GRID_ROW_GAP = 17;
 const HUD_MARGIN = 16;
 const HUD_CONTENT_PADDING = 16;
 const HUD_PANEL_GAP = 12;
@@ -782,7 +787,29 @@ function drawSelectedTilePanel(
 
   addHudText(`${formatTowerType(tower.towerType)} Tower`, x, y + 58, "heading");
   addHudText("Type", x, y + 82, "label");
-  addStatGrid(x, y + 134, panel.width - HUD_CONTENT_PADDING * 2, metrics.isCompact ? 27 : 30, buildTowerStatRows(tower));
+  const statRows = buildTowerStatRows(tower);
+  const statGridGap = metrics.isCompact ? COMPACT_TOWER_STAT_GRID_GAP : TOWER_STAT_GRID_GAP;
+  const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
+  const statGridY = y + TOWER_PICKER_Y_OFFSET + BUTTON_HEIGHT + statGridGap;
+
+  if (metrics.isCompact) {
+    addCompactStatGrid(
+      x,
+      statGridY,
+      statGridWidth,
+      COMPACT_TOWER_STAT_GRID_ROW_GAP,
+      statRows
+    );
+    return;
+  }
+
+  addStatGrid(
+    x,
+    statGridY,
+    statGridWidth,
+    30,
+    statRows
+  );
 }
 
 /** Builds the compact stat rows shown for the currently selected tower type. */
@@ -882,7 +909,7 @@ function updateHudControls(
   const setupY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
   const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
   const towerPickerX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
-  const towerPickerY = metrics.selectedPanel.y + HUD_CONTENT_PADDING + 104;
+  const towerPickerY = metrics.selectedPanel.y + HUD_CONTENT_PADDING + TOWER_PICKER_Y_OFFSET;
 
   startButton.position.set(metrics.controlsX, metrics.controlsY);
   pauseButton.position.set(metrics.controlsX + CONTROL_BUTTON_WIDTH + BUTTON_GAP, metrics.controlsY);
@@ -932,12 +959,18 @@ function updateHudControls(
 }
 
 /**
- * Adds a compact two-column stat grid to the HUD text layer.
+ * Adds the desktop two-column stat grid to the HUD text layer.
  *
- * The grid uses small labels and monospace-like numeric values so tower stats
- * stay readable inside the fixed canvas panel.
+ * The grid uses small labels and numeric values so tower stats stay readable
+ * inside the fixed canvas panel.
  */
-function addStatGrid(x: number, y: number, width: number, rowGap: number, rows: [string, string][]): void {
+function addStatGrid(
+  x: number,
+  y: number,
+  width: number,
+  rowGap: number,
+  rows: [string, string][]
+): void {
   const columnWidth = Math.max(118, width / 2);
 
   rows.forEach(([label, value], index) => {
@@ -949,6 +982,50 @@ function addStatGrid(x: number, y: number, width: number, rowGap: number, rows: 
     addHudText(label, rowX, rowY, "label");
     addHudText(value, rowX, rowY + 14, "value");
   });
+}
+
+/**
+ * Adds the compact stat grid as single-line cells.
+ *
+ * Short phone layouts cannot fit two-line stat cells below the tower picker and
+ * above the build button, so compact mode trades vertical detail for separation.
+ */
+function addCompactStatGrid(x: number, y: number, width: number, rowGap: number, rows: [string, string][]): void {
+  const columnWidth = width / COMPACT_TOWER_STAT_GRID_COLUMNS;
+
+  rows.forEach(([label, value], index) => {
+    const column = index % COMPACT_TOWER_STAT_GRID_COLUMNS;
+    const row = Math.floor(index / COMPACT_TOWER_STAT_GRID_COLUMNS);
+    const rowX = x + column * columnWidth;
+    const rowY = y + row * rowGap;
+
+    addHudText(`${formatCompactStatLabel(label)} ${value}`, rowX, rowY, "value");
+  });
+}
+
+/** Shortens stat labels that otherwise crowd compact stat cells. */
+function formatCompactStatLabel(label: string): string {
+  if (label === "Damage") {
+    return "Dmg";
+  }
+
+  if (label === "Fire Rate") {
+    return "Rate";
+  }
+
+  if (label === "Radius") {
+    return "Rad";
+  }
+
+  if (label === "Max Age") {
+    return "Age";
+  }
+
+  if (label === "Can Afford") {
+    return "Afford";
+  }
+
+  return label;
 }
 
 /**
