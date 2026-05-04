@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { readProjectAuthoredMapCatalog } from "../dev/projectAuthoredMapFiles.js";
 import {
-  DEFAULT_AUTHORED_MAPS,
   MAX_AUTHORED_MAP_TILES,
   MIN_AUTHORED_MAP_TILES,
   RunController,
@@ -23,10 +23,13 @@ import type { AuthoredMapDefinition } from "../src/index.js";
 
 /** Verifies custom map definitions before simulation systems consume them. */
 describe("authored maps", () => {
-  it("ships valid built-in authored maps with unique ids", () => {
-    expect(DEFAULT_AUTHORED_MAPS.length).toBeGreaterThanOrEqual(2);
-    expect(validateAuthoredMapCatalog(DEFAULT_AUTHORED_MAPS)).toEqual(DEFAULT_AUTHORED_MAPS);
-    expect(new Set(DEFAULT_AUTHORED_MAPS.map((map) => map.id)).size).toBe(DEFAULT_AUTHORED_MAPS.length);
+  it("ships valid project-authored JSON maps with unique ids", async () => {
+    const projectMaps = await readProjectAuthoredMapCatalog();
+
+    expect(projectMaps.length).toBeGreaterThanOrEqual(2);
+    expect(projectMaps.map((map) => map.id)).toEqual(expect.arrayContaining(["crooked-crossing", "training-pass"]));
+    expect(validateAuthoredMapCatalog(projectMaps)).toEqual(projectMaps);
+    expect(new Set(projectMaps.map((map) => map.id)).size).toBe(projectMaps.length);
   });
 
   it("creates a board with authored source metadata and non-buildable endpoints", () => {

@@ -15,7 +15,6 @@ export {
 } from "./backend/game/createDefaultGameState.js";
 export {
   createAuthoredBoard,
-  DEFAULT_AUTHORED_MAPS,
   MAX_AUTHORED_MAP_TILES,
   MIN_AUTHORED_MAP_TILES,
   parseAuthoredMapJson,

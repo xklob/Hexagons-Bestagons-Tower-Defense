@@ -35,7 +35,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Custom-Authored Maps
 
-`Core`: Custom-authored maps are TypeScript or JSON-friendly records with a stable id, label, entrance coordinate, goal coordinate, and present tile coordinates. Present tiles are walkable unless occupied by a tower; missing tiles are walls. Present tiles are buildable by default except entrance and goal, and authors can mark individual present tiles as non-buildable. Authored maps must contain 5 through 250 unique tiles, one present entrance, one present goal, and at least one valid entrance-to-goal path. Built-in authored maps ship in the public TypeScript catalog, checked-in project-authored maps live as JSON files under `assets/authored-maps/`, and callers can create a run with `createGameStateFromAuthoredMap`.
+`Core`: Custom-authored maps are JSON-friendly records with a stable id, label, entrance coordinate, goal coordinate, and present tile coordinates. Present tiles are walkable unless occupied by a tower; missing tiles are walls. Present tiles are buildable by default except entrance and goal, and authors can mark individual present tiles as non-buildable. Authored maps must contain 5 through 250 unique tiles, one present entrance, one present goal, and at least one valid entrance-to-goal path. Checked-in project-authored maps live only as JSON files under `assets/authored-maps/`, and callers can create a run with `createGameStateFromAuthoredMap`.
 
 ### Initial Tower Diversity
 

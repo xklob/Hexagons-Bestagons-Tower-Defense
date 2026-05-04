@@ -16,7 +16,6 @@
 import { FancyButton, ProgressBar } from "@pixi/ui";
 import { Application, Container, Graphics, Text } from "pixi.js";
 import {
-  DEFAULT_AUTHORED_MAPS,
   DEFAULT_MAP_GENERATION_SETTINGS,
   FIXED_DT,
   MAP_RADIUS_LIMITS,
@@ -293,8 +292,8 @@ let setupSettings: MapGenerationSettings = { ...DEFAULT_MAP_GENERATION_SETTINGS 
 let projectAuthoredMaps: readonly AuthoredMapDefinition[] | null = null;
 let projectMapWriteAvailable = false;
 let sessionAuthoredMaps: AuthoredMapDefinition[] = [];
-let selectedAuthoredMapId = DEFAULT_AUTHORED_MAPS[0]?.id ?? "";
-let editorDraft = createEditableMapDraft(DEFAULT_AUTHORED_MAPS[0] ?? createFallbackAuthoredMap());
+let selectedAuthoredMapId = "";
+let editorDraft = createEditableMapDraft(createFallbackAuthoredMap());
 let editorTool: EditorTool = "add";
 let lockedSelection: SetupSelection = { kind: "generated", settings: { ...DEFAULT_MAP_GENERATION_SETTINGS } };
 let settingsLocked = false;
@@ -515,7 +514,7 @@ function chooseSetupMode(mode: SetupMode): void {
   rebuildSetupPreview();
 }
 
-/** Selects the next or previous authored map in the combined built-in/session catalog. */
+/** Selects the next or previous authored map in the combined project/session catalog. */
 function cycleAuthoredMap(delta: number): void {
   if (!isSetupUnlocked()) {
     return;
@@ -916,6 +915,7 @@ async function loadProjectAuthoredMaps(): Promise<boolean> {
     }
 
     projectAuthoredMaps = validateAuthoredMapCatalog(definitions);
+    editorDraft = createEditableMapDraft(projectAuthoredMaps[0] ?? createFallbackAuthoredMap());
     selectFirstAvailableAuthoredMapIfNeeded();
     return true;
   } catch (error) {
@@ -977,12 +977,12 @@ async function requestProjectAuthoredMapSave(
   };
 }
 
-/** Returns the project maps when available, otherwise the bundled fallback defaults. */
+/** Returns the project maps when available. */
 function getBaseAuthoredCatalog(): readonly AuthoredMapDefinition[] {
-  return projectAuthoredMaps ?? DEFAULT_AUTHORED_MAPS;
+  return projectAuthoredMaps ?? [];
 }
 
-/** Returns the project, fallback, and imported authored maps visible in setup. */
+/** Returns the project and imported authored maps visible in setup. */
 function getAuthoredCatalog(): readonly AuthoredMapDefinition[] {
   return [...getBaseAuthoredCatalog(), ...sessionAuthoredMaps];
 }
@@ -1007,7 +1007,7 @@ function getAuthoredMapSourceLabel(definition: AuthoredMapDefinition): string {
     return "Session import";
   }
 
-  return "Bundled fallback";
+  return "Authored map";
 }
 
 /** Keeps selection valid after the project catalog loads or a map is deleted. */
@@ -2407,7 +2407,7 @@ function createEditableMapDraft(definition: AuthoredMapDefinition): AuthoredMapD
   };
 }
 
-/** Fallback authored map used only if the built-in catalog fails to load. */
+/** Minimal editor draft used only if the project JSON catalog cannot be loaded. */
 function createFallbackAuthoredMap(): AuthoredMapDefinition {
   return {
     id: "fallback-map",

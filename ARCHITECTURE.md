@@ -13,7 +13,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
 - `src/backend/game/content.ts` - Typed player, twenty-wave run, tower attack-mode, enemy, projectile, and shared board-scale content definitions.
-- `src/backend/game/authoredMaps.ts` - Public authored-map definitions, built-in authored map catalog, validation, JSON parsing/stringifying, and authored board construction.
+- `src/backend/game/authoredMaps.ts` - Public authored-map definitions, validation, JSON parsing/stringifying, and authored board construction.
 - `src/backend/game/mapGeneration.ts` - Public generated-map settings, radius validation, deterministic square/hexagon/spiral board construction, and default map settings.
 - `src/backend/game/createDefaultGameState.ts` - Generated or authored board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
@@ -59,9 +59,9 @@ External callers enqueue commands. The backend simulation consumes those command
 ### Frontend Interaction
 
 1. `src/frontend/main.ts` starts from public generated-map defaults and creates a preview `RunController` through the public package barrel.
-2. Before the first start, Pixi setup controls choose generated settings, select a project-authored, bundled fallback, or session-imported authored map, or edit an authored map draft. Changing a valid setup source recreates preview state through `createGameState` or `createGameStateFromAuthoredMap`.
+2. Before the first start, Pixi setup controls choose generated settings, select a project-authored or session-imported authored map, or edit an authored map draft. Changing a valid setup source recreates preview state through `createGameState` or `createGameStateFromAuthoredMap`.
 3. The editor's add, erase, entrance, goal, and buildability tools update frontend draft authoring data only; validation and playable board creation still go through public backend authored-map helpers.
-4. The browser loads project-authored maps from `assets/authored-maps/index.json` and the listed map files. If the static catalog is unavailable, it falls back to the TypeScript `DEFAULT_AUTHORED_MAPS` catalog so the starter still opens.
+4. The browser loads project-authored maps from `assets/authored-maps/index.json` and the listed map files. If the static catalog is unavailable, the authored catalog stays empty and the editor uses a minimal local draft so the starter still opens.
 5. Copy JSON serializes the selected authored map or editor draft. Import JSON parses and validates pasted JSON, then adds it to an in-memory session catalog.
 6. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
 7. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
@@ -156,7 +156,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, built-in authored maps, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower upgrade previews, placed tower sell refunds, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, wave, tower attack-mode, enemy, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower upgrade previews, placed tower sell refunds, projectile snapshots, combat-effect snapshots, and `wave.progressRatio`; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
@@ -171,8 +171,6 @@ To add a tower or enemy type, add typed definitions first, route behavior throug
 To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
 
 To add or tune generated maps, edit `src/backend/game/mapGeneration.ts`, preserve deterministic output for the same settings, validate radius and endpoint behavior in tests, and expose any frontend-needed setup state through public types or snapshots rather than private frontend constants.
-
-To add or tune built-in authored maps for the public TypeScript API, edit `src/backend/game/authoredMaps.ts`, preserve unique ids, validate endpoint and path behavior in tests, and keep present-tile walkability aligned with `src/backend/simulation/pathing.ts`.
 
 To add or tune browser-visible project-authored maps, use the Pixi `Save to Project` and `Delete` controls through `npm run dev`, or edit `assets/authored-maps/*.json` plus `assets/authored-maps/index.json` directly. Preserve one JSON file per map, filename-safe ids, index entries that match file names, and the existing authored-map validation rules. Do not add terrain costs, multiple entrances, multiple goals, or production persistence without an updated plan.
 

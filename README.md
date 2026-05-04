@@ -9,7 +9,7 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
 - Accepts queued commands such as `buildTower`, `upgradeTower`, `sellTower`, and `startRun`.
 - Generates deterministic square, hexagon, and spiral maps from public shape and radius settings; the default run uses a spiral map at radius `4`.
-- Validates custom-authored hex maps, exposes built-in authored maps, loads checked-in project-authored JSON maps, and can create playable runs from authored map definitions.
+- Validates custom-authored hex maps, loads checked-in project-authored JSON maps, and can create playable runs from authored map definitions.
 - Builds basic, laser, missile, and boost towers only when future spawned enemies and active enemies still have valid routes to the goal.
 - Upgrades placed towers to level `5` with aggressive incremental costs, fire-rate-heavy stat growth, range growth, damage growth for attacking towers, and stronger boost auras for boost towers.
 - Sells placed towers during non-terminal runs for half of their total invested cost rounded down, then frees the tile and reroutes active enemies.

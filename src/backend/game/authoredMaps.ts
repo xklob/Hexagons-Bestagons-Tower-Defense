@@ -18,59 +18,6 @@ export const MIN_AUTHORED_MAP_TILES = 5;
 /** Maximum number of present tiles an authored map may contain in the current prototype. */
 export const MAX_AUTHORED_MAP_TILES = 250;
 
-const DEFAULT_AUTHORED_MAP_DEFINITIONS = [
-  {
-    id: "training-pass",
-    label: "Training Pass",
-    entrance: { q: -3, r: 0 },
-    goal: { q: 3, r: 0 },
-    tiles: [
-      { q: -3, r: 0, buildable: false },
-      { q: -2, r: 0, buildable: false },
-      { q: -1, r: 0 },
-      { q: 0, r: 0 },
-      { q: 1, r: 0 },
-      { q: 2, r: 0, buildable: false },
-      { q: 3, r: 0, buildable: false },
-      { q: -2, r: 1 },
-      { q: -1, r: 1 },
-      { q: 0, r: 1 },
-      { q: 1, r: 1 },
-      { q: 2, r: -1 },
-      { q: 1, r: -1 },
-      { q: 0, r: -1 },
-      { q: -1, r: -1 }
-    ]
-  },
-  {
-    id: "crooked-crossing",
-    label: "Crooked Crossing",
-    entrance: { q: -4, r: 1 },
-    goal: { q: 3, r: -2 },
-    tiles: [
-      { q: -4, r: 1, buildable: false },
-      { q: -3, r: 1 },
-      { q: -2, r: 1 },
-      { q: -1, r: 0 },
-      { q: 0, r: 0 },
-      { q: 1, r: -1 },
-      { q: 2, r: -1 },
-      { q: 3, r: -2, buildable: false },
-      { q: -3, r: 0 },
-      { q: -2, r: 0 },
-      { q: -1, r: 1 },
-      { q: 0, r: -1 },
-      { q: 1, r: 0 },
-      { q: 2, r: -2 },
-      { q: 0, r: 1 },
-      { q: 1, r: -2 }
-    ]
-  }
-] as const satisfies readonly AuthoredMapDefinition[];
-
-/** Built-in authored maps available to tests, API callers, and the Pixi catalog. */
-export const DEFAULT_AUTHORED_MAPS = validateAuthoredMapCatalog(DEFAULT_AUTHORED_MAP_DEFINITIONS);
-
 /**
  * Validates one authored map and returns a normalized copy.
  *
