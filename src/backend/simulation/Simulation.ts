@@ -12,6 +12,7 @@ import { findSegmentCircleIntersection } from "./collision.js";
 import { advanceClearedWaves, advanceWaveSpawning, areAllWavesComplete, startRun } from "./waves.js";
 import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
 import { getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
+import { getEffectiveFireRate } from "../game/towerStats.js";
 import type {
   BoardState,
   BuildTowerCommand,
@@ -239,7 +240,7 @@ export class Simulation {
 
       if (fired) {
         // Fire rate is shots per second, so cooldown is the inverse interval between shots.
-        tower.cooldownRemaining = 1 / getEffectiveFireRate(state, tower);
+        tower.cooldownRemaining = 1 / getEffectiveFireRate(state.towers, tower);
       }
     }
   }
@@ -572,29 +573,6 @@ function createTower(
 /** Copies a tower attack definition so placed towers do not share nested content objects. */
 function cloneTowerAttack(attack: TowerAttackDefinition): TowerAttackDefinition {
   return { ...attack };
-}
-
-/**
- * Calculates a tower's fire rate after nearby boost support is considered.
- *
- * Boost towers do not stack in v1; the strongest in-range multiplier wins.
- */
-function getEffectiveFireRate(state: GameState, tower: TowerState): number {
-  let multiplier = 1;
-
-  for (const supportTower of state.towers) {
-    if (supportTower.attack.kind !== "boost" || supportTower.id === tower.id) {
-      continue;
-    }
-
-    if (distanceSquared(tower.position, supportTower.position) > supportTower.range * supportTower.range) {
-      continue;
-    }
-
-    multiplier = Math.max(multiplier, supportTower.attack.fireRateMultiplier);
-  }
-
-  return tower.fireRate * multiplier;
 }
 
 /**

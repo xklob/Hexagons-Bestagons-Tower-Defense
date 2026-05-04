@@ -518,14 +518,15 @@ function drawPath(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
 }
 
 /**
- * Draws selected-tile feedback and tower range preview.
+ * Draws selected-tile feedback and the relevant tower range.
  *
- * The preview uses the selected tile and `towerCatalog` range from the snapshot,
- * so frontend code does not duplicate tower gameplay constants.
+ * Empty buildable tiles preview the selected catalog tower. Occupied tiles use
+ * the placed tower snapshot so inspection shows the actual tower range.
  */
 function drawSelection(currentSnapshot: RunSnapshot, layout: BoardLayout): void {
   const selectedTile = getSelectedTile();
   const tower = getSelectedTowerCatalogEntry();
+  const placedTower = getSelectedPlacedTower();
 
   selectionLayer.clear();
 
@@ -535,7 +536,13 @@ function drawSelection(currentSnapshot: RunSnapshot, layout: BoardLayout): void 
 
   const center = toScreen(selectedTile.center, layout);
 
-  if (tower && selectedTile.buildable && !selectedTile.blocked) {
+  if (placedTower) {
+    const rangeColor = placedTower.attackKind === "boost" ? COLORS.path : COLORS.command;
+
+    selectionLayer
+      .circle(center.x, center.y, placedTower.range * layout.scale)
+      .stroke({ color: rangeColor, alpha: 0.2, width: Math.max(1, layout.scale * 1.25) });
+  } else if (tower && selectedTile.buildable && !selectedTile.blocked) {
     selectionLayer
       .circle(center.x, center.y, tower.range * layout.scale)
       .stroke({ color: COLORS.command, alpha: 0.14, width: Math.max(1, layout.scale) });
@@ -683,6 +690,7 @@ function drawHud(currentSnapshot: RunSnapshot): void {
   const metrics = buildHudMetrics();
   const selectedTile = getSelectedTile();
   const tower = getSelectedTowerCatalogEntry();
+  const placedTower = getSelectedPlacedTower();
   const latestSnapshotNotice = currentSnapshot.notices.at(-1);
 
   if (latestSnapshotNotice) {
@@ -697,10 +705,10 @@ function drawHud(currentSnapshot: RunSnapshot): void {
   if (isSetupUnlocked()) {
     drawSetupPanel(metrics);
   } else {
-    drawSelectedTilePanel(metrics, selectedTile, tower);
+    drawSelectedTilePanel(metrics, selectedTile, tower, placedTower);
   }
   drawNotice(metrics);
-  updateHudControls(metrics, selectedTile, tower);
+  updateHudControls(metrics, selectedTile, tower, placedTower);
 }
 
 /**
@@ -762,20 +770,27 @@ function drawRunBar(metrics: HudMetrics, currentSnapshot: RunSnapshot): void {
 }
 
 /**
- * Draws selected tile state and tower catalog stats.
+ * Draws selected tile state, tower catalog stats, or placed tower stats.
  *
- * The stat list intentionally shows every current `TowerContentDefinition`
- * gameplay field exposed through `TowerCatalogEntrySnapshot`.
+ * Occupied tiles are inspection-only. Empty tiles keep the existing build
+ * picker and intentionally show every current catalog stat exposed through
+ * `TowerCatalogEntrySnapshot`.
  */
 function drawSelectedTilePanel(
   metrics: HudMetrics,
   selectedTile: BoardTileSnapshot | undefined,
-  tower: TowerCatalogEntrySnapshot | undefined
+  tower: TowerCatalogEntrySnapshot | undefined,
+  placedTower: RunSnapshot["towers"][number] | undefined
 ): void {
   const panel = metrics.selectedPanel;
   const x = panel.x + HUD_CONTENT_PADDING;
   const y = panel.y + HUD_CONTENT_PADDING;
   const tileState = selectedTile ? formatTileState(selectedTile) : "Select a tile";
+
+  if (placedTower) {
+    drawPlacedTowerPanel(metrics, placedTower);
+    return;
+  }
 
   addHudText(selectedTile ? `Tile ${selectedTile.id}` : "No Tile Selected", x, y, "heading");
   addHudText(tileState, x, y + 24, selectedTile && canBuildOnTile(selectedTile, tower) ? "success" : "label");
@@ -812,6 +827,44 @@ function drawSelectedTilePanel(
   );
 }
 
+/**
+ * Draws the occupied-tile inspection state in the same panel used for builds.
+ *
+ * A placed tower is not buildable, so this view replaces picker controls with
+ * stats copied from `TowerSnapshot`, including boost-adjusted fire rate.
+ */
+function drawPlacedTowerPanel(metrics: HudMetrics, placedTower: RunSnapshot["towers"][number]): void {
+  const panel = metrics.selectedPanel;
+  const x = panel.x + HUD_CONTENT_PADDING;
+  const y = panel.y + HUD_CONTENT_PADDING;
+  const statRows = buildPlacedTowerStatRows(placedTower);
+  const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
+  const statGridY = y + 88;
+
+  addHudText(`${formatTowerType(placedTower.towerType)} Tower`, x, y, "heading");
+  addHudText(`Tile ${placedTower.tileId}`, x, y + 24, "success");
+  addHudText("Tower installed", x, y + 44, "label");
+
+  if (metrics.isCompact) {
+    addCompactStatGrid(
+      x,
+      statGridY,
+      statGridWidth,
+      COMPACT_TOWER_STAT_GRID_ROW_GAP,
+      statRows
+    );
+    return;
+  }
+
+  addStatGrid(
+    x,
+    statGridY,
+    statGridWidth,
+    30,
+    statRows
+  );
+}
+
 /** Builds the compact stat rows shown for the currently selected tower type. */
 function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): [string, string][] {
   const rows: [string, string][] = [
@@ -823,7 +876,7 @@ function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): [string, string][
     rows.push(["Damage", tower.damage.toString()]);
   }
 
-  rows.push(["Fire Rate", tower.fireRate > 0 ? `${tower.fireRate}/s` : "support"]);
+  rows.push(["Fire Rate", formatFireRate(tower.fireRate)]);
 
   if (tower.attackKind === "bullet") {
     rows.push(
@@ -852,6 +905,48 @@ function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): [string, string][
   }
 
   rows.push(["Can Afford", tower.canAfford ? "yes" : "no"]);
+
+  return rows;
+}
+
+/** Builds stat rows for a placed tower selected on the board. */
+function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number]): [string, string][] {
+  const rows: [string, string][] = [
+    ["Range", tower.range.toString()],
+    ["Fire Rate", formatFireRate(tower.effectiveFireRate)]
+  ];
+
+  if (tower.damage !== null) {
+    rows.push(["Damage", tower.damage.toString()]);
+  }
+
+  if (tower.effectiveFireRate !== tower.fireRate && tower.fireRate > 0) {
+    rows.push(["Base Rate", formatFireRate(tower.fireRate)]);
+  }
+
+  if (tower.attackKind === "bullet") {
+    rows.push(
+      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
+      ["Radius", tower.projectileRadius?.toString() ?? "-"],
+      ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
+    );
+  }
+
+  if (tower.attackKind === "laser") {
+    rows.push(["Beam", tower.beamWidth?.toString() ?? "-"]);
+  }
+
+  if (tower.attackKind === "missile") {
+    rows.push(
+      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
+      ["Splash", tower.splashRadius?.toString() ?? "-"],
+      ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
+    );
+  }
+
+  if (tower.attackKind === "boost") {
+    rows.push(["Boost", formatBoostMultiplier(tower.fireRateMultiplier)]);
+  }
 
   return rows;
 }
@@ -902,9 +997,11 @@ function drawNotice(metrics: HudMetrics): void {
 function updateHudControls(
   metrics: HudMetrics,
   selectedTile: BoardTileSnapshot | undefined,
-  tower: TowerCatalogEntrySnapshot | undefined
+  tower: TowerCatalogEntrySnapshot | undefined,
+  placedTower: RunSnapshot["towers"][number] | undefined
 ): void {
   const setupOpen = isSetupUnlocked();
+  const selectedHasPlacedTower = Boolean(placedTower);
   const setupX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
   const setupY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
   const radiusLimits = MAP_RADIUS_LIMITS[setupSettings.shape];
@@ -932,16 +1029,16 @@ function updateHudControls(
   pauseButton.text = paused ? "Resume" : "Pause";
   pauseButton.enabled = settingsLocked;
   resetButton.enabled = true;
-  buildButton.visible = !setupOpen;
-  buildButton.enabled = !setupOpen && Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
-  basicTowerButton.visible = !setupOpen;
-  laserTowerButton.visible = !setupOpen;
-  missileTowerButton.visible = !setupOpen;
-  boostTowerButton.visible = !setupOpen;
-  basicTowerButton.enabled = !setupOpen;
-  laserTowerButton.enabled = !setupOpen;
-  missileTowerButton.enabled = !setupOpen;
-  boostTowerButton.enabled = !setupOpen;
+  buildButton.visible = !setupOpen && !selectedHasPlacedTower;
+  buildButton.enabled = !setupOpen && !selectedHasPlacedTower && Boolean(selectedTile && tower && canBuildOnTile(selectedTile, tower));
+  basicTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
+  laserTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
+  missileTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
+  boostTowerButton.visible = !setupOpen && !selectedHasPlacedTower;
+  basicTowerButton.enabled = !setupOpen && !selectedHasPlacedTower;
+  laserTowerButton.enabled = !setupOpen && !selectedHasPlacedTower;
+  missileTowerButton.enabled = !setupOpen && !selectedHasPlacedTower;
+  boostTowerButton.enabled = !setupOpen && !selectedHasPlacedTower;
   basicTowerButton.alpha = selectedTowerType === "basic" ? 1 : 0.72;
   laserTowerButton.alpha = selectedTowerType === "laser" ? 1 : 0.72;
   missileTowerButton.alpha = selectedTowerType === "missile" ? 1 : 0.72;
@@ -987,8 +1084,8 @@ function addStatGrid(
 /**
  * Adds the compact stat grid as single-line cells.
  *
- * Short phone layouts cannot fit two-line stat cells below the tower picker and
- * above the build button, so compact mode trades vertical detail for separation.
+ * Short phone layouts cannot fit dense two-line stat cells inside the selected
+ * panel, so compact mode trades vertical detail for separation.
  */
 function addCompactStatGrid(x: number, y: number, width: number, rowGap: number, rows: [string, string][]): void {
   const columnWidth = width / COMPACT_TOWER_STAT_GRID_COLUMNS;
@@ -1013,6 +1110,10 @@ function formatCompactStatLabel(label: string): string {
     return "Rate";
   }
 
+  if (label === "Base Rate") {
+    return "Base";
+  }
+
   if (label === "Radius") {
     return "Rad";
   }
@@ -1026,6 +1127,21 @@ function formatCompactStatLabel(label: string): string {
   }
 
   return label;
+}
+
+/** Formats shots-per-second values for HUD stat rows. */
+function formatFireRate(fireRate: number): string {
+  return fireRate > 0 ? `${formatStatNumber(fireRate)}/s` : "support";
+}
+
+/** Formats a boost multiplier as the percentage gain players expect to read. */
+function formatBoostMultiplier(multiplier: number | null): string {
+  return multiplier === null ? "-" : `+${Math.round((multiplier - 1) * 100)}%`;
+}
+
+/** Keeps fractional stat values compact without hiding meaningful decimals. */
+function formatStatNumber(value: number): string {
+  return Number.isInteger(value) ? value.toString() : value.toFixed(2).replace(/\.?0+$/, "");
 }
 
 /**
@@ -1156,6 +1272,16 @@ function getSelectedTile(): BoardTileSnapshot | undefined {
  */
 function getSelectedTowerCatalogEntry(): TowerCatalogEntrySnapshot | undefined {
   return snapshot.towerCatalog.find((tower) => tower.towerType === selectedTowerType) ?? snapshot.towerCatalog[0];
+}
+
+/**
+ * Returns the placed tower occupying the selected tile, if one exists.
+ *
+ * Tile snapshots only expose a blocked flag, so the frontend joins by `tileId`
+ * against `snapshot.towers` to inspect the actual placed tower record.
+ */
+function getSelectedPlacedTower(): RunSnapshot["towers"][number] | undefined {
+  return selectedTileId ? snapshot.towers.find((tower) => tower.tileId === selectedTileId) : undefined;
 }
 
 /**

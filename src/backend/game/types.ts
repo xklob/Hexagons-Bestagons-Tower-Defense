@@ -313,7 +313,16 @@ export interface TowerSnapshot {
   tileId: TileId;
   position: Vec2;
   range: number;
+  fireRate: number;
+  effectiveFireRate: number;
   attackKind: TowerAttackKind;
+  damage: number | null;
+  projectileSpeed: number | null;
+  projectileRadius: number | null;
+  projectileMaxAge: number | null;
+  beamWidth: number | null;
+  splashRadius: number | null;
+  fireRateMultiplier: number | null;
   cooldownRemaining: number;
 }
 

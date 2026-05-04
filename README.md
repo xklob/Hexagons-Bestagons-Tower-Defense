@@ -15,9 +15,9 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Runs distinct tower combat: basic bullets, piercing laser beams, missile splash explosions, and boost fire-rate auras.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
 - Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
-- Produces read-only snapshots with board, wave percentage, tower catalog, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
+- Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, the board, path, tower picker, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
+- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, the board, path, tower picker, placed tower details, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
 
 ## Repository Layout
 
@@ -66,7 +66,7 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose square, hexagon, or spiral plus a supported radius before the first start, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, chooses between basic, laser, missile, and boost towers, and builds through the selected-tile HUD panel after setup is locked.
+Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose square, hexagon, or spiral plus a supported radius before the first start, starts the authored wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel after setup is locked, and inspects placed tower stats by clicking occupied tower tiles.
 
 ## Public API
 
