@@ -9,12 +9,12 @@
 
 import { defineConfig, type Plugin } from "vite";
 import {
-  PROJECT_AUTHORED_MAPS_API_BASE,
   PROJECT_AUTHORED_MAPS_DIRECTORY,
   ProjectAuthoredMapFileError,
   deleteProjectAuthoredMap,
   saveProjectAuthoredMap
 } from "./dev/projectAuthoredMapFiles.js";
+import { PROJECT_AUTHORED_MAPS_API_BASE } from "./src/projectAuthoredMapRoutes.js";
 import type { AuthoredMapDefinition } from "./src/backend/game/types.js";
 
 /** Vite serves the Pixi starter and writes its static bundle away from package output files. */

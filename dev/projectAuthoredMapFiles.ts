@@ -14,9 +14,9 @@ import {
   validateAuthoredMapCatalog,
   validateAuthoredMapDefinition
 } from "../src/backend/game/authoredMaps.js";
+import { PROJECT_AUTHORED_MAPS_API_BASE } from "../src/projectAuthoredMapRoutes.js";
 import type { AuthoredMapDefinition } from "../src/backend/game/types.js";
 
-export const PROJECT_AUTHORED_MAPS_API_BASE = "/__edhb/authored-maps";
 export const PROJECT_AUTHORED_MAPS_DIRECTORY = new URL("../assets/authored-maps/", import.meta.url);
 
 const PROJECT_AUTHORED_MAP_INDEX_FILE = "index.json";

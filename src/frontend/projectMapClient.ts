@@ -16,7 +16,7 @@ import {
   PROJECT_AUTHORED_MAPS_API_BASE,
   PROJECT_AUTHORED_MAPS_INDEX_URL,
   PROJECT_AUTHORED_MAPS_ROUTE
-} from "./constants.js";
+} from "../projectAuthoredMapRoutes.js";
 
 /** Static project-authored map index entry served from `assets/authored-maps/`. */
 export interface ProjectAuthoredMapIndexEntry {

@@ -1,9 +1,9 @@
 /**
  * Shared frontend presentation constants for the Pixi canvas starter.
  *
- * This file owns numeric colors, canvas layout measurements, frame-loop limits,
- * and browser-authored-map URLs used by frontend modules. Gameplay values still
- * come from backend snapshots or public backend constants.
+ * This file owns numeric colors, canvas layout measurements, responsive HUD
+ * geometry values, and frame-loop limits used by frontend modules. Gameplay
+ * values still come from backend snapshots or public backend constants.
  */
 
 import type { SimulationNoticeCode } from "../index.js";
@@ -75,11 +75,43 @@ export const HUD_PANEL_GAP = 12;
 export const PANEL_RADIUS = 8;
 export const PROGRESS_HEIGHT = 14;
 
-/** Local-only Vite API route for writing checked-in authored map JSON files. */
-export const PROJECT_AUTHORED_MAPS_API_BASE = "/__edhb/authored-maps";
+/** Responsive HUD breakpoints and top-bar heights. */
+export const HUD_COMPACT_BREAKPOINT = 760;
+export const HUD_NARROW_DESKTOP_BREAKPOINT = 1040;
+export const HUD_COMPACT_TOP_PANEL_HEIGHT = 176;
+export const HUD_NARROW_DESKTOP_TOP_PANEL_HEIGHT = 128;
+export const HUD_DESKTOP_TOP_PANEL_HEIGHT = 72;
+export const HUD_TOP_PANEL_HEIGHT_TRIM = 4;
 
-/** Static browser-facing authored-map index URL served from `assets/authored-maps/`. */
-export const PROJECT_AUTHORED_MAPS_INDEX_URL = "/authored-maps/index.json";
+/** Compact HUD stacking measurements. */
+export const HUD_COMPACT_NOTICE_GAP = 10;
+export const HUD_COMPACT_SELECTED_GAP = 10;
+export const HUD_COMPACT_MIN_BOARD_HEIGHT = 138;
+export const HUD_COMPACT_PREFERRED_SELECTED_HEIGHT = 338;
+export const HUD_COMPACT_MIN_SELECTED_HEIGHT = 320;
 
-/** Static route prefix for individual checked-in authored-map JSON files. */
-export const PROJECT_AUTHORED_MAPS_ROUTE = "/authored-maps/";
+/** Shared panel sizing values used by responsive HUD geometry. */
+export const HUD_NOTICE_HEIGHT = 42;
+export const HUD_SELECTED_PANEL_WIDTH = 300;
+export const HUD_SELECTED_PANEL_MIN_HEIGHT = 340;
+export const HUD_SELECTED_PANEL_MAX_HEIGHT = 380;
+export const HUD_SELECTED_PANEL_BOTTOM_RESERVE = 74;
+export const HUD_NOTICE_BOTTOM_OFFSET = 58;
+export const HUD_NOTICE_MIN_WIDTH = 220;
+export const HUD_BOARD_VIEWPORT_MIN_SIZE = 180;
+
+/** Control and progress-bar offsets inside the responsive HUD top panel. */
+export const HUD_COMPACT_CONTROLS_Y = 82;
+export const HUD_COMPACT_PROGRESS_MIN_WIDTH = 120;
+export const HUD_COMPACT_PROGRESS_RIGHT_RESERVE = 88;
+export const HUD_COMPACT_PROGRESS_X_OFFSET = 14;
+export const HUD_COMPACT_PROGRESS_Y = 146;
+export const HUD_DESKTOP_PROGRESS_WIDTH = 220;
+export const HUD_DESKTOP_PROGRESS_X_OFFSET = 390;
+export const HUD_DESKTOP_PROGRESS_Y = 46;
+
+/** Board viewport fitting constants used to keep generated and authored boards visible. */
+export const BOARD_VIEWPORT_COMPACT_PADDING = 18;
+export const BOARD_VIEWPORT_PADDING = 30;
+export const BOARD_LAYOUT_MIN_SCALE = 0.1;
+export const BOARD_RENDER_TILE_RADIUS_SCALE = 0.92;
