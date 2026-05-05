@@ -10,6 +10,10 @@
 import { Container, Graphics } from "pixi.js";
 import type { BoardTileSnapshot, RunSnapshot, Vec2 } from "../index.js";
 import {
+  BOARD_LAYOUT_MIN_SCALE,
+  BOARD_RENDER_TILE_RADIUS_SCALE,
+  BOARD_VIEWPORT_COMPACT_PADDING,
+  BOARD_VIEWPORT_PADDING,
   COLORS
 } from "./constants.js";
 import { buildHudMetrics } from "./hudMetrics.js";
@@ -193,9 +197,9 @@ export function buildBoardLayout(currentSnapshot: RunSnapshot, width: number, he
   const worldWidth = Math.max(maxX - minX, 1);
   const worldHeight = Math.max(maxY - minY, 1);
   const viewport = metrics.boardViewport;
-  const padding = metrics.isCompact ? 18 : 30;
+  const padding = metrics.isCompact ? BOARD_VIEWPORT_COMPACT_PADDING : BOARD_VIEWPORT_PADDING;
   const scale = Math.max(
-    0.1,
+    BOARD_LAYOUT_MIN_SCALE,
     Math.min((viewport.width - padding * 2) / worldWidth, (viewport.height - padding * 2) / worldHeight)
   );
   const renderedWidth = worldWidth * scale;
@@ -205,7 +209,7 @@ export function buildBoardLayout(currentSnapshot: RunSnapshot, width: number, he
     offsetX: viewport.x + (viewport.width - renderedWidth) / 2 - minX * scale,
     offsetY: viewport.y + (viewport.height - renderedHeight) / 2 - minY * scale,
     scale,
-    tileRadius: tileRadius * scale * 0.92
+    tileRadius: tileRadius * scale * BOARD_RENDER_TILE_RADIUS_SCALE
   };
 }
 

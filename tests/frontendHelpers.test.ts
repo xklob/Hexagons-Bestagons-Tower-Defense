@@ -20,6 +20,11 @@ import {
   parseProjectAuthoredMapSaveResponse
 } from "../src/frontend/projectMapClient.js";
 import { SetupController } from "../src/frontend/setupController.js";
+import {
+  PROJECT_AUTHORED_MAPS_API_BASE,
+  PROJECT_AUTHORED_MAPS_INDEX_URL,
+  PROJECT_AUTHORED_MAPS_ROUTE
+} from "../src/projectAuthoredMapRoutes.js";
 
 describe("frontend HUD metrics", () => {
   it("reserves board and HUD regions across desktop, narrow, and compact sizes", () => {
@@ -96,6 +101,12 @@ describe("frontend setup project-map loading", () => {
 });
 
 describe("frontend project map response parsers", () => {
+  it("keeps project-authored map browser and dev routes centralized", () => {
+    expect(PROJECT_AUTHORED_MAPS_API_BASE).toBe("/__edhb/authored-maps");
+    expect(PROJECT_AUTHORED_MAPS_INDEX_URL).toBe("/authored-maps/index.json");
+    expect(PROJECT_AUTHORED_MAPS_ROUTE).toBe("/authored-maps/");
+  });
+
   it("validates static index, save response, and delete response shapes", () => {
     expect(parseProjectAuthoredMapIndex({ maps: [{ id: "line-test", label: "Line Test", file: "line-test.json" }] })).toEqual({
       maps: [{ id: "line-test", label: "Line Test", file: "line-test.json" }]
