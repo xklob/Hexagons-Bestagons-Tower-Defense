@@ -7,10 +7,9 @@
  */
 
 import { getEnemyDefinition, getWaveDefinition, type WaveDefinition } from "../game/content.js";
-import type { EnemyState, EntityId, GameState, SimulationNotice } from "../game/types.js";
-
-/** Allocates one deterministic entity id for a spawned enemy. */
-export type EntityAllocator = (prefix: string) => EntityId;
+import type { GameState } from "../game/types.js";
+import { isActiveEnemy, type EntityAllocator } from "./entities.js";
+import { pushNotice } from "./notices.js";
 
 /** Timing result from wave scheduling that later systems use for this tick. */
 export interface WaveAdvanceResult {
@@ -20,18 +19,7 @@ export interface WaveAdvanceResult {
 /** Starts the authored wave sequence unless the run has already left setup. */
 export function startRun(state: GameState, commandId: string | undefined): void {
   if (state.status !== "ready" || state.wave.status !== "idle") {
-    // `SimulationNotice` uses exact optional properties, so optional fields are
-    // added only when present instead of being assigned `undefined`.
-    const notice: SimulationNotice = {
-      code: "runAlreadyStarted",
-      tick: state.tick
-    };
-
-    if (commandId !== undefined) {
-      notice.commandId = commandId;
-    }
-
-    state.notices.push(notice);
+    pushNotice(state, "runAlreadyStarted", commandId);
     return;
   }
 
@@ -200,9 +188,4 @@ function spawnEnemy(state: GameState, wave: WaveDefinition, allocateEntityId: En
     dead: false,
     reachedGoal: false
   });
-}
-
-/** Returns whether an enemy still participates in movement, targeting, and collision. */
-function isActiveEnemy(enemy: EnemyState): boolean {
-  return !enemy.dead && !enemy.reachedGoal;
 }

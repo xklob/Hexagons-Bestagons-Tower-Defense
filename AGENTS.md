@@ -2,7 +2,7 @@
 
 ## ExecPlans
 
-When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds. For ExecPlans that include code changes, include a final code-file line-count review before calling the plan complete. EDHB strongly prefers hand-written code files below 600 lines. If that review finds an over-limit file, or a changed file close enough to the limit that maintainability is at risk, recommend a refactor, file split, test split, helper extraction, or library addition as appropriate. Do not implement that follow-up unless the user explicitly approves it.
+When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds. For ExecPlans that include code changes, include a final code-file line-count review before calling the plan complete. EDHB strongly prefers hand-written non-test code files below 600 lines; test files may exceed 600 lines when that keeps related behavior coverage readable in one place. If that review finds an over-limit non-test file, or a changed non-test file close enough to the limit that maintainability is at risk, recommend a refactor, file split, helper extraction, or library addition as appropriate. Do not implement that follow-up unless the user explicitly approves it.
 
 ## Planning and Change Intake
 
