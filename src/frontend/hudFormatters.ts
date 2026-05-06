@@ -11,7 +11,8 @@ import type {
   MapShape,
   RunSnapshot,
   SimulationNotice,
-  TowerCatalogEntrySnapshot
+  TowerCatalogEntrySnapshot,
+  WaveCompositionEntrySnapshot
 } from "../index.js";
 import { NOTICE_TEXT } from "./constants.js";
 import type { EditorTool } from "./types.js";
@@ -205,7 +206,26 @@ export function formatTileState(tile: BoardTileSnapshot): string {
 
 /** Formats a tower type id into compact title case for the HUD. */
 export function formatTowerType(towerType: string): string {
-  return towerType
+  return formatTitleCaseId(towerType);
+}
+
+/** Formats an enemy type id into compact title case for wave composition readouts. */
+export function formatEnemyType(enemyType: string): string {
+  return formatTitleCaseId(enemyType);
+}
+
+/** Summarizes enemy counts for one wave without exposing spawn-group details in the HUD. */
+export function formatWaveComposition(composition: readonly WaveCompositionEntrySnapshot[]): string {
+  if (composition.length === 0) {
+    return "None";
+  }
+
+  return composition.map((entry) => `${formatEnemyType(entry.enemyType)} x${entry.enemyCount}`).join(" + ");
+}
+
+/** Converts a kebab-case or plain content id into compact title case. */
+function formatTitleCaseId(contentId: string): string {
+  return contentId
     .split("-")
     .filter(Boolean)
     .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)

@@ -6,7 +6,7 @@
  * without accidentally mutating live simulation data.
  */
 
-import { DEFAULT_GAME_CONTENT, getWaveDefinition, getWaveEnemyCount } from "./content.js";
+import { DEFAULT_GAME_CONTENT, getWaveDefinition, getWaveEnemyCount, type WaveDefinition } from "./content.js";
 import { getActiveSupportShieldTotals } from "./enemyShields.js";
 import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "./towerEconomy.js";
 import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "./towerStats.js";
@@ -15,12 +15,14 @@ import type {
   BoardMapSource,
   CombatEffectSnapshot,
   EnemySnapshot,
+  EnemyTypeId,
   GameState,
   ProjectileSnapshot,
   RunSnapshot,
   TowerCatalogEntrySnapshot,
   TowerSnapshot,
   TowerUpgradePreviewSnapshot,
+  WaveCompositionEntrySnapshot,
   WaveSnapshot
 } from "./types.js";
 
@@ -73,6 +75,8 @@ function copyMapSource(mapSource: BoardMapSource): BoardMapSource {
 function buildWaveSnapshot(state: GameState): WaveSnapshot {
   const wave =
     state.wave.currentWaveIndex === null ? undefined : getWaveDefinition(state.wave.currentWaveIndex);
+  const nextWaveIndex = getNextWaveIndex(state);
+  const nextWave = nextWaveIndex === null ? undefined : getWaveDefinition(nextWaveIndex);
   const currentWaveEnemyCount = wave === undefined ? null : getWaveEnemyCount(wave);
   const activeEnemyCount = state.enemies.filter((enemy) => !enemy.dead && !enemy.reachedGoal).length;
   const spawnedEnemyCount = currentWaveEnemyCount === null ? 0 : currentWaveEnemyCount - state.wave.remainingEnemies;
@@ -88,6 +92,11 @@ function buildWaveSnapshot(state: GameState): WaveSnapshot {
     currentWaveLabel: wave?.label ?? null,
     currentWaveIndex: state.wave.currentWaveIndex,
     currentWaveNumber: state.wave.currentWaveIndex === null ? null : state.wave.currentWaveIndex + 1,
+    currentWaveComposition: buildWaveCompositionSnapshot(wave),
+    nextWaveId: nextWave?.id ?? null,
+    nextWaveLabel: nextWave?.label ?? null,
+    nextWaveNumber: nextWaveIndex === null ? null : nextWaveIndex + 1,
+    nextWaveComposition: buildWaveCompositionSnapshot(nextWave),
     totalWaves: state.wave.totalWaves,
     remainingEnemies: state.wave.remainingEnemies,
     nextSpawnIn: state.wave.status === "spawning" ? state.wave.nextSpawnTimer : 0,
@@ -97,6 +106,36 @@ function buildWaveSnapshot(state: GameState): WaveSnapshot {
     clearedEnemyCount,
     progressRatio
   };
+}
+
+/** Returns the next authored wave index that can still be scheduled, including wave one before start. */
+function getNextWaveIndex(state: GameState): number | null {
+  const nextWaveIndex = state.wave.currentWaveIndex === null ? 0 : state.wave.currentWaveIndex + 1;
+
+  return nextWaveIndex < state.wave.totalWaves ? nextWaveIndex : null;
+}
+
+/** Aggregates one wave's spawn groups into stable enemy-type counts for compact UI display. */
+function buildWaveCompositionSnapshot(wave: WaveDefinition | undefined): WaveCompositionEntrySnapshot[] {
+  if (wave === undefined) {
+    return [];
+  }
+
+  const countsByType = new Map<EnemyTypeId, number>();
+  const orderedTypes: EnemyTypeId[] = [];
+
+  for (const spawnGroup of wave.spawnGroups) {
+    if (!countsByType.has(spawnGroup.enemyType)) {
+      orderedTypes.push(spawnGroup.enemyType);
+    }
+
+    countsByType.set(spawnGroup.enemyType, (countsByType.get(spawnGroup.enemyType) ?? 0) + spawnGroup.enemyCount);
+  }
+
+  return orderedTypes.map((enemyType) => ({
+    enemyType,
+    enemyCount: countsByType.get(enemyType) ?? 0
+  }));
 }
 
 /** Copies tower content stats plus current affordability for frontend build UI. */
