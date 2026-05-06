@@ -53,7 +53,8 @@ External callers enqueue commands. The backend simulation consumes those command
 - `vite.config.ts` - Vite dev-server, local authored-map project API, and static frontend-build configuration.
 - `tests/` - Vitest behavior coverage for the public flow and key simulation internals.
 - `plans/` - Durable ExecPlans for substantial work.
-- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery and screenshot UX review; these guide contributors and do not participate in runtime gameplay.
+- `scripts/stitch-mockups.mjs` and `scripts/stitch-mockups/` - Contributor tooling for Google Stitch UI mockup generation, local reference artifact copying, reference style extraction, and plan-scoped mockup indexes.
+- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery, screenshot UX review, clarification, and pre-implementation UI mockup generation; these guide contributors and do not participate in runtime gameplay.
 - `CODESTYLE.md` - Code formatting, file-size, naming, commenting, and code-file documentation standards.
 
 ## Main Flows
@@ -91,6 +92,14 @@ External callers enqueue commands. The backend simulation consumes those command
 11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
 12. `HudRenderer` redraws HUD panels, wave text, tower catalog stats, generated/authored setup, split selected info/action panels, occupied-tower details, targeting copy, and notices from the latest `RunSnapshot` plus frontend setup state. `HudControlSet` keeps the persistent `@pixi/ui` buttons, target-mode selector, ranked priority controls, and progress bar aligned with that same state.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
+
+### UI Mockup Selection
+
+1. A contributor planning meaningful UI work invokes `.agents/skills/ui-mockups/SKILL.md` while authoring or refining an ExecPlan.
+2. The skill instructs the contributor to read `DESIGN.md`, the active plan, and any relevant EDHB UI files or screenshot artifacts.
+3. The contributor writes a feature prompt and, when applicable, supplies a local reference image, HTML/CSS file, or Google Stitch export bundle.
+4. The contributor runs `npm run stitch:mockups` when `STITCH_API_KEY` or OAuth-based Stitch credentials are available. The script copies approved local reference artifacts, extracts style signals with Cheerio and css-tree, calls Google Stitch through `@google/stitch-sdk`, and writes option artifacts under `plans/<plan-stem>/mockups/`.
+5. The contributor presents the generated options to the user, waits for a selected or hybrid direction, then records that decision in the plan before implementation begins.
 
 ### Wave Sequence
 
@@ -187,7 +196,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ## Boundaries & External Dependencies
 
-The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` and `@pixi/ui` as runtime dependencies. Vite, Vitest, and TypeScript are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` are contributor tooling, not application dependencies; they define how agents should capture browser evidence and review screenshots without changing the runtime architecture.
+The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` and `@pixi/ui` as runtime dependencies. Vite, Vitest, TypeScript, `@google/stitch-sdk`, Cheerio, and css-tree are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` and scripts under `scripts/` are contributor tooling, not application dependencies; they define how agents should capture browser evidence, review screenshots, and generate pre-implementation UI mockups without changing the runtime architecture.
 
 Frontend code should depend on public commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay. Direct imports from `src/backend/simulation` are reserved for focused tests or future backend refactors.
 
@@ -203,7 +212,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and the default enemy-type priority order. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/simulation/projectileAiming.ts` owns deterministic route-aware lead math for fixed-velocity bullet and missile launches. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and the default enemy-type priority order. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/simulation/projectileAiming.ts` owns deterministic route-aware lead math for fixed-velocity bullet and missile launches. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration. Stitch mockup generation reads `STITCH_API_KEY`, or `STITCH_ACCESS_TOKEN` with `GOOGLE_CLOUD_PROJECT`, from the local environment. `.env.example` documents the variable names, but real credentials must stay untracked.
 
 ### Code Style And Comments
 
@@ -226,6 +235,8 @@ To add or tune browser-visible project-authored maps, use the Pixi `Save to Proj
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
 To add frontend code, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`. Keep `src/frontend/main.ts` as startup glue, place stateful drawing code in renderer classes, place frontend-only setup or browser IO state in focused controller/client classes, and place deterministic transforms in pure helper modules that can be covered by Vitest.
+
+To plan a substantial frontend presentation change, create or continue the relevant ExecPlan, use `.agents/skills/ui-mockups/SKILL.md` when design direction is not already approved, run `npm run stitch:mockups` when credentials are available, save artifacts under `plans/<plan-stem>/mockups/`, and record the user's selected direction before editing UI code. This mockup workflow does not replace the after-implementation browser screenshot and screenshot UX review requirements.
 
 ## Open Questions
 

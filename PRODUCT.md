@@ -15,6 +15,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 - Frontend developers need a lightweight browser entry point that shows how to render snapshots and submit commands without mutating backend state.
 - Coding agents need durable root documents, an npm toolchain, and concrete validation commands so changes can be made without relying on chat context.
 - Coding agents need local workflow skills for browser capture and screenshot UX review so UI regressions are inspected deliberately before frontend-visible work is called complete.
+- Coding agents and frontend contributors need a pre-implementation UI mockup workflow so substantial Pixi UI additions, refactors, and responsive design choices can be compared before code is written.
 
 ## 3. Current Capabilities
 
@@ -80,7 +81,11 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Agent Runtime Defaults
 
-`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model. Repo-local agent skills under `.agents/skills/` provide contributor workflow support: `agent-browser` points agents to the installed browser automation workflow, and `review-ui-screenshots` defines the systematic UI screenshot review expected after frontend-visible changes.
+`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model. Repo-local agent skills under `.agents/skills/` provide contributor workflow support: `agent-browser` points agents to the installed browser automation workflow, `review-ui-screenshots` defines the systematic UI screenshot review expected after frontend-visible changes, `ask-questions-if-underspecified` supports high-risk clarification before implementation, and `ui-mockups` defines the pre-implementation workflow for generating selectable UI mockup options for substantial frontend presentation work.
+
+### UI Mockup Workflow
+
+`Core`: The repository includes `.agents/skills/ui-mockups/SKILL.md` for substantial UI additions, UI refactors, major responsive/layout changes, and design-direction choices that should be resolved before implementation. The skill uses `npm run stitch:mockups` and Google Stitch to generate several selectable mockup options under `plans/<plan-stem>/mockups/`. It can use a local image, HTML/CSS file, or Google Stitch export bundle as a style reference, copying approved sample artifacts into the plan folder and extracting style signals into `reference-style.json` and `reference-style.md`. The default rule is style-only influence: the sample guides palette, typography, density, spacing, radius, shadows, and component feel, while the requested EDHB feature controls layout, content, and workflow.
 
 ## 4. Core Workflows
 
@@ -100,6 +105,10 @@ A contributor defines a scenario with a name, tick count, and commands scheduled
 
 A contributor runs `npm run dev`, opens the local Vite URL, chooses generated map settings or an authored map before the first start, optionally edits an authored map, saves it into the project catalog, deletes project-authored maps, copies or imports authored map JSON, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board after setup is locked, builds from the selected-tile HUD panels, clicks occupied tower tiles to inspect placed-tower stats, upgrades selected towers from the displayed next-level preview, changes attacking tower targeting modes from the dropdown selector, reorders enemy-type targeting priority from the ranked list, and sells selected towers for the displayed half-investment refund while the run is not terminal. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
 
+### Choose UI Mockup Direction
+
+For meaningful UI additions or refactors, a contributor can invoke `.agents/skills/ui-mockups/SKILL.md` while creating or refining the ExecPlan. The workflow reads the active plan and `DESIGN.md`, prepares a feature prompt, optionally copies a local reference sample into `plans/<plan-stem>/mockups/reference/`, and runs `npm run stitch:mockups` to create several PNG and HTML options when Stitch credentials are configured. The contributor presents the options to the user, records the chosen direction in `plans/<plan-stem>/mockups/decision.md` and the ExecPlan `Decision Log`, then implements from that selected direction. This workflow happens before code changes and does not replace final before/after screenshot evidence or screenshot UX review.
+
 ## 5. Product Constraints and Known Limits
 
 - The frontend is an early Pixi.js and `@pixi/ui` browser game surface. It is intended to grow into a feature-complete, polished, playable desktop and mobile game UI, but the current implementation still lacks many final interaction, accessibility, rendering, content, and deployment features.
@@ -109,6 +118,7 @@ A contributor runs `npm run dev`, opens the local Vite URL, chooses generated ma
 - The simulation is built for deterministic local execution, not multiplayer networking or authoritative server deployment.
 - `SimulationNotice` codes are not end-user copy. Frontend layers translate them into readable messages.
 - The current pathfinding is unweighted BFS over axial hex neighbors. Terrain weights, flying enemies, and per-enemy movement rules are not implemented.
+- The UI mockups workflow requires live Google Stitch credentials for generation: either `STITCH_API_KEY`, or `STITCH_ACCESS_TOKEN` with `GOOGLE_CLOUD_PROJECT`. Without credentials, contributors can still read the skill and run offline tooling tests, but they cannot generate live Stitch options. The workflow supports local reference files and folders in v1; it does not fetch live Stitch project or screen IDs.
 
 ## 6. Non-Goals
 

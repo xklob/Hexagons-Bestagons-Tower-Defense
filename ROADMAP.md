@@ -21,6 +21,7 @@ The product should be worth choosing because the simulation is inspectable, repl
 - Let UI layers be event-driven locally only when they enqueue commands or consume snapshots.
 - Prefer tested gameplay behavior over empty architectural scaffolding.
 - Use structured data and stable codes at boundaries; translate them into presentation later.
+- For substantial frontend presentation changes, choose a visual direction through mockups before implementation when the design is not already approved.
 
 ## 4. Current Phase
 
@@ -33,6 +34,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 - Improve generated and authored map pathing rules with explicit terrain, blocked-tile policy, route-cost tests, richer validation, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
 - Expand the Pixi starter from its current canvas HUD, generated/authored map setup, custom map editor, and tower picker toward richer selection tools, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
+- Use `.agents/skills/ui-mockups/SKILL.md` for meaningful UI additions, UI refactors, major responsive/layout changes, and design-direction choices so implementation starts from a selected mockup direction instead of an implicit layout guess.
 
 ## 6. Later Opportunities
 

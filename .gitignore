@@ -3,3 +3,8 @@ dist/
 coverage/
 .vitest/
 *.tsbuildinfo
+
+# Local environment files may contain API keys or OAuth tokens.
+.env
+.env.*
+!.env.example

@@ -16,7 +16,7 @@ Files whose format does not support comments, such as JSON and lockfiles, must s
 
 ## Formatting
 
-- Use TypeScript with ESM imports.
+- Use TypeScript with ESM imports for runtime code. Use modern JavaScript ESM for contributor scripts when a small `.mjs` tool is simpler than adding it to the TypeScript build boundary.
 - Use 2 spaces for TypeScript, JSON, Markdown, CSS, and HTML.
 - Prefer short modules with a single clear responsibility.
 - Keep imports grouped by source: external packages first, then local value imports, then local type imports.
@@ -117,6 +117,7 @@ Do not comment completely trivial statements, such as assigning a plainly named 
 - New behavior should ship with tests.
 - Prefer tests that drive the simulation through `RunController`.
 - Direct helper tests are appropriate for pathfinding, collision, math, or other algorithms where the helper itself is the behavior under test.
+- Contributor tooling may use focused Node-based tests when the behavior lives in `.mjs` scripts outside the TypeScript build boundary.
 - Tests should cover deterministic replay when changes affect tick order, command handling, pathing, projectiles, damage, cleanup, rewards, waves, snapshots, or frontend-visible state.
 - Test files follow the same file-header, function-comment, and inline-comment expectations as source files.
 
@@ -139,7 +140,7 @@ npm run validate
 For code changes, include a line-count review of hand-written non-test code files before calling work complete. Test files may be counted for visibility, but they do not trigger the 600-line refactor recommendation by line count alone. One useful inventory command for the current layout is:
 
 ```sh
-{ rg --files src dev -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
+{ rg --files src dev scripts -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.mjs' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
 ```
 
 If any hand-written non-test code file exceeds 600 lines, or if a changed non-test file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, helper extraction, or library addition. Do not implement that follow-up without explicit user approval.
