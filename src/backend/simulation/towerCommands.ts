@@ -13,6 +13,11 @@ import { pushNotice } from "./notices.js";
 import { startRun } from "./waves.js";
 import { getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
 import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "../game/towerEconomy.js";
+import {
+  createDefaultTowerTargeting,
+  isTowerTargetMode,
+  isValidEnemyTypePriorityOrder
+} from "../game/towerTargeting.js";
 import { getTowerLevelStats, TOWER_MAX_LEVEL } from "../game/towerStats.js";
 import type {
   BoardState,
@@ -21,8 +26,11 @@ import type {
   GameCommand,
   GameState,
   SellTowerCommand,
+  SetTowerTargetModeCommand,
+  SetTowerTargetPriorityOrderCommand,
   TileId,
   TowerAttackDefinition,
+  TowerTargetingState,
   TowerState,
   UpgradeTowerCommand
 } from "../game/types.js";
@@ -41,6 +49,16 @@ export function applyCommand(state: GameState, command: GameCommand): void {
 
   if (command.type === "upgradeTower") {
     applyUpgradeTower(state, command);
+    return;
+  }
+
+  if (command.type === "setTowerTargetMode") {
+    applySetTowerTargetMode(state, command);
+    return;
+  }
+
+  if (command.type === "setTowerTargetPriorityOrder") {
+    applySetTowerTargetPriorityOrder(state, command);
     return;
   }
 
@@ -230,6 +248,70 @@ function applyUpgradeTower(state: GameState, command: UpgradeTowerCommand): void
   tower.cooldownRemaining = 0;
 }
 
+/** Changes how one attacking tower chooses among enemies already inside its range. */
+function applySetTowerTargetMode(state: GameState, command: SetTowerTargetModeCommand): void {
+  const tower = findTargetableTowerForCommand(state, command.towerId, command.commandId);
+
+  if (!tower) {
+    return;
+  }
+
+  if (!isTowerTargetMode(command.mode)) {
+    pushNotice(state, "targetingRejectedInvalidMode", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  tower.targeting = {
+    ...tower.targeting,
+    mode: command.mode
+  };
+}
+
+/** Replaces one attacking tower's enemy-type priority order after validating it is complete. */
+function applySetTowerTargetPriorityOrder(state: GameState, command: SetTowerTargetPriorityOrderCommand): void {
+  const tower = findTargetableTowerForCommand(state, command.towerId, command.commandId);
+
+  if (!tower) {
+    return;
+  }
+
+  if (!isValidEnemyTypePriorityOrder(command.enemyTypePriority)) {
+    pushNotice(state, "targetingRejectedInvalidPriority", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  tower.targeting = {
+    ...tower.targeting,
+    enemyTypePriority: [...command.enemyTypePriority]
+  };
+}
+
+/** Finds an attacking tower for target-setting commands and emits the matching rejection notice. */
+function findTargetableTowerForCommand(
+  state: GameState,
+  towerId: EntityId,
+  commandId: string | undefined
+): (TowerState & { targeting: TowerTargetingState }) | null {
+  if (state.status === "won" || state.status === "lost") {
+    pushNotice(state, "targetingRejectedRunTerminal", commandId, undefined, towerId);
+    return null;
+  }
+
+  const tower = state.towers.find((candidate) => candidate.id === towerId);
+
+  if (!tower) {
+    pushNotice(state, "targetingRejectedInvalidTower", commandId, undefined, towerId);
+    return null;
+  }
+
+  if (tower.targeting === null) {
+    pushNotice(state, "targetingRejectedUnsupportedTower", commandId, undefined, towerId);
+    return null;
+  }
+
+  return tower as TowerState & { targeting: TowerTargetingState };
+}
+
 /** Builds the concrete mutable tower state from a static tower definition. */
 function createTower(
   id: EntityId,
@@ -249,7 +331,8 @@ function createTower(
     range: levelStats.range,
     fireRate: levelStats.fireRate,
     cooldownRemaining: 0,
-    attack: cloneTowerAttack(levelStats.attack)
+    attack: cloneTowerAttack(levelStats.attack),
+    targeting: levelStats.attack.kind === "boost" ? null : createDefaultTowerTargeting()
   };
 }
 

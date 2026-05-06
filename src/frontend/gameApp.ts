@@ -12,9 +12,12 @@ import {
   DEFAULT_MAP_GENERATION_SETTINGS,
   FIXED_DT,
   RunController,
+  TOWER_TARGET_MODES,
   createGameState,
   type GameCommand,
+  type EnemyTypeId,
   type TileId,
+  type TowerTargetMode,
   type TowerTypeId,
   type Vec2
 } from "../index.js";
@@ -26,6 +29,7 @@ import { HudRenderer } from "./hudRenderer.js";
 import { findNearestHexCoordAtPoint, findTileAtPoint, type BoardLayout } from "./lib.js";
 import {
   canBuildOnTile,
+  canRetargetPlacedTower,
   canSellPlacedTower,
   canUpgradePlacedTower,
   getSelectedPlacedTower,
@@ -49,6 +53,7 @@ export class FrontendGameApp {
   private latestNotice = "Ready";
   private latestLayout!: BoardLayout;
   private selectedTowerType: TowerTypeId = "basic";
+  private selectedTargetPriorityEnemyType: EnemyTypeId = "drone";
   private readonly handlePointerDownBound = (event: PointerEvent) => this.handlePointerDown(event);
   private readonly handleResizeBound = () => this.render();
   private readonly handleTickBound = (ticker: { deltaMS: number }) => this.handleTick(ticker.deltaMS);
@@ -63,6 +68,9 @@ export class FrontendGameApp {
       buildSelectedTower: () => this.buildSelectedTower(),
       upgradeSelectedTower: () => this.upgradeSelectedTower(),
       sellSelectedTower: () => this.sellSelectedTower(),
+      chooseTowerTargetMode: (mode) => this.chooseTowerTargetMode(mode),
+      chooseTargetPriorityEnemy: (enemyType) => this.chooseTargetPriorityEnemy(enemyType),
+      moveTargetPriorityEnemy: (delta) => this.moveTargetPriorityEnemy(delta),
       chooseTowerType: (towerType) => this.chooseTowerType(towerType),
       chooseMapShape: (shape) => this.chooseMapShape(shape),
       changeSetupRadius: (delta) => this.changeSetupRadius(delta),
@@ -114,6 +122,7 @@ export class FrontendGameApp {
     const selectedTile = getSelectedTile(this.snapshot, this.selectedTileId);
     const selectedTower = getSelectedTowerCatalogEntry(this.snapshot, this.selectedTowerType);
     const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
+    const selectedTargetPriorityEnemyType = this.resolveSelectedTargetPriorityEnemyType(placedTower);
     const layout = this.boardRenderer.render({
       snapshot: this.snapshot,
       selectedTile,
@@ -128,6 +137,7 @@ export class FrontendGameApp {
       selectedTower,
       placedTower,
       selectedTowerType: this.selectedTowerType,
+      selectedTargetPriorityEnemyType,
       latestNotice: this.latestNotice,
       setup: this.setupController.getViewState(this.snapshot)
     });
@@ -359,10 +369,83 @@ export class FrontendGameApp {
     });
   }
 
+  /** Selects one backend-supported target mode for the selected attacking tower. */
+  private chooseTowerTargetMode(mode: TowerTargetMode): void {
+    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
+
+    if (!placedTower || placedTower.targeting === null || !canRetargetPlacedTower(this.snapshot, placedTower)) {
+      return;
+    }
+
+    if (placedTower.targeting.mode === mode || !TOWER_TARGET_MODES.includes(mode)) {
+      return;
+    }
+
+    this.enqueueAndStep({
+      type: "setTowerTargetMode",
+      towerId: placedTower.id,
+      mode,
+      commandId: `target-mode-${placedTower.id}-${this.snapshot.tick}`
+    });
+  }
+
+  /** Selects which enemy type the priority reorder buttons should move. */
+  private chooseTargetPriorityEnemy(enemyType: EnemyTypeId): void {
+    this.selectedTargetPriorityEnemyType = enemyType;
+    this.render();
+  }
+
+  /** Moves the selected enemy type up or down in the selected tower's priority order. */
+  private moveTargetPriorityEnemy(delta: number): void {
+    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
+
+    if (
+      !placedTower?.targeting ||
+      placedTower.targeting.mode !== "enemyTypePriority" ||
+      !canRetargetPlacedTower(this.snapshot, placedTower)
+    ) {
+      return;
+    }
+
+    const priorityOrder = [...placedTower.targeting.enemyTypePriority];
+    const selectedIndex = priorityOrder.indexOf(this.selectedTargetPriorityEnemyType);
+    const nextIndex = selectedIndex + delta;
+
+    if (selectedIndex === -1 || nextIndex < 0 || nextIndex >= priorityOrder.length) {
+      return;
+    }
+
+    const selectedEnemyType = priorityOrder[selectedIndex]!;
+    const nextEnemyType = priorityOrder[nextIndex]!;
+
+    priorityOrder[selectedIndex] = nextEnemyType;
+    priorityOrder[nextIndex] = selectedEnemyType;
+
+    this.enqueueAndStep({
+      type: "setTowerTargetPriorityOrder",
+      towerId: placedTower.id,
+      enemyTypePriority: priorityOrder,
+      commandId: `target-priority-${placedTower.id}-${this.snapshot.tick}`
+    });
+  }
+
   /** Selects which tower catalog entry subsequent build commands should request. */
   private chooseTowerType(towerType: TowerTypeId): void {
     this.selectedTowerType = towerType;
     this.render();
+  }
+
+  /** Keeps the selected priority enemy valid when the player selects another tower. */
+  private resolveSelectedTargetPriorityEnemyType(placedTower: ReturnType<typeof getSelectedPlacedTower>): EnemyTypeId {
+    const priorityOrder = placedTower?.targeting?.enemyTypePriority;
+
+    if (priorityOrder && priorityOrder.includes(this.selectedTargetPriorityEnemyType)) {
+      return this.selectedTargetPriorityEnemyType;
+    }
+
+    this.selectedTargetPriorityEnemyType = priorityOrder?.[0] ?? "drone";
+
+    return this.selectedTargetPriorityEnemyType;
   }
 
   /** Selects the board tile under a canvas pointer. */

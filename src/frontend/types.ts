@@ -9,10 +9,12 @@
 import type {
   AuthoredMapDefinition,
   BoardTileSnapshot,
+  EnemyTypeId,
   MapGenerationSettings,
   RunSnapshot,
   TileId,
   TowerCatalogEntrySnapshot,
+  TowerTargetMode,
   TowerTypeId
 } from "../index.js";
 
@@ -87,6 +89,9 @@ export interface HudCallbacks {
   buildSelectedTower(): void;
   upgradeSelectedTower(): void;
   sellSelectedTower(): void;
+  chooseTowerTargetMode(mode: TowerTargetMode): void;
+  chooseTargetPriorityEnemy(enemyType: EnemyTypeId): void;
+  moveTargetPriorityEnemy(delta: number): void;
   chooseTowerType(towerType: TowerTypeId): void;
   chooseMapShape(shape: MapGenerationSettings["shape"]): void;
   changeSetupRadius(delta: number): void;
@@ -115,6 +120,7 @@ export interface HudRenderState {
   selectedTower: TowerCatalogEntrySnapshot | undefined;
   placedTower: RunSnapshot["towers"][number] | undefined;
   selectedTowerType: TowerTypeId;
+  selectedTargetPriorityEnemyType: EnemyTypeId;
   latestNotice: string;
   setup: SetupViewState;
 }

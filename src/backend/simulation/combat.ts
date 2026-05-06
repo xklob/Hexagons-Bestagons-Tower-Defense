@@ -9,7 +9,8 @@
 
 import { findSegmentCircleIntersection } from "./collision.js";
 import { isActiveEnemy, nextEntityId } from "./entities.js";
-import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
+import { selectTowerTarget } from "./targeting.js";
+import { add, copyVec2, distance, normalize, scale, subtract } from "../math/vector.js";
 import {
   consumeActiveSupportShieldDamage,
   getActiveSupportShieldSourceIds
@@ -39,7 +40,7 @@ export function fireReadyTowers(state: GameState): void {
       continue;
     }
 
-    const target = findBestTarget(tower, state.enemies);
+    const target = selectTowerTarget(tower, state.enemies);
 
     if (!target) {
       continue;
@@ -361,27 +362,4 @@ export function applyRewards(state: GameState): void {
 export function cleanupEntities(state: GameState): void {
   state.enemies = state.enemies.filter((enemy) => !enemy.dead && !enemy.reachedGoal);
   state.projectiles = state.projectiles.filter((projectile) => !projectile.destroyed);
-}
-
-/**
- * Selects the active enemy farthest along its route within tower range.
- *
- * `routeIndex` is a simple progress proxy for this first simulation slice.
- */
-function findBestTarget(tower: TowerState, enemies: EnemyState[]): EnemyState | null {
-  let best: EnemyState | null = null;
-  const rangeSquared = tower.range * tower.range;
-
-  for (const enemy of enemies) {
-    // Compare squared distance to avoid a square root for every range check.
-    if (!isActiveEnemy(enemy) || distanceSquared(tower.position, enemy.position) > rangeSquared) {
-      continue;
-    }
-
-    if (!best || enemy.routeIndex > best.routeIndex) {
-      best = enemy;
-    }
-  }
-
-  return best;
 }

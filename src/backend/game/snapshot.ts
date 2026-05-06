@@ -9,6 +9,7 @@
 import { DEFAULT_GAME_CONTENT, getWaveDefinition, getWaveEnemyCount, type WaveDefinition } from "./content.js";
 import { getActiveSupportShieldTotals } from "./enemyShields.js";
 import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "./towerEconomy.js";
+import { cloneTowerTargeting } from "./towerTargeting.js";
 import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "./towerStats.js";
 import type {
   BoardTileSnapshot,
@@ -224,7 +225,8 @@ function toTowerSnapshot(tower: GameState["towers"][number], state: GameState): 
     sellRefund: calculateTowerSellRefund(tower.totalInvested),
     upgradeCost,
     canAffordUpgrade: upgradeCost !== null && state.player.money >= upgradeCost,
-    nextUpgradePreview: buildNextUpgradePreview(tower, state.towers)
+    nextUpgradePreview: buildNextUpgradePreview(tower, state.towers),
+    targeting: cloneTowerTargeting(tower.targeting)
   };
 }
 

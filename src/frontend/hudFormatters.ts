@@ -12,6 +12,7 @@ import type {
   RunSnapshot,
   SimulationNotice,
   TowerCatalogEntrySnapshot,
+  TowerTargetMode,
   WaveCompositionEntrySnapshot
 } from "../index.js";
 import { NOTICE_TEXT } from "./constants.js";
@@ -212,6 +213,31 @@ export function formatTowerType(towerType: string): string {
 /** Formats an enemy type id into compact title case for wave composition readouts. */
 export function formatEnemyType(enemyType: string): string {
   return formatTitleCaseId(enemyType);
+}
+
+/** Formats a tower target mode into compact HUD copy. */
+export function formatTargetMode(mode: TowerTargetMode): string {
+  if (mode === "farthestAlongPath") {
+    return "Goal";
+  }
+
+  if (mode === "earliestAlongPath") {
+    return "Spawn";
+  }
+
+  if (mode === "nearestToTower") {
+    return "Near";
+  }
+
+  if (mode === "farthestFromTower") {
+    return "Far";
+  }
+
+  if (mode === "enemyTypePriority") {
+    return "Type";
+  }
+
+  return formatTitleCaseId(mode);
 }
 
 /** Summarizes enemy counts for one wave without exposing spawn-group details in the HUD. */

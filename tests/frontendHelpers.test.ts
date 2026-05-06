@@ -11,7 +11,13 @@ import { RunController } from "../src/index.js";
 import type { AuthoredMapDefinition } from "../src/index.js";
 import { getAuthoredMapSourceLabel, makeSessionMapIdUnique, upsertAuthoredMap } from "../src/frontend/authoredCatalog.js";
 import { applyEditorToolToDraft, createEditableMapDraft, formatCoordId } from "../src/frontend/editorDraft.js";
-import { formatBoostUpgrade, formatFireRate, formatUpgradeNumber, formatWaveComposition } from "../src/frontend/hudFormatters.js";
+import {
+  formatBoostUpgrade,
+  formatFireRate,
+  formatTargetMode,
+  formatUpgradeNumber,
+  formatWaveComposition
+} from "../src/frontend/hudFormatters.js";
 import { buildHudMetrics } from "../src/frontend/hudMetrics.js";
 import {
   ProjectMapClient,
@@ -51,6 +57,7 @@ describe("frontend stat formatting", () => {
     expect(formatUpgradeNumber(10, 10, true)).toBe("10");
     expect(formatBoostUpgrade(1.25, 1.5, true)).toBe("+25%>+50%");
     expect(formatBoostUpgrade(null, 1.5, false)).toBe("-");
+    expect(formatTargetMode("enemyTypePriority")).toBe("Type");
     expect(formatWaveComposition([
       { enemyType: "support", enemyCount: 2 },
       { enemyType: "boss", enemyCount: 1 }

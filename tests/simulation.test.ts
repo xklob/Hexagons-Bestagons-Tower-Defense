@@ -19,8 +19,9 @@ import {
   normalizeMapGenerationSettings
 } from "../src/index.js";
 import { DEFAULT_GAME_CONTENT, getWaveEnemyCount } from "../src/backend/game/content.js";
+import { createDefaultTowerTargeting } from "../src/backend/game/towerTargeting.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
-import type { EnemyState, EnemyTypeId, GameState, ProjectileState, RunStatus, TowerState, TowerTypeId } from "../src/backend/game/types.js";
+import type { EnemyState, EnemyTypeId, GameState, ProjectileState, RunStatus, TowerState, TowerTargetMode, TowerTypeId } from "../src/backend/game/types.js";
 
 /** Verifies deterministic map generation before simulation systems consume the board. */
 describe("generated maps", () => {
@@ -1208,6 +1209,157 @@ describe("initial tower diversity combat", () => {
   });
 });
 
+/** Verifies per-tower target selection and public retargeting commands. */
+describe("tower targeting modes", () => {
+  it("initializes and updates targeting through public commands", () => {
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "build" });
+    run.tick();
+
+    const towerId = run.getSnapshot().towers[0]?.id ?? "";
+    expect(run.getSnapshot().towers[0]?.targeting).toEqual({
+      mode: "farthestAlongPath",
+      enemyTypePriority: ["drone", "fast", "support", "shielded", "boss"]
+    });
+
+    run.enqueueCommand({ type: "setTowerTargetMode", towerId, mode: "nearestToTower", commandId: "mode" });
+    run.tick();
+
+    expect(run.getSnapshot().towers[0]?.targeting?.mode).toBe("nearestToTower");
+
+    run.enqueueCommand({
+      type: "setTowerTargetPriorityOrder",
+      towerId,
+      enemyTypePriority: ["boss", "support", "shielded", "fast", "drone"],
+      commandId: "priority"
+    });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toEqual([]);
+    expect(run.getSnapshot().towers[0]?.targeting).toEqual({
+      mode: "nearestToTower",
+      enemyTypePriority: ["boss", "support", "shielded", "fast", "drone"]
+    });
+  });
+
+  it("rejects invalid targeting commands with structured notices", () => {
+    const state = createDefaultGameState();
+    state.player.money = 1000;
+    const run = new RunController(state);
+
+    run.enqueueCommand({ type: "setTowerTargetMode", towerId: "missing", mode: "weakest", commandId: "missing" });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedInvalidTower",
+      commandId: "missing",
+      towerId: "missing",
+      tick: 0
+    });
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "boost", commandId: "boost" });
+    run.tick();
+    const boostTowerId = run.getSnapshot().towers[0]?.id ?? "";
+
+    run.enqueueCommand({ type: "setTowerTargetMode", towerId: boostTowerId, mode: "strongest", commandId: "boost-mode" });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedUnsupportedTower",
+      commandId: "boost-mode",
+      towerId: boostTowerId,
+      tick: 2
+    });
+
+    run.enqueueCommand({ type: "buildTower", tileId: "0,-1", towerType: "basic", commandId: "basic" });
+    run.tick();
+    const basicTowerId = run.getSnapshot().towers.find((tower) => tower.towerType === "basic")?.id ?? "";
+
+    run.enqueueCommand({
+      type: "setTowerTargetMode",
+      towerId: basicTowerId,
+      mode: "missing-mode" as TowerTargetMode,
+      commandId: "bad-mode"
+    });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedInvalidMode",
+      commandId: "bad-mode",
+      towerId: basicTowerId,
+      tick: 4
+    });
+
+    run.enqueueCommand({
+      type: "setTowerTargetPriorityOrder",
+      towerId: basicTowerId,
+      enemyTypePriority: ["drone", "drone", "support", "shielded", "boss"],
+      commandId: "bad-order"
+    });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedInvalidPriority",
+      commandId: "bad-order",
+      towerId: basicTowerId,
+      tick: 5
+    });
+
+    const wonRun = new RunController(createTerminalTowerState("won"));
+    wonRun.enqueueCommand({ type: "setTowerTargetMode", towerId: "tower-terminal", mode: "weakest", commandId: "won" });
+    wonRun.tick();
+
+    expect(wonRun.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedRunTerminal",
+      commandId: "won",
+      towerId: "tower-terminal",
+      tick: 0
+    });
+  });
+
+  it("selects targets by path progress and tower distance modes", () => {
+    const earlyEnemy = { ...makeEnemy("early", { x: 80, y: 0 }), routeIndex: 1 };
+    const farEnemy = { ...makeEnemy("far", { x: 0, y: 80 }), routeIndex: 4 };
+    const nearEnemy = makeEnemy("near", { x: 50, y: 0 });
+    const distantEnemy = makeEnemy("distant", { x: 0, y: 120 });
+
+    expectProjectileVelocity(fireTargetingShot("farthestAlongPath", [earlyEnemy, farEnemy]), { x: 0, y: 260 });
+    expectProjectileVelocity(fireTargetingShot("earliestAlongPath", [earlyEnemy, farEnemy]), { x: 260, y: 0 });
+    expectProjectileVelocity(fireTargetingShot("nearestToTower", [distantEnemy, nearEnemy]), { x: 260, y: 0 });
+    expectProjectileVelocity(fireTargetingShot("farthestFromTower", [distantEnemy, nearEnemy]), { x: 0, y: 260 });
+  });
+
+  it("selects weakest and strongest by shield-aware current durability", () => {
+    const healthyEnemy = makeEnemy("healthy", { x: 0, y: 80 });
+    const shieldedLowHealthEnemy = {
+      ...makeEnemy("shielded-low-health", { x: 80, y: 0 }),
+      hp: 10
+    };
+    const supportOutsideTowerRange = makeEnemy("support", { x: 160, y: 0 }, "support");
+
+    expectProjectileVelocity(
+      fireTargetingShot("weakest", [healthyEnemy, shieldedLowHealthEnemy, supportOutsideTowerRange]),
+      { x: 0, y: 260 }
+    );
+    expectProjectileVelocity(
+      fireTargetingShot("strongest", [healthyEnemy, shieldedLowHealthEnemy, supportOutsideTowerRange]),
+      { x: 260, y: 0 }
+    );
+  });
+
+  it("uses each tower's enemy-type priority order", () => {
+    const fastEnemy = makeEnemy("fast", { x: 80, y: 0 }, "fast");
+    const bossEnemy = makeEnemy("boss", { x: 0, y: 80 }, "boss");
+
+    expectProjectileVelocity(fireTargetingShot("enemyTypePriority", [fastEnemy, bossEnemy]), { x: 260, y: 0 });
+    expectProjectileVelocity(
+      fireTargetingShot("enemyTypePriority", [fastEnemy, bossEnemy], ["boss", "support", "shielded", "fast", "drone"]),
+      { x: 0, y: 260 }
+    );
+  });
+});
+
 /** Verifies that identical command streams produce identical public snapshots. */
 describe("deterministic run snapshots", () => {
   it("replays the same command sequence into the same snapshot sequence", () => {
@@ -1238,6 +1390,42 @@ function runScenario(): string[] {
   }
 
   return snapshots;
+}
+
+/** Fires one basic tower at static enemies and returns the created projectile. */
+function fireTargetingShot(
+  mode: TowerTargetMode,
+  enemies: EnemyState[],
+  enemyTypePriority: EnemyTypeId[] = ["drone", "fast", "support", "shielded", "boss"]
+): ProjectileState {
+  const state = createCollisionState(enemies);
+  const tower = makeTower("tower-basic", "basic", { x: 0, y: 0 }, 145);
+
+  if (!tower.targeting) {
+    throw new Error("Expected basic targeting test tower to support targeting.");
+  }
+
+  tower.targeting = {
+    mode,
+    enemyTypePriority: [...enemyTypePriority]
+  };
+  state.towers.push(tower);
+
+  new Simulation().tick(state, [], 0.01);
+
+  const projectile = state.projectiles[0];
+
+  if (!projectile) {
+    throw new Error("Expected targeting test tower to fire a projectile.");
+  }
+
+  return projectile;
+}
+
+/** Asserts the projectile was aimed at an expected cardinal target direction. */
+function expectProjectileVelocity(projectile: ProjectileState, expected: { x: number; y: number }): void {
+  expect(projectile.velocity.x).toBeCloseTo(expected.x);
+  expect(projectile.velocity.y).toBeCloseTo(expected.y);
 }
 
 /** Creates a focused combat state for projectile collision tests. */
@@ -1318,7 +1506,8 @@ function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y:
     level: 1,
     totalInvested: DEFAULT_GAME_CONTENT.towers[towerType].cost,
     range,
-    cooldownRemaining: 0
+    cooldownRemaining: 0,
+    targeting: towerType === "boost" ? null : createDefaultTowerTargeting()
   };
 
   if (towerType === "laser") {
