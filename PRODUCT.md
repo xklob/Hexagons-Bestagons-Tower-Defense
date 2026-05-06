@@ -40,7 +40,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Initial Tower Diversity
 
-`Core`: Default tower content includes four tower types. `basic` towers fire free, non-homing bullet projectiles. `laser` towers apply instant piercing line damage through every enemy intersecting the beam segment. `missile` towers fire non-homing missiles that explode on first enemy hit and damage enemies inside the splash radius. `boost` towers do not damage enemies directly; they apply a non-stacking fire-rate aura to nearby non-boost towers when those towers reset cooldowns.
+`Core`: Default tower content includes four tower types. `basic` towers fire free, non-homing bullet projectiles with an initial lead direction toward the selected enemy's predicted route position. `laser` towers apply instant piercing line damage through every enemy intersecting the beam segment. `missile` towers fire non-homing missiles with the same initial route-aware lead behavior; missiles explode on first enemy hit and damage enemies inside the splash radius. `boost` towers do not damage enemies directly; they apply a non-stacking fire-rate aura to nearby non-boost towers when those towers reset cooldowns.
 
 ### Tower Targeting
 
@@ -56,7 +56,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Projectiles, Effects, and Collision
 
-`Core`: Bullet and missile projectiles use swept segment-against-circle collision so fast shots do not pass through enemies between ticks. A projectile can hit a different enemy than the one that informed the initial aim. Laser beams and missile explosions create short-lived structured combat effects for renderers; those effects do not drive game rules.
+`Core`: Bullet and missile towers calculate an initial lead point along the selected enemy's current route, then launch fixed-velocity projectiles that do not home or steer after creation. Bullet and missile projectiles use swept segment-against-circle collision so fast shots do not pass through enemies between ticks. A projectile can hit a different enemy than the one that informed the initial aim. Laser beams and missile explosions create short-lived structured combat effects for renderers; those effects do not drive game rules.
 
 ### Damage and Economy
 

@@ -129,7 +129,7 @@ export const DEFAULT_GAME_CONTENT = {
         damage: 12,
         projectileSpeed: 260,
         projectileRadius: 4,
-        projectileMaxAge: 2.5
+        projectileMaxAge: 10
       }
     },
     laser: {
@@ -153,7 +153,7 @@ export const DEFAULT_GAME_CONTENT = {
         damage: 16,
         projectileSpeed: 190,
         projectileRadius: 6,
-        projectileMaxAge: 3.2,
+        projectileMaxAge: 10,
         splashRadius: 44
       }
     },

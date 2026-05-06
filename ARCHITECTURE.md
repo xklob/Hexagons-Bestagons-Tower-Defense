@@ -26,6 +26,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/simulation/towerCommands.ts` - Tower build, sell, upgrade, targeting command dispatch, economy, board-occupancy, and active-enemy reroute command handling.
 - `src/backend/simulation/enemyMovement.ts` - Per-tick enemy route movement and leak damage.
 - `src/backend/simulation/combat.ts` - Tower cooldowns, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
+- `src/backend/simulation/projectileAiming.ts` - Route-aware initial aim calculation for fixed-velocity bullet and missile projectiles.
 - `src/backend/simulation/targeting.ts` - Active enemy filtering and target selection for each placed attacking tower's targeting mode.
 - `src/backend/simulation/entities.ts` - Shared active-enemy checks and deterministic entity id allocation.
 - `src/backend/simulation/notices.ts` - Shared structured simulation notice construction.
@@ -146,11 +147,13 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ### Projectile Collision
 
-1. A basic or missile tower selects an enemy only to choose an aim direction.
-2. The tower creates a free projectile with position, velocity, radius, damage, and projectile kind.
-3. The projectile moves each tick without homing.
-4. Collision checks the movement segment against active enemy collision circles.
-5. The earliest intersected enemy receives direct bullet damage or triggers a missile splash around the hit point.
+1. A basic or missile tower selects an enemy through the normal targeting system.
+2. `src/backend/simulation/projectileAiming.ts` walks that enemy's current route and chooses the earliest future route position where the fixed-speed projectile can meet the target before projectile lifetime expires.
+3. If no valid intercept exists, the tower falls back to aiming at the target's current position so firing remains deterministic.
+4. The tower creates a free projectile with position, velocity, radius, damage, lifetime, and projectile kind.
+5. The projectile moves each tick without homing or steering after launch.
+6. Collision checks the movement segment against active enemy collision circles.
+7. The earliest intersected enemy receives direct bullet damage or triggers a missile splash around the hit point.
 
 ### Laser and Boost Towers
 
@@ -200,7 +203,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and the default enemy-type priority order. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and the default enemy-type priority order. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/simulation/projectileAiming.ts` owns deterministic route-aware lead math for fixed-velocity bullet and missile launches. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
