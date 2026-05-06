@@ -29,6 +29,16 @@ export type CombatEffectKind = "laser" | "explosion";
 /** Supported enemy catalog entries for the current simulation slice. */
 export type EnemyTypeId = "drone" | "fast" | "shielded" | "support" | "boss";
 
+/** Supported ways an attacking tower can choose an enemy from its in-range candidates. */
+export type TowerTargetMode =
+  | "farthestAlongPath"
+  | "earliestAlongPath"
+  | "nearestToTower"
+  | "farthestFromTower"
+  | "weakest"
+  | "strongest"
+  | "enemyTypePriority";
+
 /** Stable string identifier for one authored wave in the default wave library. */
 export type WaveId = string;
 
@@ -186,6 +196,12 @@ export type TowerAttackDefinition =
   | MissileAttackDefinition
   | BoostAttackDefinition;
 
+/** Per-placed-tower targeting settings used only by attacking towers. */
+export interface TowerTargetingState {
+  mode: TowerTargetMode;
+  enemyTypePriority: EnemyTypeId[];
+}
+
 /** Mutable tower record used for targeting, cooldown timing, attacks, and support auras. */
 export interface TowerState {
   id: EntityId;
@@ -198,6 +214,7 @@ export interface TowerState {
   fireRate: number;
   cooldownRemaining: number;
   attack: TowerAttackDefinition;
+  targeting: TowerTargetingState | null;
 }
 
 /** Free-moving projectile record; shots are not homing once created. */
@@ -284,7 +301,11 @@ export type SimulationNoticeCode =
   | "upgradeRejectedInvalidTower"
   | "upgradeRejectedMaxLevel"
   | "upgradeRejectedInsufficientMoney"
-  | "upgradeRejectedRunTerminal";
+  | "upgradeRejectedRunTerminal"
+  | "targetingRejectedInvalidTower"
+  | "targetingRejectedUnsupportedTower"
+  | "targetingRejectedRunTerminal"
+  | "targetingRejectedInvalidPriority";
 
 /** Structured feedback for rejected commands or blocked simulation actions. */
 export interface SimulationNotice {
@@ -341,8 +362,30 @@ export interface UpgradeTowerCommand {
   commandId?: string;
 }
 
+/** Caller command requesting that one placed tower change its target-selection mode. */
+export interface SetTowerTargetModeCommand {
+  type: "setTowerTargetMode";
+  towerId: EntityId;
+  mode: TowerTargetMode;
+  commandId?: string;
+}
+
+/** Caller command requesting that one placed tower replace its enemy-type priority order. */
+export interface SetTowerTargetPriorityOrderCommand {
+  type: "setTowerTargetPriorityOrder";
+  towerId: EntityId;
+  enemyTypePriority: EnemyTypeId[];
+  commandId?: string;
+}
+
 /** All command shapes that the public run controller can enqueue. */
-export type GameCommand = BuildTowerCommand | StartRunCommand | SellTowerCommand | UpgradeTowerCommand;
+export type GameCommand =
+  | BuildTowerCommand
+  | StartRunCommand
+  | SellTowerCommand
+  | UpgradeTowerCommand
+  | SetTowerTargetModeCommand
+  | SetTowerTargetPriorityOrderCommand;
 
 /** Copy-safe board tile view exposed in snapshots. */
 export interface BoardTileSnapshot {
@@ -410,6 +453,7 @@ export interface TowerSnapshot {
   upgradeCost: number | null;
   canAffordUpgrade: boolean;
   nextUpgradePreview: TowerUpgradePreviewSnapshot | null;
+  targeting: TowerTargetingState | null;
 }
 
 /** Snapshot of the next upgrade level shown by renderer-side tower inspection UI. */

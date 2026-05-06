@@ -56,3 +56,8 @@ export function canSellPlacedTower(currentSnapshot: RunSnapshot): boolean {
 export function canUpgradePlacedTower(currentSnapshot: RunSnapshot, tower: RunSnapshot["towers"][number]): boolean {
   return canSellPlacedTower(currentSnapshot) && tower.upgradeCost !== null && tower.canAffordUpgrade;
 }
+
+/** Returns whether the selected placed tower can change targeting through a public command. */
+export function canRetargetPlacedTower(currentSnapshot: RunSnapshot, tower: RunSnapshot["towers"][number]): boolean {
+  return canSellPlacedTower(currentSnapshot) && tower.targeting !== null;
+}

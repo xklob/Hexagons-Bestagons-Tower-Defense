@@ -52,7 +52,11 @@ export const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   upgradeRejectedInvalidTower: "Upgrade rejected: tower does not exist.",
   upgradeRejectedMaxLevel: "Upgrade rejected: tower is already max level.",
   upgradeRejectedInsufficientMoney: "Upgrade rejected: not enough money.",
-  upgradeRejectedRunTerminal: "Upgrade rejected: run is already complete."
+  upgradeRejectedRunTerminal: "Upgrade rejected: run is already complete.",
+  targetingRejectedInvalidTower: "Targeting rejected: tower does not exist.",
+  targetingRejectedUnsupportedTower: "Targeting rejected: boost towers do not attack.",
+  targetingRejectedRunTerminal: "Targeting rejected: run is already complete.",
+  targetingRejectedInvalidPriority: "Targeting rejected: priority order is invalid."
 };
 
 /** Browser-loop catch-up cap that prevents one long frame from simulating too much time. */
@@ -62,6 +66,9 @@ export const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 export const CONTROL_BUTTON_WIDTH = 92;
 export const BUILD_BUTTON_WIDTH = 156;
 export const TOWER_ACTION_BUTTON_WIDTH = 128;
+export const TARGET_MODE_BUTTON_WIDTH = 128;
+export const TARGET_PRIORITY_BUTTON_WIDTH = 82;
+export const TARGET_PRIORITY_STEP_BUTTON_WIDTH = 62;
 export const TOWER_PICKER_BUTTON_WIDTH = 58;
 export const SETUP_SHAPE_BUTTON_WIDTH = 78;
 export const SETUP_RADIUS_BUTTON_WIDTH = 42;

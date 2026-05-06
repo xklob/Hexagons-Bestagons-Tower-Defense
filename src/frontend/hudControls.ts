@@ -9,7 +9,7 @@
 
 import { FancyButton, ProgressBar } from "@pixi/ui";
 import { Container } from "pixi.js";
-import { MAP_RADIUS_LIMITS } from "../index.js";
+import { DEFAULT_ENEMY_TYPE_PRIORITY, MAP_RADIUS_LIMITS, type EnemyTypeId } from "../index.js";
 import {
   BUILD_BUTTON_WIDTH,
   BUTTON_GAP,
@@ -22,12 +22,16 @@ import {
   SETUP_RADIUS_BUTTON_WIDTH,
   SETUP_SHAPE_BUTTON_WIDTH,
   SETUP_SMALL_BUTTON_WIDTH,
+  TARGET_MODE_BUTTON_WIDTH,
+  TARGET_PRIORITY_BUTTON_WIDTH,
+  TARGET_PRIORITY_STEP_BUTTON_WIDTH,
   TOWER_ACTION_BUTTON_WIDTH,
   TOWER_PICKER_BUTTON_WIDTH,
   TOWER_PICKER_Y_OFFSET
 } from "./constants.js";
+import { formatEnemyType, formatTargetMode } from "./hudFormatters.js";
 import { createHudButton, createProgressBar } from "./hudWidgets.js";
-import { canBuildOnTile, canSellPlacedTower, canUpgradePlacedTower } from "./selection.js";
+import { canBuildOnTile, canRetargetPlacedTower, canSellPlacedTower, canUpgradePlacedTower } from "./selection.js";
 import type { HudCallbacks, HudMetrics, HudRenderState } from "./types.js";
 
 /** Owns all persistent HUD controls and keeps them synchronized with render state. */
@@ -40,6 +44,10 @@ export class HudControlSet {
   private readonly buildButton: FancyButton;
   private readonly upgradeButton: FancyButton;
   private readonly sellButton: FancyButton;
+  private readonly targetModeButton: FancyButton;
+  private readonly targetPriorityButtons: Record<EnemyTypeId, FancyButton>;
+  private readonly targetPriorityUpButton: FancyButton;
+  private readonly targetPriorityDownButton: FancyButton;
   private readonly basicTowerButton: FancyButton;
   private readonly laserTowerButton: FancyButton;
   private readonly missileTowerButton: FancyButton;
@@ -73,6 +81,16 @@ export class HudControlSet {
     this.buildButton = createHudButton("Build Tower", BUILD_BUTTON_WIDTH, callbacks.buildSelectedTower);
     this.upgradeButton = createHudButton("Upgrade", TOWER_ACTION_BUTTON_WIDTH, callbacks.upgradeSelectedTower);
     this.sellButton = createHudButton("Sell +0", TOWER_ACTION_BUTTON_WIDTH, callbacks.sellSelectedTower);
+    this.targetModeButton = createHudButton("Target", TARGET_MODE_BUTTON_WIDTH, callbacks.cycleTowerTargetMode);
+    this.targetPriorityButtons = {
+      drone: createHudButton("Drone", TARGET_PRIORITY_BUTTON_WIDTH, () => callbacks.chooseTargetPriorityEnemy("drone")),
+      fast: createHudButton("Fast", TARGET_PRIORITY_BUTTON_WIDTH, () => callbacks.chooseTargetPriorityEnemy("fast")),
+      support: createHudButton("Support", TARGET_PRIORITY_BUTTON_WIDTH, () => callbacks.chooseTargetPriorityEnemy("support")),
+      shielded: createHudButton("Shield", TARGET_PRIORITY_BUTTON_WIDTH, () => callbacks.chooseTargetPriorityEnemy("shielded")),
+      boss: createHudButton("Boss", TARGET_PRIORITY_BUTTON_WIDTH, () => callbacks.chooseTargetPriorityEnemy("boss"))
+    };
+    this.targetPriorityUpButton = createHudButton("Up", TARGET_PRIORITY_STEP_BUTTON_WIDTH, () => callbacks.moveTargetPriorityEnemy(-1));
+    this.targetPriorityDownButton = createHudButton("Down", TARGET_PRIORITY_STEP_BUTTON_WIDTH, () => callbacks.moveTargetPriorityEnemy(1));
     this.basicTowerButton = createHudButton("Basic", TOWER_PICKER_BUTTON_WIDTH, () => callbacks.chooseTowerType("basic"));
     this.laserTowerButton = createHudButton("Laser", TOWER_PICKER_BUTTON_WIDTH, () => callbacks.chooseTowerType("laser"));
     this.missileTowerButton = createHudButton("Missile", TOWER_PICKER_BUTTON_WIDTH, () => callbacks.chooseTowerType("missile"));
@@ -105,6 +123,10 @@ export class HudControlSet {
       this.buildButton,
       this.upgradeButton,
       this.sellButton,
+      this.targetModeButton,
+      ...Object.values(this.targetPriorityButtons),
+      this.targetPriorityUpButton,
+      this.targetPriorityDownButton,
       this.basicTowerButton,
       this.laserTowerButton,
       this.missileTowerButton,
@@ -163,6 +185,7 @@ export class HudControlSet {
     );
     this.upgradeButton.position.set(towerActionX, towerActionY);
     this.sellButton.position.set(towerActionX + TOWER_ACTION_BUTTON_WIDTH + BUTTON_GAP, towerActionY);
+    this.updateTargetingControls(metrics, setupOpen, selectedHasPlacedTower, state);
     this.basicTowerButton.position.set(towerPickerX, towerPickerY);
     this.laserTowerButton.position.set(towerPickerX + TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP, towerPickerY);
     this.missileTowerButton.position.set(towerPickerX + (TOWER_PICKER_BUTTON_WIDTH + BUTTON_GAP) * 2, towerPickerY);
@@ -241,6 +264,57 @@ export class HudControlSet {
     this.boostTowerButton.alpha = state.selectedTowerType === "boost" ? 1 : 0.72;
   }
 
+  /** Updates selected-tower targeting controls and the priority reorder buttons. */
+  private updateTargetingControls(
+    metrics: HudMetrics,
+    setupOpen: boolean,
+    selectedHasPlacedTower: boolean,
+    state: HudRenderState
+  ): void {
+    const tower = state.placedTower;
+    const targeting = tower?.targeting ?? null;
+    const canRetarget = !setupOpen && tower !== undefined && canRetargetPlacedTower(state.snapshot, tower);
+    const showTargetMode = !setupOpen && selectedHasPlacedTower && targeting !== null;
+    const showPriorityControls = showTargetMode && targeting?.mode === "enemyTypePriority";
+    const panelX = metrics.selectedPanel.x + HUD_CONTENT_PADDING;
+    const panelY = metrics.selectedPanel.y + HUD_CONTENT_PADDING;
+    const targetModeY = metrics.isCompact ? panelY + 98 : panelY + 114;
+    const priorityStartY = metrics.isCompact ? panelY + 140 : panelY + 162;
+    const priorityOrder = targeting?.enemyTypePriority ?? [...DEFAULT_ENEMY_TYPE_PRIORITY];
+    const selectedPriorityIndex = priorityOrder.indexOf(state.selectedTargetPriorityEnemyType);
+    const stepButtonY = priorityStartY + (BUTTON_HEIGHT + BUTTON_GAP) * 2;
+    const stepButtonX =
+      panelX +
+      (metrics.selectedPanel.width - HUD_CONTENT_PADDING * 2 - (TARGET_PRIORITY_STEP_BUTTON_WIDTH * 2 + BUTTON_GAP)) / 2;
+
+    this.targetModeButton.position.set(panelX, targetModeY);
+    this.targetModeButton.visible = showTargetMode;
+    this.targetModeButton.enabled = canRetarget;
+    this.targetModeButton.text = targeting === null ? "Target" : `Target ${formatTargetMode(targeting.mode)}`;
+
+    priorityOrder.forEach((enemyType, index) => {
+      const row = Math.floor(index / 3);
+      const column = index % 3;
+      const button = this.targetPriorityButtons[enemyType];
+
+      button.position.set(
+        panelX + column * (TARGET_PRIORITY_BUTTON_WIDTH + BUTTON_GAP),
+        priorityStartY + row * (BUTTON_HEIGHT + BUTTON_GAP)
+      );
+      button.text = `${index + 1} ${formatShortEnemyType(enemyType)}`;
+      button.visible = showPriorityControls;
+      button.enabled = canRetarget;
+      button.alpha = enemyType === state.selectedTargetPriorityEnemyType ? 1 : 0.72;
+    });
+
+    this.targetPriorityUpButton.position.set(stepButtonX, stepButtonY);
+    this.targetPriorityDownButton.position.set(stepButtonX + TARGET_PRIORITY_STEP_BUTTON_WIDTH + BUTTON_GAP, stepButtonY);
+    this.targetPriorityUpButton.visible = showPriorityControls;
+    this.targetPriorityDownButton.visible = showPriorityControls;
+    this.targetPriorityUpButton.enabled = canRetarget && selectedPriorityIndex > 0;
+    this.targetPriorityDownButton.enabled = canRetarget && selectedPriorityIndex >= 0 && selectedPriorityIndex < priorityOrder.length - 1;
+  }
+
   /** Updates top-level Generated/Authored/Edit setup mode buttons. */
   private updateSetupModeControls(setupOpen: boolean, setup: HudRenderState["setup"]): void {
     this.generatedModeButton.visible = setupOpen;
@@ -314,4 +388,13 @@ export class HudControlSet {
       setup.projectMapWriteAvailable &&
       setup.selectedAuthoredMapSourceLabel === "Project map";
   }
+}
+
+/** Keeps priority button labels short enough for the narrow selected-tower panel. */
+function formatShortEnemyType(enemyType: EnemyTypeId): string {
+  if (enemyType === "shielded") {
+    return "Shield";
+  }
+
+  return formatEnemyType(enemyType);
 }

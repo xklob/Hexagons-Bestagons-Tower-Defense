@@ -25,8 +25,10 @@ import {
   buildPlacedTowerStatRows,
   buildTowerStatRows,
   formatCompactStatLabel,
+  formatEnemyType,
   formatEditorTool,
   formatSetupSummary,
+  formatTargetMode,
   formatTileState,
   formatTowerType,
   formatWaveComposition,
@@ -194,7 +196,7 @@ export class HudRenderer implements Renderer<HudRenderState> {
     const y = panel.y + HUD_CONTENT_PADDING;
     const statRows = buildPlacedTowerStatRows(placedTower, metrics.isCompact);
     const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
-    const statGridY = y + 104;
+    const statGridY = placedTower.targeting === null ? y + 104 : metrics.isCompact ? y + 146 : y + 166;
     const upgradeLine =
       placedTower.nextUpgradePreview === null
         ? "Max level"
@@ -205,6 +207,23 @@ export class HudRenderer implements Renderer<HudRenderState> {
     this.addHudText(`Level ${placedTower.level}/${placedTower.maxLevel}`, x, y + 42, "value");
     this.addHudText(upgradeLine, x, y + 62, placedTower.nextUpgradePreview === null ? "success" : "label");
     this.addHudText(`Refund ${placedTower.sellRefund}`, x, y + 80, "label");
+
+    if (placedTower.targeting !== null) {
+      const targetingLabelY = metrics.isCompact ? y + 100 : y + 116;
+
+      this.addHudText(`Target ${formatTargetMode(placedTower.targeting.mode)}`, x + 142, targetingLabelY + 7, "label");
+
+      if (placedTower.targeting.mode === "enemyTypePriority") {
+        const selectedEnemy = state.selectedTargetPriorityEnemyType;
+
+        if (!metrics.isCompact) {
+          this.addHudText("Priority Order", x, y + 144, "label");
+        }
+
+        this.addHudText(`Selected ${formatEnemyType(selectedEnemy)}`, x + 142, metrics.isCompact ? y + 126 : y + 144, "label");
+        return;
+      }
+    }
 
     if (metrics.isCompact) {
       this.addCompactStatGrid(x, statGridY, statGridWidth, COMPACT_TOWER_STAT_GRID_ROW_GAP, statRows);

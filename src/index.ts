@@ -30,6 +30,13 @@ export {
   normalizeMapGenerationSettings
 } from "./backend/game/mapGeneration.js";
 export { buildSnapshot } from "./backend/game/snapshot.js";
+export {
+  createDefaultTowerTargeting,
+  DEFAULT_ENEMY_TYPE_PRIORITY,
+  isTowerTargetMode,
+  isValidEnemyTypePriorityOrder,
+  TOWER_TARGET_MODES
+} from "./backend/game/towerTargeting.js";
 export { runScenario } from "./backend/game/scenario.js";
 export { findPath } from "./backend/simulation/pathing.js";
 export { findSegmentCircleIntersection } from "./backend/simulation/collision.js";
@@ -71,6 +78,8 @@ export type {
   RunSnapshot,
   RunStatus,
   SellTowerCommand,
+  SetTowerTargetModeCommand,
+  SetTowerTargetPriorityOrderCommand,
   SimulationNotice,
   SimulationNoticeCode,
   StartRunCommand,
@@ -79,6 +88,8 @@ export type {
   TowerAttackDefinition,
   TowerAttackKind,
   TowerCatalogEntrySnapshot,
+  TowerTargetingState,
+  TowerTargetMode,
   TowerTypeId,
   TowerState,
   TowerSnapshot,

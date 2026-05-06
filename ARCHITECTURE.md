@@ -19,12 +19,14 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
 - `src/backend/game/enemyShields.ts` - Shared enemy shield helpers used by combat and snapshots for support-shield aggregation and damage absorption.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
+- `src/backend/game/towerTargeting.ts` - Supported tower target modes, default enemy-type priority order, targeting-state cloning, and priority-order validation.
 - `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate and level-based upgrade stats.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/backend/simulation/Simulation.ts` - Ordered tick orchestration that delegates to focused simulation system modules.
-- `src/backend/simulation/towerCommands.ts` - Tower build, sell, upgrade, command dispatch, economy, board-occupancy, and active-enemy reroute command handling.
+- `src/backend/simulation/towerCommands.ts` - Tower build, sell, upgrade, targeting command dispatch, economy, board-occupancy, and active-enemy reroute command handling.
 - `src/backend/simulation/enemyMovement.ts` - Per-tick enemy route movement and leak damage.
-- `src/backend/simulation/combat.ts` - Tower cooldowns, targeting, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
+- `src/backend/simulation/combat.ts` - Tower cooldowns, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
+- `src/backend/simulation/targeting.ts` - Active enemy filtering and target selection for each placed attacking tower's targeting mode.
 - `src/backend/simulation/entities.ts` - Shared active-enemy checks and deterministic entity id allocation.
 - `src/backend/simulation/notices.ts` - Shared structured simulation notice construction.
 - `src/backend/simulation/runStatus.ts` - Coarse win/loss lifecycle updates after ordered systems complete.
@@ -82,10 +84,10 @@ External callers enqueue commands. The backend simulation consumes those command
 6. Copy JSON serializes the selected authored map or editor draft. Import JSON parses and validates pasted JSON, then adds it to an in-memory session catalog.
 7. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
 8. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
-9. Pixi board input selects tiles during gameplay, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, and `sellTower`.
+9. Pixi board input selects tiles during gameplay, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, `sellTower`, `setTowerTargetMode`, and `setTowerTargetPriorityOrder`.
 10. `FrontendGameApp` advances the controller with `FIXED_DT`.
 11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
-12. `HudRenderer` redraws HUD panels, wave text, tower catalog stats, generated/authored setup, occupied-tower details, and notices from the latest `RunSnapshot` plus frontend setup state. `HudControlSet` keeps the persistent `@pixi/ui` controls aligned with that same state.
+12. `HudRenderer` redraws HUD panels, wave text, tower catalog stats, generated/authored setup, occupied-tower details, targeting controls, and notices from the latest `RunSnapshot` plus frontend setup state. `HudControlSet` keeps the persistent `@pixi/ui` controls aligned with that same state.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
 
 ### Wave Sequence
@@ -129,6 +131,17 @@ External callers enqueue commands. The backend simulation consumes those command
 4. Upgrade stats come from `src/backend/game/towerStats.ts`. Attacking towers gain range, fire rate, and damage. Boost towers gain range and a stronger support multiplier while staying non-damaging.
 5. Upgrades do not change board occupancy, future spawn paths, active enemy routes, already-fired projectiles, or already-created combat effects.
 6. `TowerSnapshot` exposes current level, max level, total investment, next upgrade cost, affordability, and next-upgrade preview values so the frontend can display upgrade decisions without copying gameplay formulas.
+
+### Tower Targeting
+
+1. New attacking towers receive default targeting from `src/backend/game/towerTargeting.ts`; boost towers store `targeting: null` because they do not attack.
+2. The default mode is `farthestAlongPath`, which preserves the original behavior of selecting the in-range enemy with the highest route index.
+3. The supported modes are farthest along path, earliest along path, nearest to tower, farthest from tower, weakest, strongest, and enemy-type priority.
+4. Weakest and strongest compare current durability, defined as health plus innate shield HP plus active support-bonus shield HP from `src/backend/game/enemyShields.ts`.
+5. Enemy-type priority is stored per placed tower as a complete ordered list of current enemy type ids. New towers default to `drone`, `fast`, `support`, `shielded`, then `boss`.
+6. `setTowerTargetMode` and `setTowerTargetPriorityOrder` commands mutate only targeting state. They do not change board occupancy, routes, cooldowns, economy, projectiles, or combat effects.
+7. During combat, `src/backend/simulation/targeting.ts` filters active in-range enemies and returns the first candidate that wins the active targeting comparison. Equal scores preserve enemy array order for deterministic ties.
+8. `TowerSnapshot.targeting` exposes a copy of the placed tower's targeting state so frontend controls can display and change targeting without reading mutable simulation state.
 
 ### Projectile Collision
 
@@ -186,7 +199,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and the default enemy-type priority order. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration.
 
 ### Code Style And Comments
 
@@ -194,11 +207,11 @@ Default gameplay content is centralized in TypeScript records. `src/backend/game
 
 ## How To Extend The System Safely
 
-To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board. Commands that only change tower stats, such as upgrades, should not reroute enemies or touch board pathing.
+To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board. Commands that only change tower stats or targeting, such as upgrades and target-mode changes, should not reroute enemies or touch board pathing.
 
-Tower-related command behavior currently lives in `src/backend/simulation/towerCommands.ts`; use that module for build, sell, upgrade, economy, and reroute command changes while keeping `Simulation.ts` focused on tick ordering.
+Tower-related command behavior currently lives in `src/backend/simulation/towerCommands.ts`; use that module for build, sell, upgrade, targeting, economy, and reroute command changes while keeping `Simulation.ts` focused on tick ordering.
 
-To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes or a similarly typed rule path, with attack and projectile behavior in `src/backend/simulation/combat.ts`; do not add entity-owned callbacks or frontend-driven damage logic. Enemy shield behavior should stay in the support-shield and combat systems, with snapshot fields added for any renderer-visible shield or aura values.
+To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes, target modes, or a similarly typed rule path, with target selection in `src/backend/simulation/targeting.ts` and attack/projectile behavior in `src/backend/simulation/combat.ts`; do not add entity-owned callbacks or frontend-driven damage logic. Enemy type additions must also update `src/backend/game/towerTargeting.ts` so priority-order validation and new tower defaults stay complete. Enemy shield behavior should stay in the support-shield and combat systems, with snapshot fields added for any renderer-visible shield or aura values.
 
 To add or tune wave content, edit the typed wave definitions in `src/backend/game/content.ts`. Keep sequencing behavior in `src/backend/simulation/waves.ts` and expose any frontend/debug fields through `RunSnapshot.wave`.
 
