@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Enemy Intel</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&amp;family=Inter:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#1d1e32",
+                        "on-secondary-fixed-variant": "#00530e",
+                        "surface-tint": "#ffabf3",
+                        "surface": "#111225",
+                        "surface-dim": "#111225",
+                        "on-secondary": "#003907",
+                        "surface-container-lowest": "#0b0c1f",
+                        "inverse-on-surface": "#2e2f43",
+                        "on-surface": "#e1e0fb",
+                        "surface-container-highest": "#323348",
+                        "on-primary": "#5b005b",
+                        "primary-fixed": "#ffd7f5",
+                        "inverse-primary": "#a900a9",
+                        "on-tertiary-container": "#003033",
+                        "on-secondary-fixed": "#002203",
+                        "secondary": "#ecffe3",
+                        "outline-variant": "#564052",
+                        "outline": "#a4899d",
+                        "on-error": "#690005",
+                        "error": "#ffb4ab",
+                        "primary-container": "#ff00ff",
+                        "primary": "#ffabf3",
+                        "on-tertiary": "#00363a",
+                        "on-primary-fixed-variant": "#810081",
+                        "primary-fixed-dim": "#ffabf3",
+                        "tertiary-fixed": "#7df4ff",
+                        "on-tertiary-fixed": "#002022",
+                        "on-secondary-container": "#007117",
+                        "on-error-container": "#ffdad6",
+                        "on-surface-variant": "#dcbed4",
+                        "secondary-container": "#13ff43",
+                        "tertiary-container": "#00a1ab",
+                        "on-tertiary-fixed-variant": "#004f54",
+                        "surface-bright": "#37374d",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#510051",
+                        "tertiary": "#00dbe9",
+                        "background": "#111225",
+                        "on-primary-fixed": "#380038",
+                        "surface-container-low": "#191a2d",
+                        "surface-container-high": "#27283d",
+                        "inverse-surface": "#e1e0fb",
+                        "secondary-fixed-dim": "#00e639",
+                        "tertiary-fixed-dim": "#00dbe9",
+                        "secondary-fixed": "#72ff70",
+                        "on-background": "#e1e0fb",
+                        "surface-variant": "#323348"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "gutter": "16px",
+                        "container-padding": "12px",
+                        "unit": "4px",
+                        "margin": "20px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Space Grotesk"],
+                        "body-lg": ["Inter"],
+                        "headline-lg": ["Space Grotesk"],
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["11px", { "lineHeight": "1.2", "letterSpacing": "0.15em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.5", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-sm": ["13px", { "lineHeight": "1.4", "letterSpacing": "0.01em", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "1.2", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glitch-text {
+            text-shadow: 2px 0 #ff00ff, -2px 0 #00ffff;
+        }
+        .scanline-bg {
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 2px,
+                rgba(255, 255, 255, 0.05) 2px,
+                rgba(255, 255, 255, 0.05) 4px
+            );
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-sm pb-24 pt-20">
+<!-- TopAppBar Component -->
+<header class="fixed top-0 w-full border-b border-fuchsia-500/30 bg-slate-950/80 backdrop-blur-xl shadow-[0_0_15px_rgba(255,0,255,0.2)] flex justify-between items-center px-5 h-16 z-50">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-fuchsia-600 dark:text-fuchsia-500 hover:bg-fuchsia-500/10 hover:text-fuchsia-300 transition-all duration-150 active:scale-95 pulse-focus" data-icon="terminal" data-weight="fill" style="font-variation-settings: 'FILL' 1;">terminal</span>
+<span class="font-space-grotesk tracking-tighter uppercase text-xl font-black text-fuchsia-600 drop-shadow-[0_0_8px_rgba(255,0,255,0.6)]">NEURAL_NET_MONITOR</span>
+</div>
+<span class="material-symbols-outlined text-slate-500 hover:bg-fuchsia-500/10 hover:text-fuchsia-300 transition-all duration-150 active:scale-95 pulse-focus" data-icon="settings_ethernet">settings_ethernet</span>
+</header>
+<main class="max-w-7xl mx-auto px-margin space-y-8">
+<!-- Header -->
+<div class="pt-6">
+<h1 class="font-headline-lg text-headline-lg text-primary glitch-text tracking-widest uppercase">WAVE INTEL</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">THREAT ANALYSIS PROTOCOL ENGAGED</p>
+</div>
+<!-- Wave Preview Section (Bento Grid Style) -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Current Wave -->
+<div class="bg-surface-container/50 backdrop-blur-md border border-outline-variant rounded-lg p-6 relative overflow-hidden shadow-[inset_0_0_10px_rgba(0,219,233,0.2)]">
+<div class="absolute top-0 right-0 bg-secondary-container text-on-secondary-container font-label-caps text-label-caps px-3 py-1 rounded-bl-lg">ACTIVE</div>
+<h2 class="font-headline-md text-headline-md text-secondary mb-4">WAVE 04</h2>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-body-sm mb-1 text-on-surface">
+<span>Threat Level</span>
+<span class="text-error">MODERATE</span>
+</div>
+<div class="h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-error w-1/2 shadow-[0_0_8px_rgba(255,180,171,0.8)]"></div>
+</div>
+</div>
+<div class="flex gap-4">
+<div class="flex items-center gap-2 bg-surface-container-high px-3 py-2 rounded border border-outline-variant">
+<span class="material-symbols-outlined text-secondary text-sm" data-icon="bug_report">bug_report</span>
+<span class="font-label-caps text-label-caps text-secondary">x12</span>
+</div>
+<div class="flex items-center gap-2 bg-surface-container-high px-3 py-2 rounded border border-outline-variant">
+<span class="material-symbols-outlined text-error text-sm" data-icon="coronavirus">coronavirus</span>
+<span class="font-label-caps text-label-caps text-error">x4</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Next Wave -->
+<div class="bg-surface-container/30 backdrop-blur-md border border-outline-variant/50 rounded-lg p-6 relative overflow-hidden opacity-80">
+<div class="absolute top-0 right-0 bg-surface-variant text-on-surface-variant font-label-caps text-label-caps px-3 py-1 rounded-bl-lg border-b border-l border-outline-variant">QUEUED</div>
+<h2 class="font-headline-md text-headline-md text-tertiary mb-4">WAVE 05</h2>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-body-sm mb-1 text-on-surface-variant">
+<span>Projected Threat</span>
+<span class="text-primary-container">CRITICAL</span>
+</div>
+<div class="h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary-container w-4/5 shadow-[0_0_8px_rgba(255,0,255,0.8)]"></div>
+</div>
+</div>
+<div class="flex gap-4">
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded border border-outline-variant/50">
+<span class="material-symbols-outlined text-on-surface-variant text-sm" data-icon="memory">memory</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">x1</span>
+</div>
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded border border-outline-variant/50">
+<span class="material-symbols-outlined text-on-surface-variant text-sm" data-icon="warning">warning</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">x8</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Main Intel Grid -->
+<section>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6 border-b border-surface-container-highest pb-2">KNOWN ENTITIES</h3>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Unit List -->
+<div class="lg:col-span-1 space-y-3 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+<!-- Selected Unit -->
+<div class="bg-surface-container-high border border-tertiary rounded-lg p-4 cursor-pointer relative shadow-[inset_0_0_15px_rgba(0,219,233,0.3)]">
+<div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-tertiary shadow-[0_0_10px_rgba(0,219,233,0.8)] rounded-r"></div>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-lowest rounded border border-tertiary/50 flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-2xl" data-icon="bug_report">bug_report</span>
+</div>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface text-lg">Data Leak</h4>
+<div class="flex items-center gap-2 mt-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-caps text-label-caps text-secondary">LOW THREAT</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Unselected Unit 1 -->
+<div class="bg-surface-container border border-outline-variant/30 rounded-lg p-4 cursor-pointer hover:border-outline hover:bg-surface-container-high transition-colors scanline-bg">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-lowest rounded border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-error text-2xl" data-icon="coronavirus">coronavirus</span>
+</div>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface text-lg">Kernel Virus</h4>
+<div class="flex items-center gap-2 mt-1">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span class="font-label-caps text-label-caps text-error">HIGH THREAT</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Unselected Unit 2 -->
+<div class="bg-surface-container border border-outline-variant/30 rounded-lg p-4 cursor-pointer hover:border-outline hover:bg-surface-container-high transition-colors scanline-bg">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-surface-container-lowest rounded border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-2xl" data-icon="memory">memory</span>
+</div>
+<div>
+<h4 class="font-headline-md text-headline-md text-on-surface text-lg">Logic Bomb</h4>
+<div class="flex items-center gap-2 mt-1">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-label-caps text-label-caps text-primary-container">CRITICAL THREAT</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Unit Details Panel -->
+<div class="lg:col-span-2 bg-surface-container/80 backdrop-blur-xl border border-tertiary/50 rounded-lg p-6 relative shadow-[inset_0_0_20px_rgba(0,219,233,0.1)]">
+<div class="absolute top-4 right-4 text-right">
+<span class="font-label-caps text-label-caps text-outline block mb-1">DESIGNATION</span>
+<span class="font-headline-md text-headline-md text-tertiary tracking-widest">ID-77A</span>
+</div>
+<div class="flex items-start gap-6 mb-8">
+<div class="w-32 h-32 bg-surface-container-lowest border border-tertiary flex items-center justify-center rounded relative overflow-hidden group">
+<!-- Background pattern -->
+<div class="absolute inset-0 opacity-20 scanline-bg"></div>
+<span class="material-symbols-outlined text-tertiary text-6xl drop-shadow-[0_0_15px_rgba(0,219,233,0.8)] relative z-10" data-icon="bug_report">bug_report</span>
+</div>
+<div class="pt-2">
+<h2 class="font-headline-lg text-headline-lg text-on-surface glitch-text">Data Leak</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-md">Basic swarm unit. Targets unprotected nodes to siphon bandwidth. Weak armor but travels in large numbers.</p>
+</div>
+</div>
+<!-- Stats -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+<div class="space-y-6">
+<!-- Integrity -->
+<div>
+<div class="flex justify-between items-end mb-2">
+<span class="font-label-caps text-label-caps text-on-surface">INTEGRITY (HP)</span>
+<span class="font-body-sm text-body-sm text-tertiary">240/240</span>
+</div>
+<div class="h-3 bg-surface-container-highest rounded border border-outline-variant overflow-hidden relative">
+<div class="h-full bg-tertiary w-full shadow-[0_0_10px_rgba(0,219,233,0.8)] relative">
+<div class="absolute inset-0 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.4)_50%,transparent_100%)]"></div>
+</div>
+</div>
+</div>
+<!-- Processing -->
+<div>
+<div class="flex justify-between items-end mb-2">
+<span class="font-label-caps text-label-caps text-on-surface">PROCESSING (SPD)</span>
+<span class="font-body-sm text-body-sm text-secondary">FAST</span>
+</div>
+<div class="flex gap-1 h-3">
+<div class="h-full flex-1 bg-secondary rounded shadow-[0_0_8px_rgba(19,255,67,0.6)]"></div>
+<div class="h-full flex-1 bg-secondary rounded shadow-[0_0_8px_rgba(19,255,67,0.6)]"></div>
+<div class="h-full flex-1 bg-secondary rounded shadow-[0_0_8px_rgba(19,255,67,0.6)]"></div>
+<div class="h-full flex-1 bg-surface-container-highest rounded border border-outline-variant"></div>
+<div class="h-full flex-1 bg-surface-container-highest rounded border border-outline-variant"></div>
+</div>
+</div>
+</div>
+<!-- Special Traits -->
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded p-4 relative">
+<span class="absolute -top-3 left-4 bg-background px-2 font-label-caps text-label-caps text-outline">TRAITS</span>
+<ul class="space-y-3 mt-2">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary text-sm" data-icon="groups">groups</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Swarm Behavior: Moves faster when near other Data Leaks.</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-error text-sm" data-icon="security_update_warning">security_update_warning</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Vulnerable to AOE attacks.</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar Component -->
+<nav class="fixed bottom-0 w-full border-t border-fuchsia-500/30 bg-slate-950/90 backdrop-blur-2xl shadow-[0_-4px_20px_rgba(255,0,255,0.15)] flex justify-around items-center px-4 pb-2 h-20 z-50 md:hidden">
+<!-- Active Tab: INTEL -->
+<div class="flex flex-col items-center justify-center text-fuchsia-500 drop-shadow-[0_0_5px_#ff00ff] scale-110 active:bg-fuchsia-900/20 p-2 rounded-lg cursor-pointer">
+<span class="material-symbols-outlined mb-1" data-icon="visibility">visibility</span>
+<span class="font-space-grotesk text-[10px] font-bold tracking-widest uppercase">INTEL</span>
+</div>
+<!-- Inactive Tabs -->
+<div class="flex flex-col items-center justify-center text-slate-600 opacity-60 hover:text-fuchsia-400 transition-colors active:bg-fuchsia-900/20 p-2 rounded-lg cursor-pointer">
+<span class="material-symbols-outlined mb-1" data-icon="security">security</span>
+<span class="font-space-grotesk text-[10px] font-bold tracking-widest uppercase">DEFENSE</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-600 opacity-60 hover:text-fuchsia-400 transition-colors active:bg-fuchsia-900/20 p-2 rounded-lg cursor-pointer">
+<span class="material-symbols-outlined mb-1" data-icon="memory">memory</span>
+<span class="font-space-grotesk text-[10px] font-bold tracking-widest uppercase">ARSENAL</span>
+</div>
+<div class="flex flex-col items-center justify-center text-slate-600 opacity-60 hover:text-fuchsia-400 transition-colors active:bg-fuchsia-900/20 p-2 rounded-lg cursor-pointer">
+<span class="material-symbols-outlined mb-1" data-icon="settings_input_component">settings_input_component</span>
+<span class="font-space-grotesk text-[10px] font-bold tracking-widest uppercase">SYSTEM</span>
+</div>
+</nav>
+<!-- Desktop Sidebar Navigation equivalent (hidden on mobile, using structure from TopAppBar to imply global nav availability if adapted for wider screens, though requirement specifies TopAppBar structure for shell). -->
+</body></html>

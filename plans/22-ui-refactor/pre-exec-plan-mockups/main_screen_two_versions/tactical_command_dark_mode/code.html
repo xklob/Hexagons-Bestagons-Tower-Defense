@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NEURAL_DEFENSE_v1.0</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-surface": "#e1e0fb",
+                        "outline": "#a4899d",
+                        "on-tertiary": "#00363a",
+                        "on-primary-container": "#510051",
+                        "secondary-fixed-dim": "#00e639",
+                        "on-surface": "#e1e0fb",
+                        "surface-tint": "#ffabf3",
+                        "surface-container-highest": "#323348",
+                        "secondary-fixed": "#72ff70",
+                        "secondary-container": "#13ff43",
+                        "on-tertiary-fixed": "#002022",
+                        "on-primary-fixed": "#380038",
+                        "on-surface-variant": "#dcbed4",
+                        "surface-container-high": "#27283d",
+                        "inverse-primary": "#a900a9",
+                        "surface-dim": "#111225",
+                        "surface-bright": "#37374d",
+                        "surface-container-low": "#191a2d",
+                        "on-tertiary-fixed-variant": "#004f54",
+                        "on-secondary-fixed-variant": "#00530e",
+                        "tertiary-fixed": "#7df4ff",
+                        "tertiary-container": "#00a1ab",
+                        "on-primary": "#5b005b",
+                        "secondary": "#ecffe3",
+                        "on-background": "#e1e0fb",
+                        "surface-variant": "#323348",
+                        "outline-variant": "#564052",
+                        "primary-fixed": "#ffd7f5",
+                        "tertiary": "#00ff41",
+                        "on-error": "#690005",
+                        "primary-container": "#ff00ff",
+                        "surface": "#111225",
+                        "inverse-on-surface": "#2e2f43",
+                        "on-primary-fixed-variant": "#810081",
+                        "surface-container": "#1d1e32",
+                        "on-tertiary-container": "#003033",
+                        "background": "#111225",
+                        "error": "#ffb4ab",
+                        "primary": "#ff00ff",
+                        "error-container": "#93000a",
+                        "surface-container-lowest": "#0b0c1f",
+                        "on-error-container": "#ffdad6",
+                        "on-secondary-fixed": "#002203",
+                        "tertiary-fixed-dim": "#00ff41",
+                        "primary-fixed-dim": "#ff00ff",
+                        "on-secondary": "#003907",
+                        "on-secondary-container": "#007117"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "unit": "4px",
+                        "margin": "20px",
+                        "gutter": "16px",
+                        "container-padding": "12px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Space Grotesk"],
+                        "body-lg": ["Inter"],
+                        "label-caps": ["Space Grotesk"],
+                        "headline-lg": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["13px", {"lineHeight": "1.4", "letterSpacing": "0.01em", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "1.2", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-lg": ["16px", {"lineHeight": "1.5", "letterSpacing": "0em", "fontWeight": "400"}],
+                        "label-caps": ["11px", {"lineHeight": "1.2", "letterSpacing": "0.15em", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #111225;
+            color: #e1e0fb;
+            overflow: hidden; /* Prevent scrolling in a game UI */
+        }
+
+        /* Hex Grid Background Pattern */
+        .hex-bg {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='104' viewBox='0 0 60 104' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%23323348' stroke-width='1' fill='none' fill-rule='evenodd' opacity='0.7'%3E%3Cpath d='M30 0l30 17.32v34.64L30 69.28 0 51.96V17.32zM30 103.92l30-17.32V51.96L30 34.64 0 51.96v34.64z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .neon-glow-primary {
+            box-shadow: 0 0 15px rgba(255,0,255,0.4);
+        }
+
+        .neon-glow-secondary {
+            box-shadow: 0 0 20px rgba(0,255,65,0.3);
+        }
+
+        .neon-text-primary {
+            text-shadow: 0 0 8px theme('colors.primary');
+        }
+
+        .neon-text-tertiary {
+            text-shadow: 0 0 8px theme('colors.tertiary');
+        }
+
+        .hud-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: theme('colors.primary');
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-body-sm relative selection:bg-primary-container selection:text-white bg-[#111225] text-white">
+<!-- Background Game Canvas -->
+<div class="absolute inset-0 z-0 hex-bg overflow-hidden flex items-center justify-center">
+<!-- Mock Vector Paths & Enemies -->
+<svg class="absolute w-full h-full" xmlns="http://www.w3.org/2000/svg">
+<path d="M-100,300 L200,300 L300,500 L600,500 L700,200 L1200,200" fill="none" opacity="0.6" stroke="#ff00ff" stroke-width="2" style="filter: drop-shadow(0 0 5px #ff00ff);"></path>
+<circle cx="200" cy="300" fill="#ff00ff" r="4"></circle>
+<circle cx="250" cy="400" fill="#ff00ff" r="4"></circle>
+<circle cx="650" cy="350" fill="#ff00ff" r="4"></circle>
+</svg>
+<!-- Mock Towers deployed on grid -->
+<div class="absolute top-[250px] left-[350px] w-[60px] h-[60px] border border-[#00ff41] rounded-full flex items-center justify-center neon-glow-secondary bg-surface-container/90 backdrop-blur-sm">
+<span class="material-symbols-outlined text-[#00ff41] font-headline-md">bolt</span>
+<!-- Range indicator -->
+<div class="absolute w-[200px] h-[200px] border border-[#00ff41]/40 rounded-full animate-[pulse_4s_ease-in-out_infinite] pointer-events-none"></div>
+</div>
+<div class="absolute top-[450px] left-[500px] w-[60px] h-[60px] border border-[#ff00ff] rounded-full flex items-center justify-center neon-glow-primary bg-surface-container/90 backdrop-blur-sm">
+<span class="material-symbols-outlined text-[#ff00ff] font-headline-md">shield</span>
+<!-- Range indicator -->
+<div class="absolute w-[150px] h-[150px] border border-[#ff00ff]/40 rounded-full animate-[pulse_4s_ease-in-out_infinite] pointer-events-none"></div>
+</div>
+</div>
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-margin h-16 bg-[#111225]/80 backdrop-blur-xl border-b border-[#ff00ff]/40 shadow-[0_0_15px_rgba(255,0,255,0.3)]">
+<div class="flex items-center gap-gutter">
+<h1 class="font-headline-lg text-headline-lg font-bold text-[#ff00ff] tracking-tighter neon-text-primary">NEURAL_DEFENSE_v1.0</h1>
+</div>
+<div class="flex items-center gap-[32px]">
+<!-- HUD Elements -->
+<div class="flex flex-col items-end">
+<span class="font-label-caps text-label-caps text-outline">WAVE</span>
+<span class="font-headline-md text-headline-md text-[#00ff41] font-bold neon-text-tertiary">12/20</span>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-caps text-label-caps text-outline">LIFE</span>
+<span class="font-headline-md text-headline-md text-[#00ff41] font-bold" style="text-shadow: 0 0 8px #00ff41;">100%</span>
+</div>
+<div class="flex flex-col items-end border-l border-[#ff00ff]/50 pl-[32px]">
+<span class="font-label-caps text-label-caps text-outline">CREDITS</span>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#ff00ff] text-[20px]">account_balance_wallet</span>
+<span class="font-headline-md text-headline-md text-[#ff00ff] font-bold neon-text-primary">2,450</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-gutter hidden">
+<!-- Placeholder for trailing icons if needed, but HUD took priority -->
+<button class="text-on-surface-variant hover:text-[#00ff41] transition-colors duration-200 active:scale-95 duration-75">
+<span class="material-symbols-outlined">reorder</span>
+</button>
+<button class="text-on-surface-variant hover:text-[#00ff41] transition-colors duration-200 active:scale-95 duration-75">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</header>
+<!-- SideNavBar (Left Command Menu) -->
+<nav class="fixed left-0 top-16 bottom-0 z-40 flex flex-col w-64 overflow-y-auto bg-[#191a2d]/80 backdrop-blur-lg border-r border-[#00ff41]/30 shadow-[4px_0_20px_rgba(0,255,65,0.15)]">
+<div class="p-margin border-b border-[#00ff41]/30">
+<h2 class="font-headline-md text-headline-md text-[#00ff41]">COMMAND_CENTER</h2>
+<p class="font-label-caps text-label-caps text-outline mt-1">SECTOR_7_G</p>
+</div>
+<div class="flex-1 py-unit flex flex-col gap-[2px]">
+<!-- Active Tab -->
+<button class="bg-[#00ff41]/20 text-[#00ff41] rounded-none border-l-4 border-[#00ff41] p-4 flex justify-between items-center w-full transition-all duration-150 ease-in-out font-label-caps text-label-caps">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined">shield</span>
+<span>SENTINEL</span>
+</div>
+<span class="text-[#00ff41]/70 font-body-sm text-body-sm">150 CR</span>
+</button>
+<!-- Inactive Tabs -->
+<button class="text-on-surface-variant p-4 flex justify-between items-center w-full hover:bg-surface-bright hover:text-[#00ff41] transition-all duration-150 ease-in-out font-label-caps text-label-caps">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined">bolt</span>
+<span>PULSE</span>
+</div>
+<span class="text-outline font-body-sm text-body-sm">250 CR</span>
+</button>
+<button class="text-on-surface-variant p-4 flex justify-between items-center w-full hover:bg-surface-bright hover:text-[#00ff41] transition-all duration-150 ease-in-out font-label-caps text-label-caps">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined">adjust</span>
+<span>VOID</span>
+</div>
+<span class="text-outline font-body-sm text-body-sm">400 CR</span>
+</button>
+<button class="text-on-surface-variant p-4 flex justify-between items-center w-full hover:bg-surface-bright hover:text-[#00ff41] transition-all duration-150 ease-in-out font-label-caps text-label-caps">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined">cyclone</span>
+<span>STORM</span>
+</div>
+<span class="text-outline font-body-sm text-body-sm">650 CR</span>
+</button>
+<button class="text-on-surface-variant p-4 flex justify-between items-center w-full hover:bg-surface-bright hover:text-[#00ff41] transition-all duration-150 ease-in-out font-label-caps text-label-caps">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined">build</span>
+<span>REPAIR</span>
+</div>
+<span class="text-outline font-body-sm text-body-sm">50 CR</span>
+</button>
+</div>
+<div class="p-margin mt-auto">
+<button class="w-full py-[12px] bg-[#ff00ff] text-white font-label-caps text-label-caps font-bold uppercase tracking-wider relative group active:scale-95 transition-transform duration-75">
+<span class="relative z-10">DEPLOY_UNIT</span>
+<div class="absolute inset-0 bg-[#ff00ff] blur-[8px] opacity-50 group-hover:opacity-100 transition-opacity"></div>
+</button>
+</div>
+<div class="border-t border-[#00ff41]/30 flex justify-around p-unit bg-surface-container-low">
+<button class="text-on-surface-variant p-2 flex flex-col items-center gap-1 hover:text-[#00ff41] transition-colors font-label-caps text-[10px]">
+<span class="material-symbols-outlined text-[18px]">trending_up</span>
+                UPGRADES
+            </button>
+<button class="text-on-surface-variant p-2 flex flex-col items-center gap-1 hover:text-[#00ff41] transition-colors font-label-caps text-[10px]">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+                LOGS
+            </button>
+</div>
+</nav>
+<!-- Right Side Panel (Contextual Upgrade Panel) -->
+<aside class="fixed right-margin top-[84px] bottom-margin w-[320px] z-40 bg-[#191a2d]/90 backdrop-blur-xl border border-[#00ff41]/40 rounded-lg flex flex-col overflow-hidden shadow-[0_0_20px_rgba(0,255,65,0.2)]">
+<!-- Panel Header -->
+<div class="p-container-padding border-b border-[#00ff41]/30 bg-gradient-to-r from-[#00ff41]/10 to-transparent flex justify-between items-center">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 border border-[#00ff41] flex items-center justify-center rounded text-[#00ff41] bg-surface-dim">
+<span class="material-symbols-outlined">bolt</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-[#00ff41] leading-none">PULSE TOWER</h3>
+<p class="font-label-caps text-label-caps text-outline mt-1">LVL 2 // ACTIVE</p>
+</div>
+</div>
+<button class="text-outline hover:text-[#00ff41] transition-colors">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Stats Body -->
+<div class="p-container-padding flex-1 flex flex-col gap-gutter overflow-y-auto">
+<!-- Stat Rows -->
+<div class="flex flex-col gap-3">
+<!-- DMG -->
+<div class="flex justify-between items-center py-2 border-b border-outline-variant/20">
+<span class="font-label-caps text-label-caps text-on-surface-variant w-20">DAMAGE</span>
+<div class="flex-1 h-[2px] bg-surface-dim mx-3 relative">
+<div class="absolute top-0 left-0 h-full bg-[#ff00ff] w-[45%]"></div>
+</div>
+<span class="font-body-lg text-body-lg text-[#ff00ff] font-bold w-12 text-right">45</span>
+</div>
+<!-- RNG -->
+<div class="flex justify-between items-center py-2 border-b border-outline-variant/20">
+<span class="font-label-caps text-label-caps text-on-surface-variant w-20">RANGE</span>
+<div class="flex-1 h-[2px] bg-surface-dim mx-3 relative">
+<div class="absolute top-0 left-0 h-full bg-[#00ff41] w-[70%]"></div>
+</div>
+<span class="font-body-lg text-body-lg text-[#00ff41] font-bold w-12 text-right">120</span>
+</div>
+<!-- SPD -->
+<div class="flex justify-between items-center py-2 border-b border-outline-variant/20">
+<span class="font-label-caps text-label-caps text-on-surface-variant w-20">SPEED</span>
+<div class="flex-1 h-[2px] bg-surface-dim mx-3 relative">
+<div class="absolute top-0 left-0 h-full bg-[#ff00ff] w-[30%]"></div>
+</div>
+<span class="font-body-lg text-body-lg text-[#ff00ff] font-bold w-12 text-right">0.8s</span>
+</div>
+</div>
+<!-- Modules Area -->
+<div class="mt-4 flex flex-col gap-3">
+<h4 class="font-label-caps text-label-caps text-outline tracking-widest">MODULES [1/2]</h4>
+<div class="grid grid-cols-2 gap-3">
+<!-- Slotted Module -->
+<div class="border border-[#00ff41]/50 bg-[#00ff41]/10 p-3 rounded flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-[#00ff41]/20 transition-colors">
+<span class="material-symbols-outlined text-[#00ff41] text-[32px]">memory</span>
+<span class="font-label-caps text-label-caps text-[#00ff41] text-center">OVERCLOCK<br/><span class="text-[9px] text-outline">+15% SPD</span></span>
+</div>
+<!-- Empty Slot -->
+<div class="border border-dashed border-outline-variant p-3 rounded flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-[#00ff41]/50 hover:bg-[#00ff41]/5 transition-colors group">
+<span class="material-symbols-outlined text-outline group-hover:text-[#00ff41]/70 text-[32px]">add</span>
+<span class="font-label-caps text-label-caps text-outline group-hover:text-[#00ff41]/70">EMPTY SLOT</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Upgrade Footer -->
+<div class="p-container-padding border-t border-[#00ff41]/30 bg-surface-container">
+<button class="w-full py-[12px] border border-[#00ff41] bg-transparent text-[#00ff41] font-label-caps text-label-caps font-bold uppercase tracking-wider flex justify-center items-center gap-2 hover:bg-[#00ff41]/10 active:scale-95 transition-all duration-150">
+<span class="material-symbols-outlined text-[18px]">upgrade</span>
+                UPGRADE SYSTEM // 350 CR
+            </button>
+</div>
+</aside>
+<!-- HUD Overlay Corners (Stylistic) -->
+<div class="hud-corner top-[84px] left-[276px] border-t-2 border-l-2"></div>
+<div class="hud-corner bottom-margin left-[276px] border-b-2 border-l-2"></div>
+<div class="hud-corner top-[84px] right-margin border-t-2 border-r-2 opacity-50"></div>
+<div class="hud-corner bottom-margin right-margin border-b-2 border-r-2 opacity-50"></div>
+</body></html>
