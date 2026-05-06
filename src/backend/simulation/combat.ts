@@ -9,6 +9,7 @@
 
 import { findSegmentCircleIntersection } from "./collision.js";
 import { isActiveEnemy, nextEntityId } from "./entities.js";
+import { calculateProjectileAim } from "./projectileAiming.js";
 import { selectTowerTarget } from "./targeting.js";
 import { add, copyVec2, distance, normalize, scale, subtract } from "../math/vector.js";
 import {
@@ -79,7 +80,14 @@ function fireProjectile(state: GameState, tower: TowerState, target: EnemyState)
     return false;
   }
 
-  const direction = normalize(subtract(target.position, tower.position));
+  const aim = calculateProjectileAim(
+    tower.position,
+    target,
+    state.board,
+    tower.attack.projectileSpeed,
+    tower.attack.projectileMaxAge
+  );
+  const direction = aim.direction;
 
   // A zero vector would create a stationary projectile, so skip perfectly overlapping shots.
   if (direction.x === 0 && direction.y === 0) {

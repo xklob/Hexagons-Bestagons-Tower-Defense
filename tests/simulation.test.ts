@@ -21,7 +21,8 @@ import {
 import { DEFAULT_GAME_CONTENT, getWaveEnemyCount } from "../src/backend/game/content.js";
 import { createDefaultTowerTargeting } from "../src/backend/game/towerTargeting.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
-import type { EnemyState, EnemyTypeId, GameState, ProjectileState, RunStatus, TowerState, TowerTargetMode, TowerTypeId } from "../src/backend/game/types.js";
+import { calculateProjectileAim } from "../src/backend/simulation/projectileAiming.js";
+import type { EnemyState, EnemyTypeId, GameState, ProjectileState, RunStatus, TowerState, TowerTargetMode, TowerTypeId, Vec2 } from "../src/backend/game/types.js";
 
 /** Verifies deterministic map generation before simulation systems consume the board. */
 describe("generated maps", () => {
@@ -196,7 +197,7 @@ describe("hex pathing and tower builds", () => {
       damage: 12,
       projectileSpeed: 260,
       projectileRadius: 4,
-      projectileMaxAge: 2.5,
+      projectileMaxAge: 10,
       canAfford: true
     });
 
@@ -215,7 +216,7 @@ describe("hex pathing and tower builds", () => {
       damage: 12,
       projectileSpeed: 260,
       projectileRadius: 4,
-      projectileMaxAge: 2.5,
+      projectileMaxAge: 10,
       beamWidth: null,
       splashRadius: null,
       fireRateMultiplier: null,
@@ -1087,6 +1088,98 @@ describe("enemy shield mechanics", () => {
   });
 });
 
+/** Verifies route-aware initial aiming before projectiles fly freely. */
+describe("projectile leading", () => {
+  it("aims ahead of a target moving across the tower's firing line", () => {
+    // Direct current-position aim would have no Y velocity for this setup.
+    const state = createCollisionState([]);
+    const target = {
+      ...makeEnemy("moving-target", { x: 100, y: 0 }),
+      speed: 40,
+      route: ["lead-end"]
+    };
+
+    addRouteTile(state, "lead-end", { x: 100, y: 80 });
+
+    const aim = calculateProjectileAim({ x: 0, y: 0 }, target, state.board, 260, 10);
+
+    expect(aim.interceptTime).not.toBeNull();
+    expect(aim.direction.x).toBeGreaterThan(0);
+    expect(aim.direction.y).toBeGreaterThan(0);
+  });
+
+  it("can lead a target after the target turns onto a later route segment", () => {
+    // The first short segment is too far away to intercept, so the solve should continue past the turn.
+    const state = createCollisionState([]);
+    const target = {
+      ...makeEnemy("turning-target", { x: 100, y: 0 }),
+      speed: 40,
+      route: ["turn-corner", "turn-end"]
+    };
+
+    addRouteTile(state, "turn-corner", { x: 100, y: 10 });
+    addRouteTile(state, "turn-end", { x: 40, y: 10 });
+
+    const aim = calculateProjectileAim({ x: 0, y: 0 }, target, state.board, 50, 10);
+
+    expect(aim.interceptTime).toBeGreaterThan(0.25);
+    expect(aim.aimPoint.x).toBeLessThan(100);
+  });
+
+  it("falls back to direct aim when no route intercept fits inside projectile lifetime", () => {
+    const state = createCollisionState([]);
+    const target = {
+      ...makeEnemy("too-fast-target", { x: 100, y: 0 }),
+      speed: 80,
+      route: ["far-end"]
+    };
+
+    addRouteTile(state, "far-end", { x: 100, y: 200 });
+
+    const aim = calculateProjectileAim({ x: 0, y: 0 }, target, state.board, 5, 0.1);
+
+    expect(aim.interceptTime).toBeNull();
+    expect(aim.aimPoint).toEqual({ x: 100, y: 0 });
+    expectProjectileDirection(aim.direction, { x: 1, y: 0 });
+  });
+
+  it("uses led missile aim while preserving ordinary splash-on-collision behavior", () => {
+    // The missile starts by aiming ahead, then remains a fixed-velocity projectile until swept collision hits.
+    const state = createCollisionState([
+      {
+        ...makeEnemy("missile-target", { x: 100, y: 0 }),
+        speed: 40,
+        route: ["missile-end"]
+      },
+      makeEnemy("missile-splash", { x: 120, y: 25 })
+    ]);
+    state.towers.push(makeTower("tower-missile", "missile", { x: 0, y: 0 }, 200));
+    addRouteTile(state, "missile-end", { x: 100, y: 80 });
+
+    new Simulation().tick(state, [], 0.01);
+
+    expect(state.projectiles[0]?.velocity.y).toBeGreaterThan(0);
+
+    for (let i = 0; i < 90 && state.projectiles.length > 0; i += 1) {
+      new Simulation().tick(state, [], FIXED_DT);
+    }
+
+    expect(state.projectiles).toHaveLength(0);
+    expect(state.enemies.find((enemy) => enemy.id === "missile-target")?.hp).toBe(2);
+    expect(state.enemies.find((enemy) => enemy.id === "missile-splash")?.hp).toBe(2);
+    expect(state.combatEffects).toContainEqual(
+      expect.objectContaining({
+        effectType: "explosion",
+        sourceTowerId: "tower-missile"
+      })
+    );
+  });
+
+  it("keeps led projectile runs deterministic for identical command streams", () => {
+    expect(JSON.stringify(runLedProjectileTrace())).toBe(JSON.stringify(runLedProjectileTrace()));
+  });
+});
+
 /** Verifies swept projectile collision independent of full wave timing. */
 describe("free projectile collision", () => {
   it("hits the first enemy intersected by the movement segment, even when another enemy is farther along the shot", () => {
@@ -1428,6 +1521,12 @@ function expectProjectileVelocity(projectile: ProjectileState, expected: { x: nu
   expect(projectile.velocity.y).toBeCloseTo(expected.y);
 }
 
+/** Asserts a normalized direction vector without tying the test to projectile speed. */
+function expectProjectileDirection(direction: Vec2, expected: Vec2): void {
+  expect(direction.x).toBeCloseTo(expected.x);
+  expect(direction.y).toBeCloseTo(expected.y);
+}
+
 /** Creates a focused combat state for projectile collision tests. */
 function createCollisionState(enemies: EnemyState[]): GameState {
   const state = createDefaultGameState();
@@ -1437,6 +1536,55 @@ function createCollisionState(enemies: EnemyState[]): GameState {
   state.projectiles = [];
   state.wave.status = "complete";
   return state;
+}
+
+/** Adds a synthetic route tile so aiming tests can control enemy future movement exactly. */
+function addRouteTile(state: GameState, tileId: string, center: Vec2): void {
+  state.board.tiles[tileId] = {
+    id: tileId,
+    coord: { q: 0, r: 0 },
+    center: { ...center },
+    buildable: true,
+    blockedByTowerId: null
+  };
+}
+
+/** Runs a focused led-projectile setup and returns a compact deterministic trace. */
+function runLedProjectileTrace(): Array<{
+  tick: number;
+  enemyHp: number;
+  projectileCount: number;
+  firstProjectilePosition: Vec2 | null;
+}> {
+  const state = createCollisionState([
+    {
+      ...makeEnemy("trace-target", { x: 100, y: 0 }),
+      speed: 40,
+      route: ["trace-end"]
+    }
+  ]);
+  const simulation = new Simulation();
+  const trace: Array<{
+    tick: number;
+    enemyHp: number;
+    projectileCount: number;
+    firstProjectilePosition: Vec2 | null;
+  }> = [];
+
+  addRouteTile(state, "trace-end", { x: 100, y: 80 });
+  state.towers.push(makeTower("tower-basic", "basic", { x: 0, y: 0 }, 200));
+
+  for (let tick = 0; tick < 45; tick += 1) {
+    simulation.tick(state, [], FIXED_DT);
+    trace.push({
+      tick,
+      enemyHp: state.enemies[0]?.hp ?? 0,
+      projectileCount: state.projectiles.length,
+      firstProjectilePosition: state.projectiles[0] ? { ...state.projectiles[0].position } : null
+    });
+  }
+
+  return trace;
 }
 
 /** Creates a run state where spawned enemies leak immediately so wave sequencing is fast to test. */
@@ -1531,7 +1679,7 @@ function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y:
         damage: 16,
         projectileSpeed: 190,
         projectileRadius: 6,
-        projectileMaxAge: 3.2,
+        projectileMaxAge: 10,
         splashRadius: 44
       }
     };
@@ -1556,7 +1704,7 @@ function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y:
       damage: 12,
       projectileSpeed: 260,
       projectileRadius: 4,
-      projectileMaxAge: 2.5
+      projectileMaxAge: 10
     }
   };
 }
