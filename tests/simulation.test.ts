@@ -18,9 +18,9 @@ import {
   findPath,
   normalizeMapGenerationSettings
 } from "../src/index.js";
-import { DEFAULT_GAME_CONTENT } from "../src/backend/game/content.js";
+import { DEFAULT_GAME_CONTENT, getWaveEnemyCount } from "../src/backend/game/content.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
-import type { EnemyState, GameState, ProjectileState, RunStatus, TowerState, TowerTypeId } from "../src/backend/game/types.js";
+import type { EnemyState, EnemyTypeId, GameState, ProjectileState, RunStatus, TowerState, TowerTypeId } from "../src/backend/game/types.js";
 
 /** Verifies deterministic map generation before simulation systems consume the board. */
 describe("generated maps", () => {
@@ -720,13 +720,25 @@ describe("hex pathing and tower builds", () => {
 
 /** Verifies the authored wave library and automatic wave-sequence behavior. */
 describe("wave content library", () => {
-  it("defines twenty default waves with at least ten enemies each", () => {
+  it("defines twenty default mixed waves with milestone boss counts", () => {
     expect(DEFAULT_GAME_CONTENT.waves).toHaveLength(20);
+    expect(Object.keys(DEFAULT_GAME_CONTENT.enemies)).toEqual(["drone", "fast", "shielded", "support", "boss"]);
 
     for (const wave of DEFAULT_GAME_CONTENT.waves) {
-      expect(wave.enemyType).toBe("drone");
-      expect(wave.enemyCount).toBeGreaterThanOrEqual(10);
+      expect(getWaveEnemyCount(wave)).toBeGreaterThanOrEqual(10);
+      expect(wave.spawnGroups.every((spawnGroup) => spawnGroup.enemyCount > 0)).toBe(true);
     }
+
+    const bossCounts = DEFAULT_GAME_CONTENT.waves.map((wave) =>
+      wave.spawnGroups
+        .filter((spawnGroup) => spawnGroup.enemyType === "boss")
+        .reduce((total, spawnGroup) => total + spawnGroup.enemyCount, 0)
+    );
+
+    expect(bossCounts[4]).toBe(3);
+    expect(bossCounts[9]).toBe(5);
+    expect(bossCounts[14]).toBe(7);
+    expect(bossCounts[19]).toBe(10);
   });
 
   it("starts the run with wave debug detail in the public snapshot", () => {
@@ -815,7 +827,7 @@ describe("wave content library", () => {
       wave: {
         status: "waiting",
         currentWaveNumber: 2,
-        remainingEnemies: 10,
+        remainingEnemies: 14,
         nextWaveIn: 3
       }
     });
@@ -827,7 +839,7 @@ describe("wave content library", () => {
     expect(run.getSnapshot().wave).toMatchObject({
       status: "spawning",
       currentWaveNumber: 2,
-      remainingEnemies: 9
+      remainingEnemies: 13
     });
   });
 
@@ -868,8 +880,10 @@ describe("wave content library", () => {
     state.status = "running";
     state.wave.status = "waiting";
     state.wave.currentWaveIndex = 1;
+    state.wave.currentSpawnGroupIndex = 0;
     state.wave.totalWaves = 2;
-    state.wave.remainingEnemies = 10;
+    state.wave.remainingEnemies = getWaveEnemyCount(DEFAULT_GAME_CONTENT.waves[1]!);
+    state.wave.remainingGroupEnemies = DEFAULT_GAME_CONTENT.waves[1]?.spawnGroups[0]?.enemyCount ?? 0;
     state.wave.nextWaveTimer = 3;
     state.wave.nextSpawnTimer = 0;
 
@@ -907,18 +921,156 @@ describe("wave content library", () => {
     run.tick(10);
 
     for (let wave = 2; wave <= 20; wave += 1) {
-      run.tick(13);
+      run.tick(30);
     }
 
     expect(run.getSnapshot()).toMatchObject({
       status: "won",
-      health: 800,
+      health: expect.any(Number),
       wave: {
         status: "complete",
         currentWaveNumber: 20,
         totalWaves: 20,
         remainingEnemies: 0
       }
+    });
+    expect(run.getSnapshot().health).toBeGreaterThan(0);
+  });
+});
+
+/** Verifies enemy shields and stackable support-aura behavior. */
+describe("enemy shield mechanics", () => {
+  it("stacks support shields on fast enemies but not support enemies", () => {
+    const state = createDefaultGameState();
+    state.enemies = [
+      makeEnemy("support-a", { x: 0, y: 0 }, "support"),
+      makeEnemy("support-b", { x: 8, y: 0 }, "support"),
+      makeEnemy("fast-target", { x: 16, y: 0 }, "fast")
+    ];
+    const run = new RunController(state);
+
+    run.tick(0);
+
+    const snapshot = run.getSnapshot();
+    const fastEnemy = snapshot.enemies.find((enemy) => enemy.id === "fast-target");
+    const supportEnemy = snapshot.enemies.find((enemy) => enemy.id === "support-a");
+
+    expect(fastEnemy).toMatchObject({
+      enemyType: "fast",
+      bonusShieldHp: 24,
+      bonusShieldMax: 24
+    });
+    expect(supportEnemy).toMatchObject({
+      enemyType: "support",
+      bonusShieldHp: 0,
+      bonusShieldMax: 0,
+      supportShieldRadius: 92
+    });
+  });
+
+  it("consumes support shield before innate shield and health without recharging", () => {
+    const state = createDefaultGameState();
+    state.enemies = [
+      makeEnemy("support", { x: 0, y: 0 }, "support"),
+      makeEnemy("shielded-target", { x: 16, y: 0 }, "shielded")
+    ];
+    state.damagePackets.push({
+      sourceId: "tower-test",
+      targetId: "shielded-target",
+      amount: 40
+    });
+    const run = new RunController(state);
+
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "shielded-target")).toMatchObject({
+      hp: 24,
+      baseShieldHp: 0,
+      baseShieldMax: 24,
+      bonusShieldHp: 0,
+      bonusShieldMax: 12
+    });
+
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "shielded-target")).toMatchObject({
+      bonusShieldHp: 0,
+      bonusShieldMax: 12
+    });
+  });
+
+  it("toggles a remaining support stack when the target leaves and re-enters aura range", () => {
+    const state = createDefaultGameState();
+    state.enemies = [
+      makeEnemy("support", { x: 0, y: 0 }, "support"),
+      makeEnemy("drone-target", { x: 16, y: 0 }, "drone")
+    ];
+    const run = new RunController(state);
+
+    run.tick(0);
+    state.damagePackets.push({
+      sourceId: "tower-test",
+      targetId: "drone-target",
+      amount: 5
+    });
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "drone-target")).toMatchObject({
+      hp: 18,
+      bonusShieldHp: 7,
+      bonusShieldMax: 12
+    });
+
+    const target = state.enemies.find((enemy) => enemy.id === "drone-target");
+
+    if (!target) {
+      throw new Error("Expected drone-target to survive support shield test.");
+    }
+
+    target.position = { x: 500, y: 0 };
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "drone-target")).toMatchObject({
+      bonusShieldHp: 0,
+      bonusShieldMax: 0
+    });
+
+    target.position = { x: 16, y: 0 };
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "drone-target")).toMatchObject({
+      bonusShieldHp: 7,
+      bonusShieldMax: 12
+    });
+  });
+
+  it("keeps a dying support shield active through current damage packets then removes it", () => {
+    const state = createDefaultGameState();
+    state.enemies = [
+      makeEnemy("support", { x: 0, y: 0 }, "support"),
+      makeEnemy("drone-target", { x: 16, y: 0 }, "drone")
+    ];
+    state.damagePackets.push(
+      {
+        sourceId: "tower-test",
+        targetId: "support",
+        amount: 24
+      },
+      {
+        sourceId: "tower-test",
+        targetId: "drone-target",
+        amount: 12
+      }
+    );
+    const run = new RunController(state);
+
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.map((enemy) => enemy.id)).toEqual(["drone-target"]);
+    expect(run.getSnapshot().enemies[0]).toMatchObject({
+      hp: 18,
+      bonusShieldHp: 0,
+      bonusShieldMax: 0
     });
   });
 });
@@ -1119,21 +1271,27 @@ function createTerminalTowerState(status: Extract<RunStatus, "won" | "lost">): G
   return state;
 }
 
-/** Builds a stationary test enemy with the same combat stats as a default drone. */
-function makeEnemy(id: string, position: { x: number; y: number }): EnemyState {
+/** Builds a stationary test enemy with stats copied from backend enemy content. */
+function makeEnemy(id: string, position: { x: number; y: number }, enemyType: EnemyTypeId = "drone"): EnemyState {
+  const definition = DEFAULT_GAME_CONTENT.enemies[enemyType];
+
   return {
     id,
-    enemyType: "drone",
+    enemyType,
     position,
     currentTileId: "0,1",
     route: ["0,1"],
     routeIndex: 0,
-    hp: 18,
-    maxHp: 18,
+    hp: definition.maxHp,
+    maxHp: definition.maxHp,
     speed: 0,
-    radius: 10,
-    reward: 5,
-    leakDamage: 1,
+    radius: definition.radius,
+    reward: definition.reward,
+    leakDamage: definition.leakDamage,
+    baseShieldHp: definition.baseShield,
+    baseShieldMax: definition.baseShield,
+    supportShieldGrants: [],
+    supportShield: definition.supportShield === null ? null : { ...definition.supportShield },
     dead: false,
     reachedGoal: false
   };

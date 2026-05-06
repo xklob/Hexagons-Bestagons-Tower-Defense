@@ -6,7 +6,8 @@
  * without accidentally mutating live simulation data.
  */
 
-import { DEFAULT_GAME_CONTENT, getWaveDefinition } from "./content.js";
+import { DEFAULT_GAME_CONTENT, getWaveDefinition, getWaveEnemyCount } from "./content.js";
+import { getActiveSupportShieldTotals } from "./enemyShields.js";
 import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "./towerEconomy.js";
 import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "./towerStats.js";
 import type {
@@ -42,7 +43,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
       pathVersion: state.board.pathVersion,
       tiles: Object.values(state.board.tiles).map(toBoardTileSnapshot)
     },
-    enemies: state.enemies.map(toEnemySnapshot),
+    enemies: state.enemies.map((enemy) => toEnemySnapshot(enemy, state)),
     towers: state.towers.map((tower) => toTowerSnapshot(tower, state)),
     towerCatalog: buildTowerCatalogSnapshot(state),
     projectiles: state.projectiles.map(toProjectileSnapshot),
@@ -72,7 +73,7 @@ function copyMapSource(mapSource: BoardMapSource): BoardMapSource {
 function buildWaveSnapshot(state: GameState): WaveSnapshot {
   const wave =
     state.wave.currentWaveIndex === null ? undefined : getWaveDefinition(state.wave.currentWaveIndex);
-  const currentWaveEnemyCount = wave?.enemyCount ?? null;
+  const currentWaveEnemyCount = wave === undefined ? null : getWaveEnemyCount(wave);
   const activeEnemyCount = state.enemies.filter((enemy) => !enemy.dead && !enemy.reachedGoal).length;
   const spawnedEnemyCount = currentWaveEnemyCount === null ? 0 : currentWaveEnemyCount - state.wave.remainingEnemies;
   const clearedEnemyCount = Math.max(0, spawnedEnemyCount - activeEnemyCount);
@@ -134,7 +135,9 @@ function toBoardTileSnapshot(tile: GameState["board"]["tiles"][string]): BoardTi
 }
 
 /** Copies the enemy fields that callers need for rendering, tests, and run status inspection. */
-function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
+function toEnemySnapshot(enemy: GameState["enemies"][number], state: GameState): EnemySnapshot {
+  const bonusShield = getActiveSupportShieldTotals(state.enemies, enemy);
+
   return {
     id: enemy.id,
     enemyType: enemy.enemyType,
@@ -145,6 +148,11 @@ function toEnemySnapshot(enemy: GameState["enemies"][number]): EnemySnapshot {
     hp: enemy.hp,
     maxHp: enemy.maxHp,
     radius: enemy.radius,
+    baseShieldHp: enemy.baseShieldHp,
+    baseShieldMax: enemy.baseShieldMax,
+    bonusShieldHp: bonusShield.hp,
+    bonusShieldMax: bonusShield.maxHp,
+    supportShieldRadius: enemy.supportShield?.radius ?? null,
     dead: enemy.dead,
     reachedGoal: enemy.reachedGoal
   };

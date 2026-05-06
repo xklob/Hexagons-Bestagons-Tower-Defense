@@ -20,6 +20,9 @@ import { buildHudMetrics } from "./hudMetrics.js";
 import { drawHex, toScreen, type BoardLayout } from "./lib.js";
 import type { BoardRenderState, Renderer } from "./types.js";
 
+/** Enemy snapshot shape used by local drawing helpers. */
+type EnemyRenderSnapshot = RunSnapshot["enemies"][number];
+
 /** Draws the tactical board layers and returns the latest board layout. */
 export class BoardRenderer implements Renderer<BoardRenderState> {
   private readonly boardLayer = new Graphics();
@@ -170,17 +173,15 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     }
 
     for (const enemy of currentSnapshot.enemies) {
+      drawSupportAura(this.entityLayer, enemy, layout);
+    }
+
+    for (const enemy of currentSnapshot.enemies) {
       const center = toScreen(enemy.position, layout);
       const radius = Math.max(7, enemy.radius * layout.scale);
-      const healthRatio = Math.max(0, Math.min(enemy.hp / enemy.maxHp, 1));
-      const barWidth = Math.max(18, layout.tileRadius * 0.8);
-      const barX = center.x - barWidth / 2;
-      const barY = center.y - radius - 8;
 
-      this.entityLayer.circle(center.x, center.y, radius).fill({ color: COLORS.threat });
-      this.entityLayer.circle(center.x, center.y, radius).stroke({ color: COLORS.text, alpha: 0.7, width: 1 });
-      this.entityLayer.rect(barX, barY, barWidth, 3).fill({ color: COLORS.gridMuted });
-      this.entityLayer.rect(barX, barY, barWidth * healthRatio, 3).fill({ color: COLORS.threat });
+      drawEnemyBody(this.entityLayer, enemy, center, radius);
+      drawEnemyBars(this.entityLayer, enemy, center, radius, layout);
     }
   }
 }
@@ -286,6 +287,138 @@ export function drawCombatEffect(
   graphics
     .circle(center.x, center.y, Math.max(5, radius))
     .stroke({ color: COLORS.projectile, alpha: 0.24 + alpha * 0.58, width: Math.max(2, layout.scale * 2.2) });
+}
+
+/** Draws the support shield radius from snapshot data when an enemy grants auras. */
+export function drawSupportAura(graphics: Graphics, enemy: EnemyRenderSnapshot, layout: BoardLayout): void {
+  if (enemy.supportShieldRadius === null) {
+    return;
+  }
+
+  const center = toScreen(enemy.position, layout);
+
+  graphics
+    .circle(center.x, center.y, enemy.supportShieldRadius * layout.scale)
+    .stroke({ color: COLORS.shieldBonus, alpha: 0.16, width: Math.max(1, layout.scale * 1.2) });
+}
+
+/** Draws one enemy body using shape and color to identify its gameplay role. */
+export function drawEnemyBody(graphics: Graphics, enemy: EnemyRenderSnapshot, center: Vec2, radius: number): void {
+  const style = getEnemyVisualStyle(enemy.enemyType);
+
+  if (enemy.enemyType === "fast") {
+    graphics
+      .poly([center.x, center.y - radius, center.x + radius, center.y, center.x, center.y + radius, center.x - radius, center.y])
+      .fill({ color: style.fill })
+      .stroke({ color: style.stroke, alpha: 0.82, width: 1 });
+    return;
+  }
+
+  if (enemy.enemyType === "shielded") {
+    graphics
+      .roundRect(center.x - radius, center.y - radius, radius * 2, radius * 2, Math.max(3, radius * 0.25))
+      .fill({ color: style.fill })
+      .stroke({ color: style.stroke, alpha: 0.88, width: 1.4 });
+    return;
+  }
+
+  if (enemy.enemyType === "support") {
+    graphics.circle(center.x, center.y, radius).fill({ color: style.fill });
+    graphics.circle(center.x, center.y, radius * 1.28).stroke({ color: COLORS.shieldBonus, alpha: 0.88, width: 1.6 });
+    graphics
+      .moveTo(center.x - radius * 0.58, center.y)
+      .lineTo(center.x + radius * 0.58, center.y)
+      .moveTo(center.x, center.y - radius * 0.58)
+      .lineTo(center.x, center.y + radius * 0.58)
+      .stroke({ color: style.stroke, alpha: 0.86, width: 1.2 });
+    return;
+  }
+
+  if (enemy.enemyType === "boss") {
+    drawHex(graphics, center, radius * 1.05, style.fill, style.stroke, 0.98);
+    graphics.circle(center.x, center.y, radius * 0.36).fill({ color: COLORS.text, alpha: 0.82 });
+    return;
+  }
+
+  graphics.circle(center.x, center.y, radius).fill({ color: style.fill });
+  graphics.circle(center.x, center.y, radius).stroke({ color: style.stroke, alpha: 0.7, width: 1 });
+}
+
+/** Draws health plus separate innate and support shield rows above one enemy. */
+export function drawEnemyBars(
+  graphics: Graphics,
+  enemy: EnemyRenderSnapshot,
+  center: Vec2,
+  radius: number,
+  layout: BoardLayout
+): void {
+  const barWidth = Math.max(18, layout.tileRadius * 0.82);
+  const barHeight = Math.max(3, layout.scale * 1.7);
+  const barGap = 2;
+  const rows = buildEnemyMeterRows(enemy);
+  const totalHeight = rows.length * barHeight + Math.max(0, rows.length - 1) * barGap;
+  const startX = center.x - barWidth / 2;
+  let y = center.y - radius - 7 - totalHeight;
+
+  for (const row of rows) {
+    drawMeterRow(graphics, startX, y, barWidth, barHeight, row.current, row.max, row.color);
+    y += barHeight + barGap;
+  }
+}
+
+/** Builds ordered meter rows so support shield, innate shield, and health stay visually distinct. */
+function buildEnemyMeterRows(enemy: EnemyRenderSnapshot): Array<{ current: number; max: number; color: number }> {
+  const rows: Array<{ current: number; max: number; color: number }> = [];
+
+  if (enemy.bonusShieldMax > 0) {
+    rows.push({ current: enemy.bonusShieldHp, max: enemy.bonusShieldMax, color: COLORS.shieldBonus });
+  }
+
+  if (enemy.baseShieldMax > 0) {
+    rows.push({ current: enemy.baseShieldHp, max: enemy.baseShieldMax, color: COLORS.shieldBase });
+  }
+
+  rows.push({ current: enemy.hp, max: enemy.maxHp, color: COLORS.threat });
+
+  return rows;
+}
+
+/** Draws one compact value bar without letting invalid values overflow the track. */
+function drawMeterRow(
+  graphics: Graphics,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  current: number,
+  max: number,
+  color: number
+): void {
+  const ratio = max <= 0 ? 0 : Math.max(0, Math.min(current / max, 1));
+
+  graphics.rect(x, y, width, height).fill({ color: COLORS.gridMuted });
+  graphics.rect(x, y, width * ratio, height).fill({ color });
+}
+
+/** Returns the body colors used to distinguish one enemy type. */
+function getEnemyVisualStyle(enemyType: EnemyRenderSnapshot["enemyType"]): { fill: number; stroke: number } {
+  if (enemyType === "fast") {
+    return { fill: COLORS.enemyFast, stroke: COLORS.text };
+  }
+
+  if (enemyType === "shielded") {
+    return { fill: COLORS.enemyShielded, stroke: COLORS.text };
+  }
+
+  if (enemyType === "support") {
+    return { fill: COLORS.enemySupport, stroke: COLORS.text };
+  }
+
+  if (enemyType === "boss") {
+    return { fill: COLORS.enemyBoss, stroke: COLORS.text };
+  }
+
+  return { fill: COLORS.threat, stroke: COLORS.text };
 }
 
 /** Chooses the semantic tile fill color used by the starter renderer. */

@@ -21,6 +21,7 @@ import {
 import { nextEntityId } from "./entities.js";
 import { moveEnemies } from "./enemyMovement.js";
 import { updateRunStatus } from "./runStatus.js";
+import { pruneExpiredSupportShieldGrants, updateSupportShieldGrants } from "./supportShields.js";
 import { applyCommand } from "./towerCommands.js";
 import { advanceClearedWaves, advanceWaveSpawning } from "./waves.js";
 import type { GameCommand, GameState } from "../game/types.js";
@@ -44,6 +45,7 @@ export class Simulation {
 
     const waveAdvance = advanceWaveSpawning(state, dt, (prefix) => nextEntityId(state, prefix));
     moveEnemies(state, waveAdvance.enemyMovementDt);
+    updateSupportShieldGrants(state);
     updateTowerCooldowns(state, dt);
     ageCombatEffects(state, dt);
     fireReadyTowers(state);
@@ -53,6 +55,7 @@ export class Simulation {
     applyDamage(state);
     applyRewards(state);
     cleanupEntities(state);
+    pruneExpiredSupportShieldGrants(state);
     advanceClearedWaves(state);
     updateRunStatus(state);
 

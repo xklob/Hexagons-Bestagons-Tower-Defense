@@ -27,7 +27,7 @@ export type ProjectileKind = "bullet" | "missile";
 export type CombatEffectKind = "laser" | "explosion";
 
 /** Supported enemy catalog entries for the current simulation slice. */
-export type EnemyTypeId = "drone";
+export type EnemyTypeId = "drone" | "fast" | "shielded" | "support" | "boss";
 
 /** Stable string identifier for one authored wave in the default wave library. */
 export type WaveId = string;
@@ -112,6 +112,19 @@ export interface PlayerState {
   money: number;
 }
 
+/** One source-linked bonus shield stack granted by a support enemy. */
+export interface SupportShieldGrantState {
+  sourceEnemyId: EntityId;
+  hp: number;
+  maxHp: number;
+}
+
+/** Support-shield aura stats copied onto enemies that can grant bonus shields. */
+export interface EnemySupportShieldState {
+  radius: number;
+  bonusShield: number;
+}
+
 /** Mutable enemy record used by movement, collision, damage, cleanup, and snapshot systems. */
 export interface EnemyState {
   id: EntityId;
@@ -126,6 +139,10 @@ export interface EnemyState {
   radius: number;
   reward: number;
   leakDamage: number;
+  baseShieldHp: number;
+  baseShieldMax: number;
+  supportShieldGrants: SupportShieldGrantState[];
+  supportShield: EnemySupportShieldState | null;
   dead: boolean;
   reachedGoal: boolean;
 }
@@ -232,8 +249,10 @@ export type WaveStatus = "idle" | "waiting" | "spawning" | "complete";
 export interface WaveState {
   status: WaveStatus;
   currentWaveIndex: number | null;
+  currentSpawnGroupIndex: number;
   totalWaves: number;
   remainingEnemies: number;
+  remainingGroupEnemies: number;
   nextSpawnTimer: number;
   nextWaveTimer: number;
 }
@@ -357,6 +376,11 @@ export interface EnemySnapshot {
   hp: number;
   maxHp: number;
   radius: number;
+  baseShieldHp: number;
+  baseShieldMax: number;
+  bonusShieldHp: number;
+  bonusShieldMax: number;
+  supportShieldRadius: number | null;
   dead: boolean;
   reachedGoal: boolean;
 }

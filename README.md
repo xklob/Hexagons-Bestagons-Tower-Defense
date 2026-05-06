@@ -15,9 +15,11 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 - Sells placed towers during non-terminal runs for half of their total invested cost rounded down, then frees the tile and reroutes active enemies.
 - Uses axial hex-grid pathfinding with enemy rerouting after valid board changes.
 - Moves enemies along computed paths.
+- Spawns five enemy types: drones, fast enemies, shielded enemies, support enemies, and bosses.
+- Applies innate shields plus stackable support-shield auras that protect nearby non-support enemies.
 - Runs distinct tower combat: basic bullets, piercing laser beams, missile splash explosions, and boost fire-rate auras.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
-- Runs a typed twenty-wave content sequence after one `startRun` command, with later waves advancing automatically after per-wave delays.
+- Runs a typed twenty-wave mixed enemy sequence after one `startRun` command, with later waves advancing automatically after per-wave delays and boss waves at 5, 10, 15, and 20.
 - Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
 - Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, project/session authored map catalog selection, a pre-run custom map editor, project save/delete for authored maps during local development, JSON copy/import for authored maps, the board, path, tower picker, placed tower details, tower upgrades, tower selling, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
@@ -70,7 +72,7 @@ Start the Pixi starter:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, and sells selected towers for the displayed half-cost refund while the run is not terminal.
+Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, sells selected towers for the displayed half-cost refund while the run is not terminal, and renders distinct enemy bodies, support aura rings, innate shield bars, and support-bonus shield bars from snapshots.
 
 `Save to Project` and `Delete` use a local-only Vite dev-server API. They are available when the frontend is served by `npm run dev`; static frontend builds can load committed authored map JSON but cannot write files.
 

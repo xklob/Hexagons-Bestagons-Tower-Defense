@@ -67,8 +67,10 @@ function createGameStateFromBoard(board: BoardState): GameState {
     wave: {
       status: "idle",
       currentWaveIndex: null,
+      currentSpawnGroupIndex: 0,
       totalWaves: waves.length,
       remainingEnemies: 0,
+      remainingGroupEnemies: 0,
       nextSpawnTimer: 0,
       nextWaveTimer: 0
     },
