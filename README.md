@@ -159,7 +159,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
-- Use the local `agent-browser` skill for browser screenshots and videos when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation.
+- Use the local `agent-browser` skill for browser screenshots and videos when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation, then use `review-ui-screenshots` for the deliberate screenshot inspection pass.
 
 ## Validation
 
@@ -171,4 +171,4 @@ npm run validate
 
 passes without errors.
 
-Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture and inspect desktop, narrow desktop or tablet, and mobile screenshots, and record videos for multi-step visible workflows when an ExecPlan covers the work.
+Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture desktop, narrow desktop or tablet, and mobile screenshots, then use `review-ui-screenshots` to inspect the artifacts section by section. Record videos for multi-step visible workflows when an ExecPlan covers the work.

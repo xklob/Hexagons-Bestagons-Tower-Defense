@@ -46,13 +46,13 @@ The exact palette is still provisional. The Pixi starter should use these semant
 
 ### UX Quality Bar
 
-Every frontend or UI-facing change must include a UX quality pass before it is called complete. Treat this as a professional product-design review, not a quick visual smoke test. The pass must inspect alignment, spacing, padding, visual hierarchy, readability, control affordance, disabled and active states, interaction feedback, and responsive behavior across desktop, narrow desktop or tablet, and mobile viewports.
+Every frontend or UI-facing change must include a UX quality pass before it is called complete. Treat this as a professional product-design review, not a quick visual smoke test. Use the local `review-ui-screenshots` skill after screenshot capture so the pass is systematic. It must inspect alignment, spacing, padding, visual hierarchy, readability, control affordance, disabled and active states, interaction feedback, and responsive behavior across desktop, narrow desktop or tablet, and mobile viewports.
 
 Panels and controls should feel intentionally placed. Buttons must have visible breathing room inside their containing panel, and button groups should either be centered in their container or aligned to a clear layout rail with equal internal padding from the nearest panel edge. A button should not sit flush against a panel border, drift visually off-center in a footer, or crowd adjacent text. Repeated gaps should use named layout constants rather than one-off numbers.
 
 Text should fit its container without overlap, clipping, or awkward wrapping. Numeric readouts should align consistently enough that scanning values feels deliberate. Empty space is acceptable when it preserves hierarchy, but it should read as intentional composition rather than unbalanced leftover area.
 
-Before and after screenshots are review artifacts. For each UI change, compare the images directly and look for issues at the same level as a human product review: uneven padding, uncentered controls, cramped rows, inconsistent spacing between panels, weak disabled-state contrast, hidden affordances, or any interaction state that feels unfinished. Fix issues of that caliber before final validation.
+Before and after screenshots are review artifacts. For each UI change, compare the images directly and look for issues at the same level as a human product review: uneven padding, uncentered controls, cramped rows, inconsistent spacing between panels, weak disabled-state contrast, hidden affordances, or any interaction state that feels unfinished. Review the board, HUD panels, setup controls, tower/action panels, targeting controls, notices, and responsive rearrangements one region at a time. Fix issues of that caliber before final validation.
 
 ### Board and Simulation Views
 

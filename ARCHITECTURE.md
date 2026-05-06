@@ -52,6 +52,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `vite.config.ts` - Vite dev-server, local authored-map project API, and static frontend-build configuration.
 - `tests/` - Vitest behavior coverage for the public flow and key simulation internals.
 - `plans/` - Durable ExecPlans for substantial work.
+- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery and screenshot UX review; these guide contributors and do not participate in runtime gameplay.
 - `CODESTYLE.md` - Code formatting, file-size, naming, commenting, and code-file documentation standards.
 
 ## Main Flows
@@ -183,7 +184,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ## Boundaries & External Dependencies
 
-The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` and `@pixi/ui` as runtime dependencies. Vite, Vitest, and TypeScript are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server.
+The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser starter adds `pixi.js` and `@pixi/ui` as runtime dependencies. Vite, Vitest, and TypeScript are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` are contributor tooling, not application dependencies; they define how agents should capture browser evidence and review screenshots without changing the runtime architecture.
 
 Frontend code should depend on public commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay. Direct imports from `src/backend/simulation` are reserved for focused tests or future backend refactors.
 
