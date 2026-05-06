@@ -17,6 +17,8 @@ Players currently cannot influence which enemy a tower attacks. Every attacking 
 - [x] (2026-05-06T02:32:30Z) Updated `README.md`, `PRODUCT.md`, and `ARCHITECTURE.md` for the new current behavior and architecture boundary.
 - [x] (2026-05-06T02:38:18Z) Ran full validation, line-count review, after screenshots, and after video capture.
 - [x] (2026-05-06T02:41:07Z) Published draft PR #44 for issue #35.
+- [x] (2026-05-06T03:02:52Z) Reworked the selected-tower targeting HUD after PR feedback so all target modes are visible as direct buttons, the priority controls no longer overlap, and invalid target-mode commands have a mode-specific notice.
+- [x] (2026-05-06T03:35:00Z) Re-ran focused tests, full validation, line-count review, and after-review screenshots for desktop, narrow, mobile, non-priority mode, and boost-tower states.
 
 ## Surprises & Discoveries
 
@@ -25,6 +27,12 @@ Players currently cannot influence which enemy a tower attacks. Every attacking 
 
 - Observation: The first after-video recording attempt failed during `agent-browser record stop`.
   Evidence: The CLI reported an ffmpeg failure and no saved after video. A shorter stable-state recording saved successfully to `plans/16-tower-targeting-modes/videos/after-implementation-1.webm`.
+
+- Observation: The first PR #44 targeting HUD squeezed a cycle button, target-mode text, priority labels, five priority buttons, and reorder buttons into one compact panel area.
+  Evidence: The PR screenshot and saved after screenshots showed overlapping target-mode and priority copy on desktop, narrow desktop, and mobile.
+
+- Observation: `agent-browser record start` creates a fresh browser context, and repeated after-review recording attempts captured the setup state instead of the repaired selected-tower state.
+  Evidence: The repaired screenshots were captured successfully from the driven browser state, but the after-review video attempt was discarded rather than saving misleading evidence.
 
 ## Decision Log
 
@@ -48,9 +56,13 @@ Players currently cannot influence which enemy a tower attacks. Every attacking 
   Rationale: The existing selected-tower panel is compact on desktop and mobile. Preserving upgrade/sell controls, target-mode state, selected enemy type, and five reorderable priority buttons is more important than showing all attack stat rows at the same time. The non-priority modes still show the stat grid.
   Date/Author: 2026-05-06 / Codex.
 
+- Decision: Replace target-mode cycling with direct target-mode buttons labeled `Goal`, `Spawn`, `Near`, `Far`, `Weak`, `Strong`, and `Type`.
+  Rationale: PR feedback identified click-cycling as poor UX because players could not see all modes in one spot. A compact button group is simpler than a custom dropdown and keeps the canvas HUD interaction explicit.
+  Date/Author: 2026-05-06 / Codex, based on user-selected follow-up scope.
+
 ## Outcomes & Retrospective
 
-- Implemented per-tower target modes and per-tower enemy-type priority order for attacking towers. The backend command/snapshot contract is public through `src/index.ts`, combat selection is isolated in `src/backend/simulation/targeting.ts`, the Pixi selected-tower panel can cycle modes and reorder priority, and boost towers do not expose targeting controls. Validation, visual evidence, and draft PR publication are complete.
+- Implemented per-tower target modes and per-tower enemy-type priority order for attacking towers. The backend command/snapshot contract is public through `src/index.ts`, combat selection is isolated in `src/backend/simulation/targeting.ts`, the Pixi selected-tower panel can select modes directly and reorder priority, and boost towers do not expose targeting controls. Validation, visual evidence, and draft PR publication are complete.
 
 ## Context and Orientation
 
@@ -140,9 +152,16 @@ The commands are additive and safe to rerun. If the Vite dev server is already r
   - `plans/16-tower-targeting-modes/screenshots/after-implementation-4.png` at 1440x900 with a selected boost tower showing no targeting controls.
 - After videos:
   - `plans/16-tower-targeting-modes/videos/after-implementation-1.webm`.
+- After-review screenshots:
+  - `plans/16-tower-targeting-modes/screenshots/after-review-fix-1.png` at 1440x900 with priority mode and direct mode buttons.
+  - `plans/16-tower-targeting-modes/screenshots/after-review-fix-2.png` at 900x760 with priority mode and direct mode buttons.
+  - `plans/16-tower-targeting-modes/screenshots/after-review-fix-3.png` at 390x844 with priority mode and direct mode buttons.
+  - `plans/16-tower-targeting-modes/screenshots/after-review-fix-4.png` at 390x844 with a non-priority target mode and the stat grid.
+  - `plans/16-tower-targeting-modes/screenshots/after-review-fix-5.png` at 390x844 with a selected boost tower showing no targeting controls.
 - Validation:
-  - `npm run validate` passed: 5 Vitest files, 77 tests, package build, and frontend build.
-  - Line-count review found no hand-written non-test code file over 600 lines. The nearest file is `src/backend/game/types.ts` at 566 lines; no split is implemented in this PR. A future type split, likely moving command and snapshot shapes into focused type modules, should be considered before the next large public API expansion.
+  - `npm test -- tests/simulation.test.ts tests/frontendHelpers.test.ts` passed: 2 test files, 58 tests.
+  - `npm run validate` passed after the review fix: 5 Vitest files, 77 tests, package build, and frontend build.
+  - Line-count review found no hand-written non-test code file over 600 lines. The nearest file is `src/backend/game/types.ts` at 567 lines; no split is implemented in this PR. A future type split, likely moving command and snapshot shapes into focused type modules, should be considered before the next large public API expansion.
 - GitHub issue: https://github.com/xklob/EDHB/issues/35
 - Draft PR: https://github.com/xklob/EDHB/pull/44
 

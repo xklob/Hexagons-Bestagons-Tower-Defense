@@ -56,6 +56,7 @@ export const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   targetingRejectedInvalidTower: "Targeting rejected: tower does not exist.",
   targetingRejectedUnsupportedTower: "Targeting rejected: boost towers do not attack.",
   targetingRejectedRunTerminal: "Targeting rejected: run is already complete.",
+  targetingRejectedInvalidMode: "Targeting rejected: target mode is invalid.",
   targetingRejectedInvalidPriority: "Targeting rejected: priority order is invalid."
 };
 
@@ -66,7 +67,7 @@ export const MAX_FRAME_CATCHUP_SECONDS = 0.25;
 export const CONTROL_BUTTON_WIDTH = 92;
 export const BUILD_BUTTON_WIDTH = 156;
 export const TOWER_ACTION_BUTTON_WIDTH = 128;
-export const TARGET_MODE_BUTTON_WIDTH = 128;
+export const TARGET_MODE_BUTTON_WIDTH = 58;
 export const TARGET_PRIORITY_BUTTON_WIDTH = 82;
 export const TARGET_PRIORITY_STEP_BUTTON_WIDTH = 62;
 export const TOWER_PICKER_BUTTON_WIDTH = 58;
@@ -100,7 +101,7 @@ export const HUD_TOP_PANEL_HEIGHT_TRIM = 4;
 export const HUD_COMPACT_NOTICE_GAP = 10;
 export const HUD_COMPACT_SELECTED_GAP = 10;
 export const HUD_COMPACT_MIN_BOARD_HEIGHT = 138;
-export const HUD_COMPACT_PREFERRED_SELECTED_HEIGHT = 338;
+export const HUD_COMPACT_PREFERRED_SELECTED_HEIGHT = 388;
 export const HUD_COMPACT_MIN_SELECTED_HEIGHT = 320;
 
 /** Shared panel sizing values used by responsive HUD geometry. */

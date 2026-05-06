@@ -305,6 +305,7 @@ export type SimulationNoticeCode =
   | "targetingRejectedInvalidTower"
   | "targetingRejectedUnsupportedTower"
   | "targetingRejectedRunTerminal"
+  | "targetingRejectedInvalidMode"
   | "targetingRejectedInvalidPriority";
 
 /** Structured feedback for rejected commands or blocked simulation actions. */

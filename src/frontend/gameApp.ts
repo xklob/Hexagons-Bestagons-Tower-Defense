@@ -17,6 +17,7 @@ import {
   type GameCommand,
   type EnemyTypeId,
   type TileId,
+  type TowerTargetMode,
   type TowerTypeId,
   type Vec2
 } from "../index.js";
@@ -67,7 +68,7 @@ export class FrontendGameApp {
       buildSelectedTower: () => this.buildSelectedTower(),
       upgradeSelectedTower: () => this.upgradeSelectedTower(),
       sellSelectedTower: () => this.sellSelectedTower(),
-      cycleTowerTargetMode: () => this.cycleTowerTargetMode(),
+      chooseTowerTargetMode: (mode) => this.chooseTowerTargetMode(mode),
       chooseTargetPriorityEnemy: (enemyType) => this.chooseTargetPriorityEnemy(enemyType),
       moveTargetPriorityEnemy: (delta) => this.moveTargetPriorityEnemy(delta),
       chooseTowerType: (towerType) => this.chooseTowerType(towerType),
@@ -368,21 +369,22 @@ export class FrontendGameApp {
     });
   }
 
-  /** Cycles the selected attacking tower to the next backend-supported target mode. */
-  private cycleTowerTargetMode(): void {
+  /** Selects one backend-supported target mode for the selected attacking tower. */
+  private chooseTowerTargetMode(mode: TowerTargetMode): void {
     const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
 
     if (!placedTower || placedTower.targeting === null || !canRetargetPlacedTower(this.snapshot, placedTower)) {
       return;
     }
 
-    const currentIndex = TOWER_TARGET_MODES.indexOf(placedTower.targeting.mode);
-    const nextMode = TOWER_TARGET_MODES[(currentIndex + 1) % TOWER_TARGET_MODES.length]!;
+    if (placedTower.targeting.mode === mode || !TOWER_TARGET_MODES.includes(mode)) {
+      return;
+    }
 
     this.enqueueAndStep({
       type: "setTowerTargetMode",
       towerId: placedTower.id,
-      mode: nextMode,
+      mode,
       commandId: `target-mode-${placedTower.id}-${this.snapshot.tick}`
     });
   }

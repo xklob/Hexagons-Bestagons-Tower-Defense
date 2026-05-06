@@ -1277,6 +1277,21 @@ describe("tower targeting modes", () => {
     const basicTowerId = run.getSnapshot().towers.find((tower) => tower.towerType === "basic")?.id ?? "";
 
     run.enqueueCommand({
+      type: "setTowerTargetMode",
+      towerId: basicTowerId,
+      mode: "missing-mode" as TowerTargetMode,
+      commandId: "bad-mode"
+    });
+    run.tick();
+
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedInvalidMode",
+      commandId: "bad-mode",
+      towerId: basicTowerId,
+      tick: 4
+    });
+
+    run.enqueueCommand({
       type: "setTowerTargetPriorityOrder",
       towerId: basicTowerId,
       enemyTypePriority: ["drone", "drone", "support", "shielded", "boss"],
@@ -1288,7 +1303,7 @@ describe("tower targeting modes", () => {
       code: "targetingRejectedInvalidPriority",
       commandId: "bad-order",
       towerId: basicTowerId,
-      tick: 4
+      tick: 5
     });
 
     const wonRun = new RunController(createTerminalTowerState("won"));

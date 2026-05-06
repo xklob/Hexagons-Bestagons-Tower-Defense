@@ -14,6 +14,7 @@ import type {
   RunSnapshot,
   TileId,
   TowerCatalogEntrySnapshot,
+  TowerTargetMode,
   TowerTypeId
 } from "../index.js";
 
@@ -88,7 +89,7 @@ export interface HudCallbacks {
   buildSelectedTower(): void;
   upgradeSelectedTower(): void;
   sellSelectedTower(): void;
-  cycleTowerTargetMode(): void;
+  chooseTowerTargetMode(mode: TowerTargetMode): void;
   chooseTargetPriorityEnemy(enemyType: EnemyTypeId): void;
   moveTargetPriorityEnemy(delta: number): void;
   chooseTowerType(towerType: TowerTypeId): void;

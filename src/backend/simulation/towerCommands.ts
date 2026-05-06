@@ -257,7 +257,7 @@ function applySetTowerTargetMode(state: GameState, command: SetTowerTargetModeCo
   }
 
   if (!isTowerTargetMode(command.mode)) {
-    pushNotice(state, "targetingRejectedInvalidPriority", command.commandId, undefined, command.towerId);
+    pushNotice(state, "targetingRejectedInvalidMode", command.commandId, undefined, command.towerId);
     return;
   }
 
