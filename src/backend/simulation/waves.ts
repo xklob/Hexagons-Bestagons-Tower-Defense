@@ -6,7 +6,13 @@
  * movement, combat, cleanup, and terminal status updates occur.
  */
 
-import { getEnemyDefinition, getWaveDefinition, type WaveDefinition } from "../game/content.js";
+import {
+  getEnemyDefinition,
+  getWaveDefinition,
+  getWaveEnemyCount,
+  type WaveDefinition,
+  type WaveSpawnGroupDefinition
+} from "../game/content.js";
 import type { GameState } from "../game/types.js";
 import { isActiveEnemy, type EntityAllocator } from "./entities.js";
 import { pushNotice } from "./notices.js";
@@ -75,9 +81,15 @@ export function advanceWaveSpawning(
   state.wave.nextSpawnTimer -= spawnDt;
 
   while (state.wave.remainingEnemies > 0 && state.wave.nextSpawnTimer <= 0) {
-    spawnEnemy(state, wave, allocateEntityId);
+    const spawnGroup = getCurrentSpawnGroupOrThrow(state, wave);
+
+    spawnEnemy(state, spawnGroup, allocateEntityId);
     state.wave.remainingEnemies -= 1;
-    state.wave.nextSpawnTimer += wave.spawnInterval;
+    state.wave.remainingGroupEnemies -= 1;
+    advanceSpawnGroupIfNeeded(state, wave);
+
+    const nextSpawnGroup = state.wave.remainingEnemies > 0 ? getCurrentSpawnGroupOrThrow(state, wave) : null;
+    state.wave.nextSpawnTimer += nextSpawnGroup?.spawnInterval ?? 0;
   }
 
   if (state.wave.remainingEnemies === 0) {
@@ -135,10 +147,12 @@ function scheduleWave(state: GameState, waveIndex: number): void {
   }
 
   state.wave.currentWaveIndex = waveIndex;
+  state.wave.currentSpawnGroupIndex = 0;
   // `remainingEnemies` counts enemies not yet spawned for this wave. Active
   // enemies already on the board live in `state.enemies` and are checked when
   // deciding whether the wave has cleared.
-  state.wave.remainingEnemies = wave.enemyCount;
+  state.wave.remainingEnemies = getWaveEnemyCount(wave);
+  state.wave.remainingGroupEnemies = wave.spawnGroups[0]?.enemyCount ?? 0;
   state.wave.nextSpawnTimer = 0;
   state.wave.nextWaveTimer = wave.startDelay;
   state.wave.status = wave.startDelay > 0 ? "waiting" : "spawning";
@@ -159,11 +173,34 @@ function getCurrentWaveOrThrow(state: GameState): WaveDefinition {
   return wave;
 }
 
+/** Returns the active spawn group or fails loudly for broken wave state. */
+function getCurrentSpawnGroupOrThrow(state: GameState, wave: WaveDefinition): WaveSpawnGroupDefinition {
+  const spawnGroup = wave.spawnGroups[state.wave.currentSpawnGroupIndex];
+
+  if (!spawnGroup) {
+    throw new Error(`Missing spawn group ${state.wave.currentSpawnGroupIndex} for ${wave.id}.`);
+  }
+
+  return spawnGroup;
+}
+
+/** Moves the per-wave group cursor once the current group has fully spawned. */
+function advanceSpawnGroupIfNeeded(state: GameState, wave: WaveDefinition): void {
+  while (state.wave.remainingEnemies > 0 && state.wave.remainingGroupEnemies === 0) {
+    state.wave.currentSpawnGroupIndex += 1;
+    state.wave.remainingGroupEnemies = wave.spawnGroups[state.wave.currentSpawnGroupIndex]?.enemyCount ?? 0;
+  }
+}
+
 /** Creates one enemy at the entrance using the board path current at spawn time. */
-function spawnEnemy(state: GameState, wave: WaveDefinition, allocateEntityId: EntityAllocator): void {
+function spawnEnemy(
+  state: GameState,
+  spawnGroup: WaveSpawnGroupDefinition,
+  allocateEntityId: EntityAllocator
+): void {
   const route = [...state.board.currentPath];
   const entrance = state.board.tiles[state.board.entranceTileId];
-  const enemyDefinition = getEnemyDefinition(wave.enemyType);
+  const enemyDefinition = getEnemyDefinition(spawnGroup.enemyType);
 
   if (!entrance || route.length === 0) {
     // The default board should always have both, but focused tests may replace
@@ -185,6 +222,10 @@ function spawnEnemy(state: GameState, wave: WaveDefinition, allocateEntityId: En
     radius: enemyDefinition.radius,
     reward: enemyDefinition.reward,
     leakDamage: enemyDefinition.leakDamage,
+    baseShieldHp: enemyDefinition.baseShield,
+    baseShieldMax: enemyDefinition.baseShield,
+    supportShieldGrants: [],
+    supportShield: enemyDefinition.supportShield === null ? null : { ...enemyDefinition.supportShield },
     dead: false,
     reachedGoal: false
   });

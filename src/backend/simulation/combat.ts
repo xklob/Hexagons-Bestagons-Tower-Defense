@@ -10,6 +10,10 @@
 import { findSegmentCircleIntersection } from "./collision.js";
 import { isActiveEnemy, nextEntityId } from "./entities.js";
 import { add, copyVec2, distance, distanceSquared, normalize, scale, subtract } from "../math/vector.js";
+import {
+  consumeActiveSupportShieldDamage,
+  getActiveSupportShieldSourceIds
+} from "../game/enemyShields.js";
 import { getEffectiveFireRate } from "../game/towerStats.js";
 import type { EnemyState, GameState, ProjectileState, TowerState } from "../game/types.js";
 
@@ -302,6 +306,9 @@ export function ageCombatEffects(state: GameState, dt: number): void {
  * collision scanning independent of enemy health mutations inside the same tick.
  */
 export function applyDamage(state: GameState): void {
+  // Capture support sources once so a support killed by one packet still protects allies for this tick.
+  const activeSupportIdsAtDamageStart = getActiveSupportShieldSourceIds(state.enemies);
+
   for (const packet of state.damagePackets) {
     const enemy = state.enemies.find((candidate) => candidate.id === packet.targetId);
 
@@ -309,7 +316,24 @@ export function applyDamage(state: GameState): void {
       continue;
     }
 
-    enemy.hp -= packet.amount;
+    let remainingDamage = consumeActiveSupportShieldDamage(
+      state.enemies,
+      enemy,
+      packet.amount,
+      activeSupportIdsAtDamageStart
+    );
+
+    if (remainingDamage > 0 && enemy.baseShieldHp > 0) {
+      const absorbed = Math.min(enemy.baseShieldHp, remainingDamage);
+      enemy.baseShieldHp -= absorbed;
+      remainingDamage -= absorbed;
+    }
+
+    if (remainingDamage <= 0) {
+      continue;
+    }
+
+    enemy.hp -= remainingDamage;
 
     if (enemy.hp <= 0) {
       enemy.dead = true;
