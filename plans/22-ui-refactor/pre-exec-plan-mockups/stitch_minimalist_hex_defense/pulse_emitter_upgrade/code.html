@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Upgrade - Pulse Emitter</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-container": "#00a1ab",
+                        "primary-fixed": "#ffd7f5",
+                        "on-surface": "#e1e0fb",
+                        "secondary": "#ecffe3",
+                        "primary-container": "#ff00ff",
+                        "on-secondary": "#003907",
+                        "inverse-primary": "#a900a9",
+                        "surface-tint": "#ffabf3",
+                        "background": "#111225",
+                        "outline": "#a4899d",
+                        "on-surface-variant": "#dcbed4",
+                        "inverse-surface": "#e1e0fb",
+                        "surface-container-lowest": "#0b0c1f",
+                        "on-primary-fixed": "#380038",
+                        "primary": "#ffabf3",
+                        "on-secondary-fixed-variant": "#00530e",
+                        "surface-container-low": "#191a2d",
+                        "surface-bright": "#37374d",
+                        "tertiary-fixed": "#7df4ff",
+                        "on-secondary-fixed": "#002203",
+                        "surface-variant": "#323348",
+                        "on-primary-container": "#510051",
+                        "tertiary-fixed-dim": "#00dbe9",
+                        "secondary-container": "#13ff43",
+                        "primary-fixed-dim": "#ffabf3",
+                        "on-tertiary": "#00363a",
+                        "tertiary": "#00dbe9",
+                        "surface": "#111225",
+                        "on-error-container": "#ffdad6",
+                        "inverse-on-surface": "#2e2f43",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#111225",
+                        "surface-container-high": "#27283d",
+                        "secondary-fixed": "#72ff70",
+                        "on-tertiary-fixed": "#002022",
+                        "surface-container-highest": "#323348",
+                        "secondary-fixed-dim": "#00e639",
+                        "outline-variant": "#564052",
+                        "on-primary": "#5b005b",
+                        "on-primary-fixed-variant": "#810081",
+                        "on-secondary-container": "#007117",
+                        "surface-container": "#1d1e32",
+                        "on-tertiary-fixed-variant": "#004f54",
+                        "error-container": "#93000a",
+                        "on-tertiary-container": "#003033",
+                        "on-error": "#690005",
+                        "on-background": "#e1e0fb"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-padding": "12px",
+                        "unit": "4px",
+                        "margin": "20px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Space Grotesk"],
+                        "label-caps": ["Space Grotesk"],
+                        "headline-lg": ["Space Grotesk"],
+                        "body-sm": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "1.2", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "label-caps": ["11px", { "lineHeight": "1.2", "letterSpacing": "0.15em", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-sm": ["13px", { "lineHeight": "1.4", "letterSpacing": "0.01em", "fontWeight": "400" }],
+                        "body-lg": ["16px", { "lineHeight": "1.5", "letterSpacing": "0em", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .scanline-row:nth-child(3n) {
+            background-image: linear-gradient(to bottom, transparent 50%, rgba(26, 27, 58, 0.5) 50%);
+            background-size: 100% 4px;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-24 md:pb-0 md:pt-16 selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full border-b border-fuchsia-500/30 bg-slate-950/80 backdrop-blur-xl shadow-[0_0_15px_rgba(255,0,255,0.2)] flex items-center justify-between px-6 h-16 z-50 transition-all duration-150 active:scale-95 hidden md:flex">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-fuchsia-500 hover:bg-fuchsia-500/10 hover:text-fuchsia-300 rounded p-2 cursor-pointer transition-colors" data-icon="terminal">terminal</span>
+<span class="text-xl font-black text-fuchsia-500 drop-shadow-[0_0_8px_rgba(255,0,255,0.8)] font-['Space_Grotesk'] uppercase tracking-widest">DEFENSE_CORE_v1.0</span>
+</div>
+<span class="material-symbols-outlined text-fuchsia-500 hover:bg-fuchsia-500/10 hover:text-fuchsia-300 rounded p-2 cursor-pointer transition-colors" data-icon="settings">settings</span>
+</header>
+<main class="max-w-7xl mx-auto p-margin md:mt-8 space-y-gutter">
+<!-- Tower Header -->
+<div class="bg-surface-container-high/80 backdrop-blur-md rounded-xl p-6 border-l-4 border-secondary-container relative overflow-hidden">
+<div class="absolute top-0 right-0 p-4 opacity-10">
+<span class="material-symbols-outlined text-9xl" data-icon="radar">radar</span>
+</div>
+<div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-secondary-fixed shadow-[0_0_10px_rgba(114,255,112,0.5)]">PULSE EMITTER</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant mt-2 uppercase">CLASS: TACTICAL DISRUPTOR // TIER 1</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="bg-surface-container-highest px-4 py-2 rounded border border-outline/30 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-sm" data-icon="military_tech">military_tech</span>
+<span class="font-body-sm text-body-sm text-on-surface">LVL 1</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- Stats Panel -->
+<div class="md:col-span-4 bg-surface-container/60 backdrop-blur-md rounded-lg border border-outline/20 p-6 shadow-[inset_0_0_10px_rgba(255,255,255,0.02)]">
+<h2 class="font-headline-md text-headline-md mb-6 flex items-center gap-2 text-primary-fixed">
+<span class="material-symbols-outlined" data-icon="bar_chart">bar_chart</span>
+                    DIAGNOSTICS
+                </h2>
+<div class="space-y-4">
+<!-- Damage -->
+<div class="group border-b border-[#1a1b3a] pb-3">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface-variant uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-error" data-icon="bolt">bolt</span>
+                                Damage
+                            </span>
+<span class="font-label-caps text-label-caps text-on-surface bg-surface-container-highest px-2 py-1 rounded border border-error/30">LOW</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-2 rounded-full overflow-hidden">
+<div class="bg-error h-full w-[30%] shadow-[0_0_8px_rgba(255,180,171,0.5)]"></div>
+</div>
+<div class="flex justify-between mt-1 opacity-50">
+<span class="font-label-caps text-label-caps text-xs">15.0</span>
+<span class="font-label-caps text-label-caps text-xs text-secondary-container transition-opacity opacity-0 group-hover:opacity-100">+5.0</span>
+</div>
+</div>
+<!-- Range -->
+<div class="group border-b border-[#1a1b3a] pb-3">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface-variant uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-tertiary" data-icon="my_location">my_location</span>
+                                Range
+                            </span>
+<span class="font-label-caps text-label-caps text-on-surface bg-surface-container-highest px-2 py-1 rounded border border-tertiary/30">MEDIUM</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-2 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full w-[60%] shadow-[0_0_8px_rgba(0,219,233,0.5)]"></div>
+</div>
+<div class="flex justify-between mt-1 opacity-50">
+<span class="font-label-caps text-label-caps text-xs">4.5</span>
+<span class="font-label-caps text-label-caps text-xs text-secondary-container transition-opacity opacity-0 group-hover:opacity-100">+0.5</span>
+</div>
+</div>
+<!-- Speed -->
+<div class="group">
+<div class="flex justify-between items-center mb-1">
+<span class="font-body-sm text-body-sm text-on-surface-variant uppercase tracking-wider flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-secondary-container" data-icon="speed">speed</span>
+                                Speed
+                            </span>
+<span class="font-label-caps text-label-caps text-on-surface bg-surface-container-highest px-2 py-1 rounded border border-secondary-container/30">FAST</span>
+</div>
+<div class="w-full bg-surface-container-lowest h-2 rounded-full overflow-hidden">
+<div class="bg-secondary-container h-full w-[85%] shadow-[0_0_8px_rgba(19,255,67,0.5)]"></div>
+</div>
+<div class="flex justify-between mt-1 opacity-50">
+<span class="font-label-caps text-label-caps text-xs">0.2s</span>
+<span class="font-label-caps text-label-caps text-xs text-secondary-container transition-opacity opacity-0 group-hover:opacity-100">-0.05s</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Upgrades Panel -->
+<div class="md:col-span-8 bg-surface-container/60 backdrop-blur-md rounded-lg border border-outline/20 p-6 shadow-[inset_0_0_10px_rgba(255,255,255,0.02)] flex flex-col">
+<h2 class="font-headline-md text-headline-md mb-6 flex items-center gap-2 text-primary-fixed">
+<span class="material-symbols-outlined" data-icon="upgrade">upgrade</span>
+                    ENHANCEMENTS
+                </h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow">
+<!-- Overclock Upgrade -->
+<button class="text-left bg-surface-container-low hover:bg-surface-container-high transition-colors border border-outline/30 hover:border-secondary-container/80 rounded-lg p-5 group relative overflow-hidden cursor-pointer focus:outline-none focus:ring-1 focus:ring-secondary-container">
+<div class="absolute inset-0 bg-gradient-to-br from-secondary-container/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="relative z-10">
+<div class="flex justify-between items-start mb-4">
+<div class="bg-secondary-container/10 p-2 rounded-md border border-secondary-container/30">
+<span class="material-symbols-outlined text-secondary-container" data-icon="bolt">bolt</span>
+</div>
+<span class="font-label-caps text-label-caps text-secondary-container px-2 py-1 border border-secondary-container/50 rounded bg-secondary-container/10">150 CR</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">OVERCLOCK</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Dramatically decreases pulse interval, increasing overall fire rate.</p>
+<div class="flex items-center gap-2 text-secondary-container font-label-caps text-label-caps">
+<span class="material-symbols-outlined text-[14px]" data-icon="arrow_upward">arrow_upward</span>
+                                SPEED +25%
+                            </div>
+</div>
+</button>
+<!-- Power Core Upgrade -->
+<button class="text-left bg-surface-container-low hover:bg-surface-container-high transition-colors border border-outline/30 hover:border-error/80 rounded-lg p-5 group relative overflow-hidden cursor-pointer focus:outline-none focus:ring-1 focus:ring-error">
+<div class="absolute inset-0 bg-gradient-to-br from-error/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="relative z-10">
+<div class="flex justify-between items-start mb-4">
+<div class="bg-error/10 p-2 rounded-md border border-error/30">
+<span class="material-symbols-outlined text-error" data-icon="whatshot">whatshot</span>
+</div>
+<span class="font-label-caps text-label-caps text-error px-2 py-1 border border-error/50 rounded bg-error/10">200 CR</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2">POWER CORE</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Amplifies energy output, increasing damage per pulse.</p>
+<div class="flex items-center gap-2 text-error font-label-caps text-label-caps">
+<span class="material-symbols-outlined text-[14px]" data-icon="arrow_upward">arrow_upward</span>
+                                DAMAGE +40%
+                            </div>
+</div>
+</button>
+</div>
+</div>
+<!-- Actions Panel -->
+<div class="md:col-span-12 flex justify-end mt-4">
+<button class="bg-transparent border border-error/80 text-error hover:bg-error/10 hover:shadow-[0_0_15px_rgba(255,180,171,0.3)] transition-all px-8 py-3 rounded font-label-caps text-label-caps tracking-widest flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-error focus:ring-offset-2 focus:ring-offset-background">
+<span class="material-symbols-outlined text-[18px]" data-icon="currency_exchange">currency_exchange</span>
+                    SELL TOWER [ 50 CR ]
+                </button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full h-20 flex justify-around items-center px-4 z-50 bg-slate-950/90 backdrop-blur-md border-t border-emerald-500/20 shadow-[0_-4px_20px_rgba(0,255,65,0.15)] md:hidden">
+<a class="flex flex-col items-center justify-center text-slate-600 hover:text-emerald-300 active:translate-y-1 transition-transform group" href="#">
+<span class="material-symbols-outlined mb-1 group-hover:text-emerald-300 transition-colors" data-icon="grid_view" style="font-variation-settings: 'FILL' 0;">grid_view</span>
+<span class="font-['Space_Grotesk'] text-[10px] font-bold tracking-tighter">BATTLE</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-600 hover:text-emerald-300 active:translate-y-1 transition-transform group" href="#">
+<span class="material-symbols-outlined mb-1 group-hover:text-emerald-300 transition-colors" data-icon="shield" style="font-variation-settings: 'FILL' 0;">shield</span>
+<span class="font-['Space_Grotesk'] text-[10px] font-bold tracking-tighter">ARSENAL</span>
+</a>
+<a class="flex flex-col items-center justify-center text-emerald-400 drop-shadow-[0_0_5px_rgba(0,255,65,0.6)] active:translate-y-1 transition-transform group" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="upgrade" style="font-variation-settings: 'FILL' 1;">upgrade</span>
+<span class="font-['Space_Grotesk'] text-[10px] font-bold tracking-tighter">UPGRADES</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-600 hover:text-emerald-300 active:translate-y-1 transition-transform group" href="#">
+<span class="material-symbols-outlined mb-1 group-hover:text-emerald-300 transition-colors" data-icon="bolt" style="font-variation-settings: 'FILL' 0;">bolt</span>
+<span class="font-['Space_Grotesk'] text-[10px] font-bold tracking-tighter">SHOP</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DEFENSE_CORE_v1.0 - UPGRADES</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&amp;family=Inter:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary-container": "#00a1ab",
+                      "primary-fixed": "#ffd7f5",
+                      "on-surface": "#e1e0fb",
+                      "secondary": "#ecffe3",
+                      "primary-container": "#ff00ff",
+                      "on-secondary": "#003907",
+                      "inverse-primary": "#a900a9",
+                      "surface-tint": "#ffabf3",
+                      "background": "#111225",
+                      "outline": "#a4899d",
+                      "on-surface-variant": "#dcbed4",
+                      "inverse-surface": "#e1e0fb",
+                      "surface-container-lowest": "#0b0c1f",
+                      "on-primary-fixed": "#380038",
+                      "primary": "#ffabf3",
+                      "on-secondary-fixed-variant": "#00530e",
+                      "surface-container-low": "#191a2d",
+                      "surface-bright": "#37374d",
+                      "tertiary-fixed": "#7df4ff",
+                      "on-secondary-fixed": "#002203",
+                      "surface-variant": "#323348",
+                      "on-primary-container": "#510051",
+                      "tertiary-fixed-dim": "#00dbe9",
+                      "secondary-container": "#13ff43",
+                      "primary-fixed-dim": "#ffabf3",
+                      "on-tertiary": "#00363a",
+                      "tertiary": "#00dbe9",
+                      "surface": "#111225",
+                      "on-error-container": "#ffdad6",
+                      "inverse-on-surface": "#2e2f43",
+                      "error": "#ffb4ab",
+                      "surface-dim": "#111225",
+                      "surface-container-high": "#27283d",
+                      "secondary-fixed": "#72ff70",
+                      "on-tertiary-fixed": "#002022",
+                      "surface-container-highest": "#323348",
+                      "secondary-fixed-dim": "#00e639",
+                      "outline-variant": "#564052",
+                      "on-primary": "#5b005b",
+                      "on-primary-fixed-variant": "#810081",
+                      "on-secondary-container": "#007117",
+                      "surface-container": "#1d1e32",
+                      "on-tertiary-fixed-variant": "#004f54",
+                      "error-container": "#93000a",
+                      "on-tertiary-container": "#003033",
+                      "on-error": "#690005",
+                      "on-background": "#e1e0fb"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "container-padding": "12px",
+                      "unit": "4px",
+                      "margin": "20px",
+                      "gutter": "16px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Space Grotesk"
+                      ],
+                      "label-caps": [
+                              "Space Grotesk"
+                      ],
+                      "headline-lg": [
+                              "Space Grotesk"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "body-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "1.2",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "1.2",
+                                      "letterSpacing": "0.15em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "1.1",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-sm": [
+                              "13px",
+                              {
+                                      "lineHeight": "1.4",
+                                      "letterSpacing": "0.01em",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "1.5",
+                                      "letterSpacing": "0em",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        /* Custom Glitch/Neon Styles */
+        .neon-magenta-glow {
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.4), inset 0 0 10px rgba(255, 0, 255, 0.2);
+        }
+        .neon-green-glow {
+            box-shadow: 0 0 15px rgba(19, 255, 67, 0.4), inset 0 0 10px rgba(19, 255, 67, 0.2);
+        }
+        .scanline-bg {
+            background-image: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255, 255, 255, 0.03) 2px,
+                rgba(255, 255, 255, 0.03) 4px
+            );
+        }
+        .tech-border {
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            position: relative;
+        }
+        .tech-border::before, .tech-border::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border: 1px solid #ff00ff;
+        }
+        .tech-border::before {
+            top: -1px; left: -1px;
+            border-right: none; border-bottom: none;
+        }
+        .tech-border::after {
+            bottom: -1px; right: -1px;
+            border-left: none; border-top: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen scanline-bg pt-[80px] pb-[100px] overflow-x-hidden">
+<!-- TopAppBar -->
+<header class="bg-slate-950/80 backdrop-blur-xl fixed top-0 w-full border-b border-fuchsia-500/30 flex items-center justify-between px-6 h-16 z-50 shadow-[0_0_15px_rgba(255,0,255,0.2)]">
+<button class="text-slate-500 hover:bg-fuchsia-500/10 hover:text-fuchsia-300 transition-all duration-150 active:scale-95 p-2 rounded">
+<span class="material-symbols-outlined">terminal</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-xl font-black text-fuchsia-500 drop-shadow-[0_0_8px_rgba(255,0,255,0.8)] font-['Space_Grotesk'] uppercase tracking-widest">DEFENSE_CORE_v1.0</h1>
+<button class="text-slate-500 hover:bg-fuchsia-500/10 hover:text-fuchsia-300 transition-all duration-150 active:scale-95 p-2 rounded">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</header>
+<main class="max-w-4xl mx-auto px-margin">
+<!-- Tower Header -->
+<div class="mb-gutter tech-border p-4 bg-surface-container-low/80 backdrop-blur-md">
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 bg-surface-container-highest border border-primary-container neon-magenta-glow flex items-center justify-center relative overflow-hidden">
+<span class="material-symbols-outlined text-4xl text-primary-fixed drop-shadow-[0_0_5px_rgba(255,0,255,0.8)]">waves</span>
+<div class="absolute inset-0 bg-primary-container/10"></div>
+</div>
+<div class="flex-1">
+<h2 class="font-headline-lg text-headline-lg text-primary-fixed tracking-tight">GLITCH WAVE</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant opacity-80 uppercase tracking-widest">Splash Tower // Class 3</p>
+</div>
+<div class="text-right">
+<div class="font-label-caps text-label-caps text-secondary-fixed">Lvl. 4</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant flex items-center justify-end gap-1">
+<span class="material-symbols-outlined text-[14px]">stars</span> 450 XP
+                    </div>
+</div>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter mb-margin">
+<!-- Current Stats Panel -->
+<div class="md:col-span-5 tech-border p-4 bg-surface-container/60 backdrop-blur-md">
+<h3 class="font-label-caps text-label-caps text-outline border-b border-surface-bright pb-2 mb-4">SYSTEM_STATS</h3>
+<div class="space-y-4">
+<!-- Stat Row -->
+<div class="flex justify-between items-center group">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">explosion</span>
+<span class="font-body-sm text-body-sm text-on-surface">Area Damage</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-1.5 w-16 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary-container w-[60%] shadow-[0_0_8px_rgba(255,0,255,0.5)]"></div>
+</div>
+<span class="font-body-sm text-body-sm text-primary-fixed w-16 text-right">Medium</span>
+</div>
+</div>
+<!-- Stat Row -->
+<div class="flex justify-between items-center group">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">my_location</span>
+<span class="font-body-sm text-body-sm text-on-surface">Range</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-1.5 w-16 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-tertiary w-[30%] shadow-[0_0_8px_rgba(0,219,233,0.5)]"></div>
+</div>
+<span class="font-body-sm text-body-sm text-tertiary w-16 text-right">Short</span>
+</div>
+</div>
+<!-- Stat Row -->
+<div class="flex justify-between items-center group">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]">hourglass_bottom</span>
+<span class="font-body-sm text-body-sm text-on-surface">Effect</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-label-caps px-2 py-1 border border-tertiary text-tertiary bg-tertiary/10 rounded-sm">SLOWDOWN</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Upgrade Paths -->
+<div class="md:col-span-7 space-y-gutter">
+<h3 class="font-label-caps text-label-caps text-outline pl-2">AVAILABLE_UPGRADES</h3>
+<!-- Upgrade Card 1 -->
+<div class="tech-border p-4 bg-surface-container-low/90 hover:bg-surface-container/90 transition-colors cursor-pointer group">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 bg-surface-container-highest border border-primary/50 group-hover:border-primary-container flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-primary-fixed">blur_on</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-headline-md text-body-lg text-primary-fixed group-hover:text-primary-container transition-colors">FRAGMENT CORE</h4>
+<div class="font-label-caps text-label-caps text-secondary-container flex items-center gap-1 bg-secondary-container/10 px-2 py-0.5 border border-secondary-container/30">
+<span class="material-symbols-outlined text-[14px]">bolt</span> 150 CR
+                                </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Increases splash area radius by 25%. Enemies hit suffer minor structural decay over 3 seconds.</p>
+</div>
+</div>
+</div>
+<!-- Upgrade Card 2 -->
+<div class="tech-border p-4 bg-surface-container-low/90 hover:bg-surface-container/90 transition-colors cursor-pointer group">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 bg-surface-container-highest border border-tertiary/50 group-hover:border-tertiary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-tertiary">memory</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-headline-md text-body-lg text-tertiary group-hover:text-tertiary-fixed transition-colors">DATA LEAK</h4>
+<div class="font-label-caps text-label-caps text-secondary-container flex items-center gap-1 bg-secondary-container/10 px-2 py-0.5 border border-secondary-container/30">
+<span class="material-symbols-outlined text-[14px]">bolt</span> 200 CR
+                                </div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Amplifies slow effect duration by 1.5s. Affected targets take 10% more damage from all sources.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Actions Footer -->
+<div class="md:col-span-12 mt-4 flex justify-between items-center pt-4 border-t border-surface-bright border-dashed">
+<button class="bg-surface-container-highest border border-error text-error hover:bg-error/20 px-6 py-3 font-label-caps text-label-caps flex items-center gap-2 transition-all">
+<span class="material-symbols-outlined text-[16px]">sell</span>
+                    SELL TOWER [80 CR]
+                </button>
+<button class="bg-primary-container text-black font-headline-md text-body-lg font-bold px-8 py-3 neon-magenta-glow hover:bg-primary transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">upgrade</span>
+                    OVERCLOCK
+                </button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="bg-slate-950/90 backdrop-blur-md fixed bottom-0 left-0 w-full h-20 flex justify-around items-center px-4 z-50 border-t border-emerald-500/20 shadow-[0_-4px_20px_rgba(0,255,65,0.15)] md:hidden">
+<a class="flex flex-col items-center justify-center text-slate-600 hover:text-emerald-300 active:translate-y-1 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1">grid_view</span>
+<span class="font-label-caps text-label-caps text-[10px] font-bold tracking-tighter">BATTLE</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-600 hover:text-emerald-300 active:translate-y-1 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1">shield</span>
+<span class="font-label-caps text-label-caps text-[10px] font-bold tracking-tighter">ARSENAL</span>
+</a>
+<a class="flex flex-col items-center justify-center text-emerald-400 drop-shadow-[0_0_5px_rgba(0,255,65,0.6)] active:translate-y-1 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1 fill">upgrade</span>
+<span class="font-label-caps text-label-caps text-[10px] font-bold tracking-tighter text-emerald-400">UPGRADES</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-600 hover:text-emerald-300 active:translate-y-1 transition-transform w-16" href="#">
+<span class="material-symbols-outlined mb-1">bolt</span>
+<span class="font-label-caps text-label-caps text-[10px] font-bold tracking-tighter">SHOP</span>
+</a>
+</nav>
+</body></html>

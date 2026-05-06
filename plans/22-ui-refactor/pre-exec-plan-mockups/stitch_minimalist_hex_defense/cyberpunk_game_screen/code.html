@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tower Defense - Wave 01</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#39ff14",
+                        "secondary": "#ff00ff",
+                        "background": "#050510",
+                        "surface": "#0a0a1f",
+                        "surface-container-lowest": "#050510",
+                        "surface-container-low": "#0a0a1f",
+                        "surface-container": "#0f0f29",
+                        "surface-container-high": "#141433",
+                        "surface-container-highest": "#1f1f47",
+                        "surface-bright": "#1a1a40",
+                        "surface-variant": "#1f1f47",
+                        "surface-dim": "#0a0a1f",
+                        "outline": "#ff00ff",
+                        "outline-variant": "#ff00ff",
+                        "on-background": "#e0e0ff",
+                        "on-surface": "#e0e0ff",
+                        "on-surface-variant": "#a0a0d0",
+                        "primary-fixed-dim": "#2ecc10",
+                        "secondary-fixed-dim": "#cc00cc",
+                        "inverse-primary": "#006b5f",
+                        "surface-tint": "#39ff14",
+                        "on-primary": "#000000",
+                        "on-secondary": "#000000",
+                        "error-container": "#93000a",
+                        "error": "#ffb4ab",
+                        "on-secondary-fixed": "#341100",
+                        "primary-container": "#14b8a6",
+                        "on-tertiary": "#233143",
+                        "on-error-container": "#ffdad6",
+                        "tertiary-container": "#96a5ba",
+                        "on-error": "#690005",
+                        "on-primary-fixed-variant": "#005048",
+                        "secondary-fixed": "#ffdbca",
+                        "tertiary-fixed": "#d4e4fa",
+                        "on-tertiary-fixed-variant": "#39485a",
+                        "on-tertiary-container": "#2d3b4d",
+                        "inverse-on-surface": "#283044",
+                        "on-secondary-fixed-variant": "#783200",
+                        "tertiary": "#b9c8de",
+                        "on-tertiary-fixed": "#0d1c2d",
+                        "on-primary-fixed": "#00201c",
+                        "on-primary-container": "#00423b",
+                        "primary-fixed": "#71f8e4",
+                        "secondary-container": "#ec6a06",
+                        "on-secondary-container": "#4a1c00",
+                        "tertiary-fixed-dim": "#b9c8de",
+                        "inverse-surface": "#dae2fd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "16px",
+                        "hex-size": "64px",
+                        "sidebar-width": "320px",
+                        "margin": "24px",
+                        "unit": "4px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "number-xl": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "label-caps": ["12px", { "lineHeight": "1.0", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "1.2", "fontWeight": "600" }],
+                        "number-xl": ["40px", { "lineHeight": "1.0", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+                        "body-lg": ["16px", { "lineHeight": "1.5", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .hex-grid {
+            display: flex;
+            flex-wrap: wrap;
+            width: 100%;
+            height: 100%;
+            justify-content: center;
+            align-content: center;
+            /* Simple offset representation for grid */
+            padding: 20px;
+        }
+
+        .hex-row {
+            display: flex;
+            margin-bottom: -16px; /* Overlap rows */
+        }
+
+        .hex-row:nth-child(even) {
+            margin-left: 32px; /* Offset even rows */
+        }
+
+        .hex {
+            width: 64px;
+            height: 74px;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            margin: 0 2px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hex-buildable {
+            background-color: theme('colors.surface-container');
+            border: 1px solid theme('colors.outline-variant');
+        }
+
+        .hex-path {
+            background-color: rgba(57, 255, 20, 0.1);
+            border: 1px solid theme('colors.primary');
+            box-shadow: inset 0 0 10px rgba(57, 255, 20, 0.2);
+        }
+
+        .tower-basic {
+            width: 0;
+            height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-bottom: 28px solid theme('colors.primary');
+            filter: drop-shadow(0 0 8px theme('colors.primary'));
+        }
+
+        .enemy {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: theme('colors.secondary');
+            border: 1px solid white;
+            box-shadow: 0 0 12px theme('colors.secondary');
+            position: absolute;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-lg text-body-lg overflow-hidden">
+<!-- TopAppBar -->
+<header class="bg-background/90 backdrop-blur-md flex justify-between items-center w-full px-6 py-2 fixed top-0 w-full z-50 border-b border-primary shadow-[0_0_15px_rgba(57,255,20,0.3)]">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary" data-icon="favorite" style="filter: drop-shadow(0 0 5px theme('colors.primary'));">favorite</span>
+<div class="flex items-center gap-2">
+<span class="font-inter font-bold tracking-tighter uppercase text-sm text-primary font-black tracking-widest" style="text-shadow: 0 0 8px theme('colors.primary');">WAVE 01</span>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<!-- Health Indicator -->
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1; filter: drop-shadow(0 0 5px theme('colors.secondary'));">favorite</span>
+<span class="font-headline-md text-headline-md text-secondary" style="text-shadow: 0 0 8px theme('colors.secondary');">100</span>
+</div>
+<!-- Credits Indicator (Trailing Action) -->
+<button class="flex items-center gap-2 bg-surface-container-high/80 px-4 py-2 rounded border border-primary hover:bg-primary/20 transition-colors shadow-[0_0_10px_rgba(57,255,20,0.3)]">
+<span class="font-label-caps text-label-caps text-primary" style="text-shadow: 0 0 5px theme('colors.primary');">1,250 CREDITS</span>
+</button>
+</div>
+</header>
+<!-- Main Game Area -->
+<main class="flex-grow pt-[60px] pb-[80px] relative overflow-hidden bg-surface-container-lowest">
+<!-- Background decorative elements -->
+<div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle at center, theme('colors.secondary') 1px, transparent 1px); background-size: 32px 32px;"></div>
+<!-- Hex Grid Canvas -->
+<div class="hex-grid">
+<!-- Row 1 -->
+<div class="hex-row">
+<div class="hex hex-path"><div class="enemy" style="top: 20%; left: 30%;"></div></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+</div>
+<!-- Row 2 -->
+<div class="hex-row">
+<div class="hex hex-path"><div class="enemy" style="top: 60%; left: 50%;"></div></div>
+<div class="hex hex-path"><div class="enemy" style="top: 40%; left: 70%;"></div></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all">
+<!-- Basic Tower Built -->
+<div class="tower-basic"></div>
+<div class="absolute w-full h-full border-2 border-primary rounded-full opacity-50 animate-pulse pointer-events-none" style="transform: scale(2.5); box-shadow: 0 0 15px theme('colors.primary');"></div>
+</div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+</div>
+<!-- Row 3 -->
+<div class="hex-row">
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+</div>
+<!-- Row 4 -->
+<div class="hex-row">
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+</div>
+<!-- Row 5 -->
+<div class="hex-row">
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+</div>
+<!-- Row 6 -->
+<div class="hex-row">
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-path"></div>
+<div class="hex hex-buildable hover:border-primary hover:bg-primary/10 hover:shadow-[inset_0_0_15px_rgba(57,255,20,0.5)] transition-all"></div>
+</div>
+</div>
+<!-- Selection Overlay Tooltip Example -->
+<div class="absolute top-[30%] left-[60%] bg-surface-container-high/90 backdrop-blur-[12px] border border-primary p-4 rounded-lg flex flex-col gap-2 shadow-[0_0_15px_rgba(57,255,20,0.3)]" style="transform: translate(-50%, -100%);">
+<span class="font-label-caps text-label-caps text-primary" style="text-shadow: 0 0 5px theme('colors.primary');">BUILD SELECTION</span>
+<div class="w-full h-1 bg-surface-variant rounded overflow-hidden border border-primary/30">
+<div class="h-full bg-primary w-1/3 shadow-[0_0_10px_theme('colors.primary')]"></div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="bg-background/90 backdrop-blur-lg border-t border-secondary shadow-[0_0_15px_rgba(255,0,255,0.3)] fixed bottom-0 w-full z-50 flex justify-around items-center h-20 px-4 pb-safe rounded-t-none">
+<!-- Active Item (Basic is selected as it's the primary action likely intended) -->
+<button class="flex flex-col items-center justify-center bg-primary/20 text-primary ring-1 ring-inset ring-primary shadow-[0_0_10px_rgba(57,255,20,0.5)] rounded-sm px-4 py-1 scale-95 duration-100 ease-in-out">
+<span class="material-symbols-outlined mb-1" data-icon="change_history" style="filter: drop-shadow(0 0 5px theme('colors.primary'));">change_history</span>
+<span class="font-inter text-[10px] font-black tracking-widest" style="text-shadow: 0 0 5px theme('colors.primary');">BASIC</span>
+</button>
+<!-- Inactive Items -->
+<button class="flex flex-col items-center justify-center text-secondary/70 px-4 py-1 hover:text-secondary hover:bg-secondary/10 hover:shadow-[0_0_10px_rgba(255,0,255,0.3)] scale-95 duration-100 ease-in-out transition-all">
+<span class="material-symbols-outlined mb-1" data-icon="track_changes">track_changes</span>
+<span class="font-inter text-[10px] font-black tracking-widest">SNIPER</span>
+</button>
+<button class="flex flex-col items-center justify-center text-secondary/70 px-4 py-1 hover:text-secondary hover:bg-secondary/10 hover:shadow-[0_0_10px_rgba(255,0,255,0.3)] scale-95 duration-100 ease-in-out transition-all">
+<span class="material-symbols-outlined mb-1" data-icon="grain">grain</span>
+<span class="font-inter text-[10px] font-black tracking-widest">SPLASH</span>
+</button>
+</nav>
+</body></html>
