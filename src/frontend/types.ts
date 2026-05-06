@@ -34,6 +34,9 @@ export interface HudHitArea {
   height: number;
 }
 
+/** HUD geometry mode that decides whether setup or selected gameplay panels reserve compact space. */
+export type HudLayoutMode = "setup" | "selected";
+
 /** Responsive HUD measurements shared by layout, drawing, and hit testing. */
 export interface HudMetrics {
   width: number;
@@ -41,6 +44,9 @@ export interface HudMetrics {
   isCompact: boolean;
   isNarrowDesktop: boolean;
   topPanel: HudHitArea;
+  setupPanel: HudHitArea;
+  selectedInfoPanel: HudHitArea;
+  selectedActionPanel: HudHitArea;
   selectedPanel: HudHitArea;
   noticePanel: HudHitArea;
   boardViewport: HudHitArea;
@@ -110,6 +116,7 @@ export interface BoardRenderState {
   selectedTile: BoardTileSnapshot | undefined;
   selectedTower: TowerCatalogEntrySnapshot | undefined;
   placedTower: RunSnapshot["towers"][number] | undefined;
+  setupUnlocked: boolean;
 }
 
 /** Complete state needed to redraw the Pixi HUD and synchronize controls. */

@@ -123,11 +123,13 @@ export class FrontendGameApp {
     const selectedTower = getSelectedTowerCatalogEntry(this.snapshot, this.selectedTowerType);
     const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
     const selectedTargetPriorityEnemyType = this.resolveSelectedTargetPriorityEnemyType(placedTower);
+    const setupUnlocked = this.setupController.isSetupUnlocked(this.snapshot);
     const layout = this.boardRenderer.render({
       snapshot: this.snapshot,
       selectedTile,
       selectedTower,
-      placedTower
+      placedTower,
+      setupUnlocked
     });
 
     this.hudRenderer.render({

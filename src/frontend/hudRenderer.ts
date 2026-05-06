@@ -10,16 +10,12 @@
 import { Container, Graphics, Text } from "pixi.js";
 import { MAP_RADIUS_LIMITS } from "../index.js";
 import {
-  BUTTON_HEIGHT,
   COLORS,
   COMPACT_TOWER_STAT_GRID_COLUMNS,
-  COMPACT_TOWER_STAT_GRID_GAP,
   COMPACT_TOWER_STAT_GRID_ROW_GAP,
   HUD_CONTENT_PADDING,
   PANEL_RADIUS,
-  SETUP_RADIUS_BUTTON_WIDTH,
-  TOWER_PICKER_Y_OFFSET,
-  TOWER_STAT_GRID_GAP
+  SETUP_RADIUS_BUTTON_WIDTH
 } from "./constants.js";
 import {
   buildPlacedTowerStatRows,
@@ -59,15 +55,18 @@ export class HudRenderer implements Renderer<HudRenderState> {
 
   /** Draws canvas HUD panels, text, controls, progress, and hit areas. */
   render(state: HudRenderState): void {
-    const metrics = buildHudMetrics(this.screen.width, this.screen.height);
+    const setupOpen = state.setup.isUnlocked;
+    const metrics = buildHudMetrics(this.screen.width, this.screen.height, setupOpen ? "setup" : "selected");
 
-    this.hudHitAreas = [metrics.topPanel, metrics.selectedPanel, metrics.noticePanel];
+    this.hudHitAreas = setupOpen
+      ? [metrics.topPanel, metrics.setupPanel, metrics.noticePanel]
+      : [metrics.topPanel, metrics.selectedInfoPanel, metrics.selectedActionPanel, metrics.noticePanel];
     this.hudPanelLayer.clear();
     this.clearHudText();
-    this.drawHudPanels(metrics);
+    this.drawHudPanels(metrics, setupOpen);
     this.drawRunBar(metrics, state);
 
-    if (state.setup.isUnlocked) {
+    if (setupOpen) {
       this.drawSetupPanel(metrics, state);
     } else {
       this.drawSelectedTilePanel(metrics, state);
@@ -91,25 +90,29 @@ export class HudRenderer implements Renderer<HudRenderState> {
   }
 
   /** Draws shared panel backgrounds for the current screen size. */
-  private drawHudPanels(metrics: HudMetrics): void {
+  private drawHudPanels(metrics: HudMetrics, setupOpen: boolean): void {
     this.hudPanelLayer
       .roundRect(metrics.topPanel.x, metrics.topPanel.y, metrics.topPanel.width, metrics.topPanel.height, PANEL_RADIUS)
       .fill({ color: COLORS.panel, alpha: 0.92 })
       .stroke({ color: COLORS.grid, alpha: 0.72, width: 1 });
-    this.hudPanelLayer
-      .roundRect(
-        metrics.selectedPanel.x,
-        metrics.selectedPanel.y,
-        metrics.selectedPanel.width,
-        metrics.selectedPanel.height,
-        PANEL_RADIUS
-      )
-      .fill({ color: COLORS.panel, alpha: 0.9 })
-      .stroke({ color: COLORS.grid, alpha: 0.72, width: 1 });
+    if (setupOpen) {
+      this.drawPanel(metrics.setupPanel, 0.9);
+    } else {
+      this.drawPanel(metrics.selectedInfoPanel, 0.9);
+      this.drawPanel(metrics.selectedActionPanel, 0.9);
+    }
     this.hudPanelLayer
       .roundRect(metrics.noticePanel.x, metrics.noticePanel.y, metrics.noticePanel.width, metrics.noticePanel.height, PANEL_RADIUS)
       .fill({ color: COLORS.panelWarm, alpha: 0.9 })
       .stroke({ color: COLORS.projectile, alpha: 0.55, width: 1 });
+  }
+
+  /** Draws one standard HUD panel background. */
+  private drawPanel(panel: HudHitArea, alpha: number): void {
+    this.hudPanelLayer
+      .roundRect(panel.x, panel.y, panel.width, panel.height, PANEL_RADIUS)
+      .fill({ color: COLORS.panel, alpha })
+      .stroke({ color: COLORS.grid, alpha: 0.72, width: 1 });
   }
 
   /** Draws status, resources, wave identity, and progress percentage in the run bar. */
@@ -144,9 +147,12 @@ export class HudRenderer implements Renderer<HudRenderState> {
 
   /** Draws selected tile state, tower catalog stats, or placed tower stats. */
   private drawSelectedTilePanel(metrics: HudMetrics, state: HudRenderState): void {
-    const panel = metrics.selectedPanel;
-    const x = panel.x + HUD_CONTENT_PADDING;
-    const y = panel.y + HUD_CONTENT_PADDING;
+    const infoPanel = metrics.selectedInfoPanel;
+    const actionPanel = metrics.selectedActionPanel;
+    const infoX = infoPanel.x + HUD_CONTENT_PADDING;
+    const infoY = infoPanel.y + HUD_CONTENT_PADDING;
+    const actionX = actionPanel.x + HUD_CONTENT_PADDING;
+    const actionY = actionPanel.y + HUD_CONTENT_PADDING;
     const tileState = state.selectedTile ? formatTileState(state.selectedTile) : "Select a tile";
 
     if (state.placedTower) {
@@ -154,32 +160,34 @@ export class HudRenderer implements Renderer<HudRenderState> {
       return;
     }
 
-    this.addHudText(state.selectedTile ? `Tile ${state.selectedTile.id}` : "No Tile Selected", x, y, "heading");
+    this.addHudText(state.selectedTile ? `Tile ${state.selectedTile.id}` : "No Tile Selected", infoX, infoY, "heading");
     this.addHudText(
       tileState,
-      x,
-      y + 24,
+      infoX,
+      infoY + 24,
       state.selectedTile && canBuildOnTile(state.selectedTile, state.selectedTower) ? "success" : "label"
     );
 
     if (!state.selectedTower) {
-      this.addHudText("No tower catalog entry", x, y + 58, "label");
+      this.addHudText("No tower catalog entry", infoX, infoY + 58, "label");
+      this.addHudText("Tower Stats", actionX, actionY, "heading");
+      this.addHudText("Choose a tower type to inspect stats.", actionX, actionY + 28, "label");
       return;
     }
 
-    this.addHudText(`${formatTowerType(state.selectedTower.towerType)} Tower`, x, y + 58, "heading");
-    this.addHudText("Type", x, y + 82, "label");
+    this.addHudText(`${formatTowerType(state.selectedTower.towerType)} Tower`, infoX, infoY + 58, "heading");
+    this.addHudText("Type", infoX, infoY + 82, "label");
+    this.addHudText("Tower Stats", actionX, actionY, "heading");
     const statRows = buildTowerStatRows(state.selectedTower);
-    const statGridGap = metrics.isCompact ? COMPACT_TOWER_STAT_GRID_GAP : TOWER_STAT_GRID_GAP;
-    const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
-    const statGridY = y + TOWER_PICKER_Y_OFFSET + BUTTON_HEIGHT + statGridGap;
+    const statGridWidth = actionPanel.width - HUD_CONTENT_PADDING * 2;
+    const statGridY = actionY + 30;
 
     if (metrics.isCompact) {
-      this.addCompactStatGrid(x, statGridY, statGridWidth, COMPACT_TOWER_STAT_GRID_ROW_GAP, statRows);
+      this.addCompactStatGrid(actionX, statGridY, statGridWidth, COMPACT_TOWER_STAT_GRID_ROW_GAP, statRows);
       return;
     }
 
-    this.addStatGrid(x, statGridY, statGridWidth, 30, statRows);
+    this.addStatGrid(actionX, statGridY, statGridWidth, 36, statRows);
   }
 
   /** Draws the occupied-tile inspection state in the same panel used for builds. */
@@ -190,45 +198,63 @@ export class HudRenderer implements Renderer<HudRenderState> {
       return;
     }
 
-    const panel = metrics.selectedPanel;
-    const x = panel.x + HUD_CONTENT_PADDING;
-    const y = panel.y + HUD_CONTENT_PADDING;
+    const infoPanel = metrics.selectedInfoPanel;
+    const actionPanel = metrics.selectedActionPanel;
+    const infoX = infoPanel.x + HUD_CONTENT_PADDING;
+    const infoY = infoPanel.y + HUD_CONTENT_PADDING;
+    const actionX = actionPanel.x + HUD_CONTENT_PADDING;
+    const actionY = actionPanel.y + HUD_CONTENT_PADDING;
     const statRows = buildPlacedTowerStatRows(placedTower, metrics.isCompact);
-    const statGridWidth = panel.width - HUD_CONTENT_PADDING * 2;
-    const statGridY = placedTower.targeting === null ? y + 104 : y + 202;
+    const statGridWidth = infoPanel.width - HUD_CONTENT_PADDING * 2;
+    const statGridY = metrics.isCompact ? infoY + 62 : infoY + 72;
+    const statGridRowGap = metrics.isCompact ? 15 : 25;
     const upgradeLine =
       placedTower.nextUpgradePreview === null
         ? "Max level"
         : `Next level ${placedTower.nextUpgradePreview.level} - cost ${placedTower.nextUpgradePreview.cost}`;
+    const compactUpgradeLine =
+      placedTower.nextUpgradePreview === null
+        ? "Max level"
+        : `Next ${placedTower.nextUpgradePreview.level} cost ${placedTower.nextUpgradePreview.cost}`;
 
-    this.addHudText(`${formatTowerType(placedTower.towerType)} Tower`, x, y, "heading");
-    this.addHudText(`Tile ${placedTower.tileId}`, x, y + 22, "success");
-    this.addHudText(`Level ${placedTower.level}/${placedTower.maxLevel}`, x, y + 42, "value");
-    this.addHudText(upgradeLine, x, y + 62, placedTower.nextUpgradePreview === null ? "success" : "label");
+    this.addHudText(`${formatTowerType(placedTower.towerType)} Tower`, infoX, infoY, "heading");
+    if (metrics.isCompact) {
+      this.addHudText(`Tile ${placedTower.tileId}`, infoX, infoY + 20, "success");
+      this.addHudText(`Level ${placedTower.level}/${placedTower.maxLevel}`, infoX, infoY + 40, "value");
+      this.addHudText(compactUpgradeLine, infoX + 104, infoY + 40, placedTower.nextUpgradePreview === null ? "success" : "label");
+    } else {
+      this.addHudText(`Tile ${placedTower.tileId}`, infoX, infoY + 22, "success");
+      this.addHudText(`Level ${placedTower.level}/${placedTower.maxLevel}`, infoX, infoY + 42, "value");
+      this.addHudText(upgradeLine, infoX, infoY + 60, placedTower.nextUpgradePreview === null ? "success" : "label");
+    }
 
     if (placedTower.targeting !== null) {
-      this.addHudText("Target Mode", x, y + 84, "label");
+      this.addHudText("Targeting", actionX, actionY, "heading");
+      this.addHudText("Mode", actionX, actionY + 20, "label");
 
       if (placedTower.targeting.mode === "enemyTypePriority") {
         const selectedEnemy = state.selectedTargetPriorityEnemyType;
 
-        this.addHudText("Priority Order", x, y + 198, "label");
-        this.addHudText(`Selected ${formatEnemyType(selectedEnemy)}`, x, y + 216, "label");
-        return;
+        this.addHudText("Priority Order", actionX, actionY + 76, "label");
+        this.addHudText(`Selected ${formatEnemyType(selectedEnemy)}`, actionX + 136, actionY + 76, "label");
       }
+    } else {
+      this.addHudText("Support Aura", actionX, actionY, "heading");
+      this.addHudText("Boost towers do not attack.", actionX, actionY + 28, "label");
+      this.addHudText("They improve nearby tower fire rate.", actionX, actionY + 46, "label");
     }
 
     if (metrics.isCompact) {
-      this.addCompactStatGrid(x, statGridY, statGridWidth, COMPACT_TOWER_STAT_GRID_ROW_GAP, statRows);
+      this.addCompactStatGrid(infoX, statGridY, statGridWidth, statGridRowGap, statRows);
       return;
     }
 
-    this.addStatGrid(x, statGridY, statGridWidth, 30, statRows);
+    this.addStatGrid(infoX, statGridY, statGridWidth, statGridRowGap, statRows);
   }
 
   /** Draws pre-run generated, authored catalog, or editor controls. */
   private drawSetupPanel(metrics: HudMetrics, state: HudRenderState): void {
-    const panel = metrics.selectedPanel;
+    const panel = metrics.setupPanel;
     const x = panel.x + HUD_CONTENT_PADDING;
     const y = panel.y + HUD_CONTENT_PADDING;
     const routeLength = state.snapshot.board.currentPath.length;

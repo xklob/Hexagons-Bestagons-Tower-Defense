@@ -66,6 +66,12 @@ Controls should use compact canvas buttons for build, pause, wave, reset, and de
 
 Button groups must have enough internal padding from their containing panel to read as intentionally placed. On compact layouts, primary control groups should be centered horizontally unless a stronger layout rail exists. Footer actions such as Build Tower should be centered within the footer area, not merely pushed to the nearest edge. Label text must remain centered inside the button in every state.
 
+### Selectors and Dense Controls
+
+Use selectors, ranked lists, or similarly compact controls when a panel needs to expose several mutually exclusive choices. Do not fill a dense gameplay panel with many always-visible buttons when one current value plus an intentional menu or list communicates the choice more clearly.
+
+Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, and stat readouts belong in the selected info panel; targeting controls, priority reordering, build, upgrade, and sell actions belong in the selected action panel.
+
 ### Cards / Containers
 
 Use cards only for repeated items, modals, or focused tools. Avoid card-in-card layouts. Simulation panels should be dense but organized.

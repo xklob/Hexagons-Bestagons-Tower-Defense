@@ -6,8 +6,8 @@
  * positioned or whether they are enabled.
  */
 
-import { FancyButton, ProgressBar } from "@pixi/ui";
-import { Graphics, Text } from "pixi.js";
+import { FancyButton, ProgressBar, Select } from "@pixi/ui";
+import { Graphics, Text, type TextStyleOptions } from "pixi.js";
 import {
   BUTTON_HEIGHT,
   COLORS,
@@ -24,13 +24,24 @@ export type HudTextStyle = "title" | "heading" | "label" | "value" | "success";
  * `@pixi/ui` button state, disabled behavior, and press signals.
  */
 export function createHudButton(label: string, width: number, onPress: () => void): FancyButton {
+  return createHudButtonWithHeight(label, width, BUTTON_HEIGHT, onPress);
+}
+
+/**
+ * Creates one Pixi UI button with a custom height for dense ranked controls.
+ *
+ * The selected-tower priority list needs row-sized controls instead of the
+ * standard footer button height. Sharing the same state graphics keeps those
+ * smaller controls visually consistent with the rest of the HUD.
+ */
+export function createHudButtonWithHeight(label: string, width: number, height: number, onPress: () => void): FancyButton {
   const button = new FancyButton({
-    defaultView: createButtonView(width, BUTTON_HEIGHT, COLORS.command, COLORS.gridMuted),
-    hoverView: createButtonView(width, BUTTON_HEIGHT, COLORS.commandHover, COLORS.textMuted),
-    pressedView: createButtonView(width, BUTTON_HEIGHT, COLORS.commandPressed, COLORS.text),
-    disabledView: createButtonView(width, BUTTON_HEIGHT, COLORS.disabled, COLORS.gridMuted),
+    defaultView: createButtonView(width, height, COLORS.command, COLORS.gridMuted),
+    hoverView: createButtonView(width, height, COLORS.commandHover, COLORS.textMuted),
+    pressedView: createButtonView(width, height, COLORS.commandPressed, COLORS.text),
+    disabledView: createButtonView(width, height, COLORS.disabled, COLORS.gridMuted),
     text: createButtonText(label),
-    padding: 8,
+    padding: height < BUTTON_HEIGHT ? 3 : 8,
     contentFittingMode: "default"
   });
 
@@ -39,6 +50,66 @@ export function createHudButton(label: string, width: number, onPress: () => voi
   });
 
   return button;
+}
+
+/** Creates a graphics-backed dropdown selector from the existing HUD palette. */
+export function createHudSelect(
+  labels: readonly string[],
+  width: number,
+  height: number,
+  selected: number,
+  onSelect: (index: number) => void,
+  visibleItems?: number
+): Select {
+  const select = new Select();
+
+  configureHudSelect(select, labels, width, height, selected, visibleItems);
+  select.onSelect.connect((index) => {
+    onSelect(index);
+  });
+
+  return select;
+}
+
+/** Rebuilds the dropdown's views when selected value or responsive width changes. */
+export function configureHudSelect(
+  select: Select,
+  labels: readonly string[],
+  width: number,
+  height: number,
+  selected: number,
+  visibleItems = 5
+): void {
+  const safeLabels = labels.length > 0 ? [...labels] : [""];
+  const selectedIndex = Math.min(Math.max(0, selected), safeLabels.length - 1);
+  const visibleItemCount = Math.min(Math.max(1, visibleItems), safeLabels.length);
+
+  select.init({
+    closedBG: createButtonView(width, height, COLORS.command, COLORS.gridMuted),
+    openBG: new Graphics()
+      .roundRect(0, 0, width, height * (visibleItemCount + 1), 6)
+      .fill({ color: COLORS.panel, alpha: 0.38 })
+      .stroke({ color: COLORS.grid, alpha: 0.9, width: 1 }),
+    selected: selectedIndex,
+    selectedTextOffset: { x: 0, y: 0 },
+    textStyle: createButtonTextStyle(),
+    visibleItems: visibleItemCount,
+    items: {
+      items: safeLabels,
+      backgroundColor: { color: COLORS.panelMuted, alpha: 0.98 },
+      hoverColor: { color: COLORS.commandPressed, alpha: 0.98 },
+      width,
+      height,
+      radius: 0,
+      textStyle: createButtonTextStyle()
+    },
+    scrollBox: {
+      width,
+      height: height * visibleItemCount,
+      radius: 0
+    }
+  });
+  select.close();
 }
 
 /** Creates the wave percentage progress bar from graphics views. */
@@ -75,13 +146,18 @@ export function createButtonView(width: number, height: number, fillColor: numbe
 export function createButtonText(label: string): Text {
   return new Text({
     text: label,
-    style: {
-      fill: COLORS.text,
-      fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
-      fontSize: 13,
-      fontWeight: "700"
-    }
+    style: createButtonTextStyle()
   });
+}
+
+/** Returns the shared Pixi text style used by button and dropdown labels. */
+function createButtonTextStyle(): TextStyleOptions {
+  return {
+    fill: COLORS.text,
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+    fontSize: 13,
+    fontWeight: "700"
+  };
 }
 
 /** Chooses the numeric text fill used by one HUD style role. */
