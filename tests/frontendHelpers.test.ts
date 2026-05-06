@@ -27,6 +27,11 @@ import {
 } from "../src/frontend/projectMapClient.js";
 import { SetupController } from "../src/frontend/setupController.js";
 import {
+  TARGET_MODE_SELECT_ITEMS,
+  getTargetModeBySelectIndex,
+  getTargetModeSelectIndex
+} from "../src/frontend/targetModeSelect.js";
+import {
   PROJECT_AUTHORED_MAPS_API_BASE,
   PROJECT_AUTHORED_MAPS_INDEX_URL,
   PROJECT_AUTHORED_MAPS_ROUTE
@@ -34,18 +39,54 @@ import {
 
 describe("frontend HUD metrics", () => {
   it("reserves board and HUD regions across desktop, narrow, and compact sizes", () => {
-    const desktop = buildHudMetrics(1440, 900);
-    const narrow = buildHudMetrics(900, 760);
-    const compact = buildHudMetrics(390, 844);
+    const desktop = buildHudMetrics(1440, 900, "selected");
+    const narrow = buildHudMetrics(900, 760, "selected");
+    const compact = buildHudMetrics(390, 844, "selected");
 
     expect(desktop.isCompact).toBe(false);
     expect(desktop.isNarrowDesktop).toBe(false);
-    expect(desktop.boardViewport.x + desktop.boardViewport.width).toBeLessThanOrEqual(desktop.selectedPanel.x);
+    expect(desktop.boardViewport.x + desktop.boardViewport.width).toBeLessThanOrEqual(desktop.selectedInfoPanel.x);
+    expect(desktop.selectedInfoPanel.y + desktop.selectedInfoPanel.height).toBeLessThanOrEqual(desktop.selectedActionPanel.y);
+    expect(desktop.selectedActionPanel.y + desktop.selectedActionPanel.height).toBeLessThanOrEqual(desktop.noticePanel.y);
     expect(narrow.isNarrowDesktop).toBe(true);
     expect(narrow.controlsY).toBeGreaterThan(narrow.topPanel.y);
+    expect(narrow.selectedInfoPanel.y + narrow.selectedInfoPanel.height).toBeLessThanOrEqual(narrow.selectedActionPanel.y);
+    expect(narrow.selectedActionPanel.y + narrow.selectedActionPanel.height).toBeLessThanOrEqual(narrow.noticePanel.y);
     expect(compact.isCompact).toBe(true);
     expect(compact.boardViewport.y).toBeGreaterThan(compact.topPanel.y + compact.topPanel.height);
-    expect(compact.noticePanel.y + compact.noticePanel.height).toBeLessThanOrEqual(compact.selectedPanel.y);
+    expect(compact.noticePanel.y + compact.noticePanel.height).toBeLessThanOrEqual(compact.selectedInfoPanel.y);
+    expect(compact.selectedInfoPanel.y + compact.selectedInfoPanel.height).toBeLessThanOrEqual(compact.selectedActionPanel.y);
+  });
+
+  it("keeps setup geometry separate from selected gameplay geometry", () => {
+    const setupCompact = buildHudMetrics(390, 844, "setup");
+    const selectedCompact = buildHudMetrics(390, 844, "selected");
+
+    expect(setupCompact.selectedPanel).toEqual(setupCompact.setupPanel);
+    expect(selectedCompact.selectedPanel).toEqual(selectedCompact.selectedInfoPanel);
+    expect(setupCompact.noticePanel.y + setupCompact.noticePanel.height).toBeLessThanOrEqual(setupCompact.setupPanel.y);
+    expect(setupCompact.boardViewport.height).toBeGreaterThan(selectedCompact.boardViewport.height);
+  });
+});
+
+describe("frontend target-mode select mapping", () => {
+  it("maps dropdown rows to backend target modes safely", () => {
+    expect(TARGET_MODE_SELECT_ITEMS.map((item) => item.label)).toEqual([
+      "Goal first",
+      "Spawn first",
+      "Nearest",
+      "Farthest",
+      "Weakest",
+      "Strongest",
+      "Enemy type"
+    ]);
+
+    TARGET_MODE_SELECT_ITEMS.forEach((item, index) => {
+      expect(getTargetModeSelectIndex(item.mode)).toBe(index);
+      expect(getTargetModeBySelectIndex(index)).toBe(item.mode);
+    });
+    expect(getTargetModeBySelectIndex(-1)).toBe(TARGET_MODE_SELECT_ITEMS[0]?.mode);
+    expect(getTargetModeBySelectIndex(999)).toBe(TARGET_MODE_SELECT_ITEMS[0]?.mode);
   });
 });
 

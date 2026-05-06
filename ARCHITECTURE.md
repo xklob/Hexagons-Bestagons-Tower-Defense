@@ -39,8 +39,8 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/frontend/main.ts` - Thin browser startup entry point that initializes Pixi and hands the application to the frontend app coordinator.
 - `src/frontend/gameApp.ts` - Frontend coordinator that owns the browser `RunController`, fixed-step ticker, pointer routing, selected tile/tower state, setup-controller wiring, and renderer calls.
 - `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and combat effects.
-- `src/frontend/hudRenderer.ts` - Pixi HUD renderer for panels, transient text, wave readouts, stat grids, setup copy, notices, and HUD hit areas.
-- `src/frontend/hudControls.ts` - Persistent `@pixi/ui` button and progress-bar owner for HUD control creation, placement, button states, and callback wiring.
+- `src/frontend/hudRenderer.ts` - Pixi HUD renderer for panels, transient text, wave readouts, stat grids, setup copy, split selected info/action panels, notices, and HUD hit areas.
+- `src/frontend/hudControls.ts` - Persistent `@pixi/ui` button, select, and progress-bar owner for HUD control creation, placement, control states, and callback wiring.
 - `src/frontend/setupController.ts` - Frontend-only generated/authored/edit setup state, project/session authored-map catalog state, editor draft state, setup validation, and setup-to-game-state creation through public backend factories.
 - `src/frontend/projectMapClient.ts` - Browser client and response parsers for static project-authored map loading plus local Vite save/delete API calls.
 - `src/frontend/*Formatters.ts`, `src/frontend/*Metrics.ts`, `src/frontend/*Catalog.ts`, `src/frontend/editorDraft.ts`, `src/frontend/selection.ts`, and `src/frontend/lib.ts` - Small frontend helper modules for pure formatting, layout metrics, catalog transforms, editor transforms, snapshot selection, and hex drawing/pointer geometry.
@@ -88,7 +88,7 @@ External callers enqueue commands. The backend simulation consumes those command
 9. Pixi board input selects tiles during gameplay, while `@pixi/ui` HUD buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, `sellTower`, `setTowerTargetMode`, and `setTowerTargetPriorityOrder`.
 10. `FrontendGameApp` advances the controller with `FIXED_DT`.
 11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
-12. `HudRenderer` redraws HUD panels, wave text, tower catalog stats, generated/authored setup, occupied-tower details, targeting controls, and notices from the latest `RunSnapshot` plus frontend setup state. `HudControlSet` keeps the persistent `@pixi/ui` controls aligned with that same state.
+12. `HudRenderer` redraws HUD panels, wave text, tower catalog stats, generated/authored setup, split selected info/action panels, occupied-tower details, targeting copy, and notices from the latest `RunSnapshot` plus frontend setup state. `HudControlSet` keeps the persistent `@pixi/ui` buttons, target-mode selector, ranked priority controls, and progress bar aligned with that same state.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
 
 ### Wave Sequence
@@ -142,7 +142,7 @@ External callers enqueue commands. The backend simulation consumes those command
 5. Enemy-type priority is stored per placed tower as a complete ordered list of current enemy type ids. New towers default to `drone`, `fast`, `support`, `shielded`, then `boss`.
 6. `setTowerTargetMode` and `setTowerTargetPriorityOrder` commands mutate only targeting state. They do not change board occupancy, routes, cooldowns, economy, projectiles, or combat effects.
 7. During combat, `src/backend/simulation/targeting.ts` filters active in-range enemies and returns the first candidate that wins the active targeting comparison. Equal scores preserve enemy array order for deterministic ties.
-8. `TowerSnapshot.targeting` exposes a copy of the placed tower's targeting state so frontend controls can display and change targeting without reading mutable simulation state.
+8. `TowerSnapshot.targeting` exposes a copy of the placed tower's targeting state so frontend controls can display and change targeting through the target-mode selector and ranked enemy-priority list without reading mutable simulation state.
 
 ### Projectile Collision
 

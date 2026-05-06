@@ -41,7 +41,12 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
 
   /** Redraws all board-owned layers from the latest snapshot and selection state. */
   render(state: BoardRenderState): BoardLayout {
-    const layout = buildBoardLayout(state.snapshot, this.screen.width, this.screen.height);
+    const layout = buildBoardLayout(
+      state.snapshot,
+      this.screen.width,
+      this.screen.height,
+      state.setupUnlocked ? "setup" : "selected"
+    );
     this.drawBoard(state.snapshot, layout);
     this.drawPath(state.snapshot, layout);
     this.drawSelection(state, layout);
@@ -187,8 +192,13 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
 }
 
 /** Builds a screen-space transform that keeps the board inside the non-HUD viewport. */
-export function buildBoardLayout(currentSnapshot: RunSnapshot, width: number, height: number): BoardLayout {
-  const metrics = buildHudMetrics(width, height);
+export function buildBoardLayout(
+  currentSnapshot: RunSnapshot,
+  width: number,
+  height: number,
+  layoutMode: Parameters<typeof buildHudMetrics>[2] = "selected"
+): BoardLayout {
+  const metrics = buildHudMetrics(width, height, layoutMode);
   const centers = currentSnapshot.board.tiles.map((tile) => tile.center);
   const tileRadius = currentSnapshot.board.tileRadius;
   const minX = Math.min(...centers.map((center) => center.x)) - tileRadius;
