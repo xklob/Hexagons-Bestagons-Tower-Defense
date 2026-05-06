@@ -14,6 +14,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 - Game designers need a place where tower, enemy, wave, pathing, and projectile rules can become executable and testable.
 - Frontend developers need a lightweight browser entry point that shows how to render snapshots and submit commands without mutating backend state.
 - Coding agents need durable root documents, an npm toolchain, and concrete validation commands so changes can be made without relying on chat context.
+- Coding agents need local workflow skills for browser capture and screenshot UX review so UI regressions are inspected deliberately before frontend-visible work is called complete.
 
 ## 3. Current Capabilities
 
@@ -79,7 +80,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Agent Runtime Defaults
 
-`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model.
+`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model. Repo-local agent skills under `.agents/skills/` provide contributor workflow support: `agent-browser` points agents to the installed browser automation workflow, and `review-ui-screenshots` defines the systematic UI screenshot review expected after frontend-visible changes.
 
 ## 4. Core Workflows
 
