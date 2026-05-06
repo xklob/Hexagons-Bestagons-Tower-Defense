@@ -54,6 +54,14 @@ Text should fit its container without overlap, clipping, or awkward wrapping. Nu
 
 Before and after screenshots are review artifacts. For each UI change, compare the images directly and look for issues at the same level as a human product review: uneven padding, uncentered controls, cramped rows, inconsistent spacing between panels, weak disabled-state contrast, hidden affordances, or any interaction state that feels unfinished. Review the board, HUD panels, setup controls, tower/action panels, targeting controls, notices, and responsive rearrangements one region at a time. Fix issues of that caliber before final validation.
 
+### Pre-Implementation Mockups
+
+For substantial UI additions, UI refactors, major responsive/layout changes, or new design directions, use `.agents/skills/ui-mockups/SKILL.md` during planning before implementation begins. The mockup workflow creates selectable Google Stitch-backed options under `plans/<plan-stem>/mockups/` so the user can choose or combine a direction before code is written.
+
+When a supplied sample is available, treat it as a style reference by default. The sample may be a local image, HTML/CSS file, or local Google Stitch export bundle. Copy approved reference artifacts into `plans/<plan-stem>/mockups/reference/` only after confirming they contain no secrets or restricted third-party material. Reference samples should guide palette, typography, spacing rhythm, density, radius, shadows, and component feel; they should not override EDHB's board-first information architecture unless the user explicitly asks for that.
+
+Pre-implementation mockups are decision artifacts. They do not replace baseline screenshots, after screenshots, or the final `review-ui-screenshots` quality pass for implemented frontend-visible changes.
+
 ### Board and Simulation Views
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.

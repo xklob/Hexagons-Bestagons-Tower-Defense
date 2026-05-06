@@ -4,6 +4,8 @@ EDHB is a TypeScript prototype for a 2D hex tower-defense game. The repository n
 
 The backend remains the authoritative game state. Frontend code enqueues public commands and reads snapshots; it does not mutate simulation state directly.
 
+For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.md` during planning before implementation begins. That skill uses `npm run stitch:mockups` to generate several Google Stitch-backed mockup options under the active ExecPlan folder, optionally using a local reference image, HTML/CSS file, or Stitch export bundle for style. The user should choose or combine a mockup direction before UI code is written.
+
 ## Current Capabilities
 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
@@ -39,6 +41,8 @@ The backend remains the authoritative game state. Frontend code enqueues public 
 ├── plans/             # Durable ExecPlans for substantial work.
 ├── assets/            # Static frontend assets, including checked-in authored map JSON.
 ├── dev/               # Local development helpers used by tooling such as Vite.
+├── scripts/           # Contributor utilities, including Stitch UI mockup generation.
+├── .agents/skills/    # Repo-local agent workflows for browser review, clarification, and UI mockups.
 ├── index.html         # Vite entry point for the Pixi starter.
 └── *.md               # Root control documents.
 ```
@@ -60,11 +64,14 @@ npm run validate
 Individual commands:
 
 - `npm run dev` starts the local Vite dev server for the Pixi frontend starter.
-- `npm test` runs the Vitest simulation test suite.
+- `npm test` runs the Vitest simulation test suite and Node-based contributor-tooling tests.
+- `npm run test:unit` runs the Vitest simulation test suite.
+- `npm run test:tooling` runs the Node-based contributor-tooling tests.
 - `npm run typecheck` runs strict TypeScript checks without emitting files.
 - `npm run build` emits the package to `dist/`.
 - `npm run build:frontend` emits the browser starter bundle to `dist/frontend/`.
 - `npm run validate` runs typecheck, tests, package build, and frontend build in order.
+- `npm run stitch:mockups -- --plan <plan-stem> --prompt-file <prompt.md> --reference <sample-path> --variants 4 --device DESKTOP` generates Google Stitch UI mockup options for substantial UI work when Stitch credentials are configured.
 
 Start the Pixi starter:
 
@@ -159,6 +166,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
+- Use the local `ui-mockups` skill before substantial UI additions, UI refactors, major responsive/layout changes, or design-direction choices. Save options under `plans/<plan-stem>/mockups/`, present them to the user, and record the selected direction before implementation.
 - Use the local `agent-browser` skill for browser screenshots and videos when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation, then use `review-ui-screenshots` for the deliberate screenshot inspection pass.
 
 ## Validation
@@ -172,3 +180,11 @@ npm run validate
 passes without errors.
 
 Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture desktop, narrow desktop or tablet, and mobile screenshots, then use `review-ui-screenshots` to inspect the artifacts section by section. Record videos for multi-step visible workflows when an ExecPlan covers the work.
+
+To generate pre-implementation UI mockup options, set `STITCH_API_KEY` or the OAuth variables documented in `.env.example`, then run:
+
+```sh
+npm run stitch:mockups -- --plan <plan-stem> --prompt-file <prompt.md> --reference <sample-path> --variants 4 --device DESKTOP
+```
+
+The command writes mockup artifacts under `plans/<plan-stem>/mockups/`. If credentials are unavailable, do not invent mockup artifacts; record that live generation was skipped and continue with the normal planning and validation gates.

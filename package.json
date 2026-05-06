@@ -16,11 +16,17 @@
     "build": "tsc -p tsconfig.build.json",
     "build:frontend": "vite build",
     "dev": "vite --host 127.0.0.1",
-    "test": "vitest run",
+    "stitch:mockups": "node scripts/stitch-mockups.mjs",
+    "test": "npm run test:unit && npm run test:tooling",
+    "test:tooling": "node --test tests/stitch-mockups.test.mjs",
+    "test:unit": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "validate": "npm run typecheck && npm test && npm run build && npm run build:frontend"
   },
   "devDependencies": {
+    "@google/stitch-sdk": "^0.1.1",
+    "cheerio": "^1.2.0",
+    "css-tree": "^3.2.1",
     "typescript": "^6.0.3",
     "vite": "^8.0.10",
     "vitest": "^4.1.5"
@@ -29,5 +35,8 @@
     "@pixi/ui": "^2.3.2",
     "agent-browser": "^0.26.0",
     "pixi.js": "^8.18.1"
+  },
+  "overrides": {
+    "ip-address": "^10.2.0"
   }
 }

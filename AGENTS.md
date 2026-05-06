@@ -4,6 +4,8 @@
 
 When writing complex features or significant refactors, use an ExecPlan as described in `PLANS.md`. Save plans in `plans/` with the next two-digit number in the filename only, such as `01-feature-name.md`, and keep their progress, decisions, discoveries, and outcomes current while work proceeds. For ExecPlans that include code changes, include a final code-file line-count review before calling the plan complete. EDHB strongly prefers hand-written non-test code files below 600 lines; test files may exceed 600 lines when that keeps related behavior coverage readable in one place. If that review finds an over-limit non-test file, or a changed non-test file close enough to the limit that maintainability is at risk, recommend a refactor, file split, helper extraction, or library addition as appropriate. Do not implement that follow-up unless the user explicitly approves it.
 
+For substantial UI additions, UI refactors, major responsive/layout changes, or design-direction choices, use `.agents/skills/ui-mockups/SKILL.md` during planning before UI implementation begins. Save generated mockup options under `plans/<name-of-plan>/mockups/`, present the options to the user, and record the selected or hybrid direction in the ExecPlan before editing UI code. Do not use this workflow for small visual fixes, copy tweaks, or already-approved designs.
+
 ## Planning and Change Intake
 
 Treat user change requests as proposals until they have been checked against the repository's current boundaries, existing plans, maintainability needs, and long-term product direction. If a requested change would add technical debt, obscure ownership, inflate future context, weaken testability, reduce project grok-ability, or conflict with the current architecture or control documents, push back with concrete reasons or offer cleaner alternatives before proceeding.
@@ -39,7 +41,9 @@ Current code layout:
 - `src/backend/math/` owns small reusable math helpers.
 - `src/frontend/` owns the Pixi.js and `@pixi/ui` browser starter, canvas HUD, and frontend-only UI copy/styling.
 - `index.html` and `vite.config.ts` own the local browser entry point and Vite build/dev-server setup.
-- `tests/` owns Vitest behavior tests.
+- `scripts/stitch-mockups.mjs` and `scripts/stitch-mockups/` own the Google Stitch UI mockup generation workflow for contributor planning.
+- `tests/` owns Vitest behavior tests plus Node-based tests for contributor tooling.
+- `.agents/skills/` owns repo-local agent workflows, including browser automation discovery, screenshot UX review, underspecified-work clarification, and pre-implementation UI mockup generation.
 - `.codex/config.toml` owns project-scoped Codex defaults. The current default model is `gpt-5.5`.
 
 Do not add another frontend framework, rendering stack, browser runtime, or persistence layer unless the requested work explicitly calls for it or an approved ExecPlan covers it.
@@ -47,11 +51,14 @@ Do not add another frontend framework, rendering stack, browser runtime, or pers
 ## Build, Test, and Development Commands
 
 - `npm install` installs local dependencies.
-- `npm test` runs the Vitest test suite.
+- `npm test` runs the Vitest test suite and the Node-based contributor-tooling tests.
+- `npm run test:unit` runs the Vitest test suite.
+- `npm run test:tooling` runs the Node-based contributor-tooling tests.
 - `npm run typecheck` runs strict TypeScript checks without emitting files.
 - `npm run build` emits the package to `dist/`.
 - `npm run build:frontend` emits the Pixi starter bundle to `dist/frontend/`.
 - `npm run dev` starts the local Vite dev server for the Pixi starter.
+- `npm run stitch:mockups -- --plan <plan-stem> --prompt-file <prompt.md> --reference <sample-path> --variants 4 --device DESKTOP` generates Google Stitch UI mockup options for substantial UI work when Stitch credentials are configured.
 - `npm run validate` runs typecheck, tests, package build, and frontend build in order.
 - `git status` shows pending changes before commit or review.
 - `rg --files --hidden -g '!.git/**'` lists the current file set quickly.
@@ -67,6 +74,12 @@ For UI changes, start the Vite dev server with `npm run dev`, capture several sc
 Apply the UX quality bar from `DESIGN.md` during that inspection. Do not stop at "nothing overlaps"; check every screenshot section by section, including board state, HUD panels, setup controls, tower/action panels, targeting controls, notices, and responsive rearrangements. Verify whether controls are centered or intentionally aligned, whether buttons have enough padding from panel borders, whether repeated spacing feels consistent, whether disabled states still read as controls, and whether the interface would pass a professional product-design review.
 
 For ExecPlan-driven frontend work, make baseline capture an explicit first implementation step before changing frontend-visible code. Save before screenshots under the plan artifact directory, using paths such as `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png`, and record before videos for visible workflows under a sibling `videos/` directory, using names such as `before-implementation-1.webm`. After implementation, repeat the same interaction points and viewport sizes with paths such as `plans/06-pixi-canvas-hud/screenshots/after-implementation-1.png` and `after-implementation-1.webm`. If work has already started, capture the baseline from a clean checkout, detached worktree, or other reproducible pre-change source when practical; if that is impossible, document the limitation in the ExecPlan. List the exact before and after artifact paths in the ExecPlan, compare them with `review-ui-screenshots` before calling the plan complete, and fix any visible regressions or obvious UX issues that the comparison reveals.
+
+## UI Mockups and Stitch
+
+Use the repo-local `ui-mockups` skill when planning meaningful UI work that needs design options before implementation. Load `.agents/skills/ui-mockups/SKILL.md`, read the active ExecPlan and `DESIGN.md`, prepare a feature prompt, and run `npm run stitch:mockups` when Google Stitch credentials are available. The command writes options to `plans/<name-of-plan>/mockups/` and accepts local reference images, HTML/CSS files, or Google Stitch export bundles. Reference samples guide style by default; they should not control layout or content unless the user explicitly asks for that.
+
+Before copying a supplied sample into the repository, confirm it contains no secrets or restricted third-party material. If `STITCH_API_KEY` or the OAuth variables from `.env.example` are unavailable, explain that live Stitch generation was not run instead of inventing mockup artifacts. Mockups are pre-implementation decision artifacts and do not replace the before/after screenshot and `review-ui-screenshots` workflow required for implemented frontend-visible changes.
 
 ## Coding Style & Naming Conventions
 
