@@ -476,6 +476,12 @@ export interface TowerCatalogEntrySnapshot {
   canAfford: boolean;
 }
 
+/** Enemy-type count summary for one authored wave exposed to UI readouts. */
+export interface WaveCompositionEntrySnapshot {
+  enemyType: EnemyTypeId;
+  enemyCount: number;
+}
+
 /** Copy-safe wave-sequence debug view exposed in snapshots. */
 export interface WaveSnapshot {
   status: WaveStatus;
@@ -483,6 +489,11 @@ export interface WaveSnapshot {
   currentWaveLabel: string | null;
   currentWaveIndex: number | null;
   currentWaveNumber: number | null;
+  currentWaveComposition: WaveCompositionEntrySnapshot[];
+  nextWaveId: WaveId | null;
+  nextWaveLabel: string | null;
+  nextWaveNumber: number | null;
+  nextWaveComposition: WaveCompositionEntrySnapshot[];
   totalWaves: number;
   remainingEnemies: number;
   nextSpawnIn: number;

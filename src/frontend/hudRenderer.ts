@@ -29,6 +29,7 @@ import {
   formatSetupSummary,
   formatTileState,
   formatTowerType,
+  formatWaveComposition,
   type StatRow
 } from "./hudFormatters.js";
 import { buildHudMetrics } from "./hudMetrics.js";
@@ -121,6 +122,9 @@ export class HudRenderer implements Renderer<HudRenderState> {
     const baseX = metrics.topPanel.x + HUD_CONTENT_PADDING;
     const baseY = metrics.topPanel.y + 10;
     const secondRowY = baseY + 30;
+    const waveCompositionX = metrics.isCompact || metrics.isNarrowDesktop ? baseX : metrics.progressX + metrics.progressWidth + 28;
+    const waveCompositionY = metrics.isCompact ? baseY + 98 : metrics.isNarrowDesktop ? baseY + 72 : baseY + 8;
+    const nextWaveLabel = currentSnapshot.wave.nextWaveNumber === null ? "Next" : `Next W${currentSnapshot.wave.nextWaveNumber}`;
     const waveLabelY = metrics.isCompact ? metrics.progressY - 24 : metrics.progressY - 20;
     const wavePercentY = metrics.progressY - 2;
 
@@ -131,6 +135,8 @@ export class HudRenderer implements Renderer<HudRenderState> {
     this.addHudText(`Enemies ${currentSnapshot.enemies.length}`, baseX + 212, secondRowY, "value");
     this.addHudText(waveLabel, metrics.progressX, waveLabelY, "label");
     this.addHudText(wavePercent, metrics.progressX + metrics.progressWidth + 10, wavePercentY, "value");
+    this.addHudText(`Current ${formatWaveComposition(currentSnapshot.wave.currentWaveComposition)}`, waveCompositionX, waveCompositionY, "label");
+    this.addHudText(`${nextWaveLabel} ${formatWaveComposition(currentSnapshot.wave.nextWaveComposition)}`, waveCompositionX, waveCompositionY + 18, "label");
 
     this.controls.updateWaveProgress(metrics, currentSnapshot.wave.progressRatio);
   }

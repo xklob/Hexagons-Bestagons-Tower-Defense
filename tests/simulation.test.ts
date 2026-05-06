@@ -747,6 +747,9 @@ describe("wave content library", () => {
     expect(run.getSnapshot().wave).toMatchObject({
       status: "idle",
       currentWaveNumber: null,
+      currentWaveComposition: [],
+      nextWaveNumber: 1,
+      nextWaveComposition: [{ enemyType: "drone", enemyCount: 10 }],
       totalWaves: 20,
       currentWaveEnemyCount: null,
       spawnedEnemyCount: 0,
@@ -763,6 +766,14 @@ describe("wave content library", () => {
       currentWaveLabel: "Wave 1",
       currentWaveIndex: 0,
       currentWaveNumber: 1,
+      currentWaveComposition: [{ enemyType: "drone", enemyCount: 10 }],
+      nextWaveId: "wave-2",
+      nextWaveLabel: "Wave 2",
+      nextWaveNumber: 2,
+      nextWaveComposition: [
+        { enemyType: "drone", enemyCount: 8 },
+        { enemyType: "fast", enemyCount: 6 }
+      ],
       totalWaves: 20,
       remainingEnemies: 9,
       currentWaveEnemyCount: 10,
