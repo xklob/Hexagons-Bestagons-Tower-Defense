@@ -84,9 +84,9 @@ export const PROGRESS_HEIGHT = 14;
 /** Responsive HUD breakpoints and top-bar heights. */
 export const HUD_COMPACT_BREAKPOINT = 760;
 export const HUD_NARROW_DESKTOP_BREAKPOINT = 1040;
-export const HUD_COMPACT_TOP_PANEL_HEIGHT = 176;
-export const HUD_NARROW_DESKTOP_TOP_PANEL_HEIGHT = 128;
-export const HUD_DESKTOP_TOP_PANEL_HEIGHT = 72;
+export const HUD_COMPACT_TOP_PANEL_HEIGHT = 216;
+export const HUD_NARROW_DESKTOP_TOP_PANEL_HEIGHT = 150;
+export const HUD_DESKTOP_TOP_PANEL_HEIGHT = 104;
 export const HUD_TOP_PANEL_HEIGHT_TRIM = 4;
 
 /** Compact HUD stacking measurements. */
@@ -111,10 +111,10 @@ export const HUD_COMPACT_CONTROLS_Y = 82;
 export const HUD_COMPACT_PROGRESS_MIN_WIDTH = 120;
 export const HUD_COMPACT_PROGRESS_RIGHT_RESERVE = 88;
 export const HUD_COMPACT_PROGRESS_X_OFFSET = 14;
-export const HUD_COMPACT_PROGRESS_Y = 146;
+export const HUD_COMPACT_PROGRESS_Y = 184;
 export const HUD_DESKTOP_PROGRESS_WIDTH = 220;
 export const HUD_DESKTOP_PROGRESS_X_OFFSET = 390;
-export const HUD_DESKTOP_PROGRESS_Y = 46;
+export const HUD_DESKTOP_PROGRESS_Y = 72;
 
 /** Board viewport fitting constants used to keep generated and authored boards visible. */
 export const BOARD_VIEWPORT_COMPACT_PADDING = 18;
