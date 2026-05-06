@@ -16,7 +16,7 @@ Players currently cannot influence which enemy a tower attacks. Every attacking 
 - [x] (2026-05-06T02:30:08Z) Implemented Pixi HUD controls for target mode cycling and enemy-priority reordering; `npm run typecheck` and focused frontend/simulation tests passed.
 - [x] (2026-05-06T02:32:30Z) Updated `README.md`, `PRODUCT.md`, and `ARCHITECTURE.md` for the new current behavior and architecture boundary.
 - [x] (2026-05-06T02:38:18Z) Ran full validation, line-count review, after screenshots, and after video capture.
-- [ ] Publish a draft PR for issue #35.
+- [x] (2026-05-06T02:41:07Z) Published draft PR #44 for issue #35.
 
 ## Surprises & Discoveries
 
@@ -50,7 +50,7 @@ Players currently cannot influence which enemy a tower attacks. Every attacking 
 
 ## Outcomes & Retrospective
 
-- Implemented per-tower target modes and per-tower enemy-type priority order for attacking towers. The backend command/snapshot contract is public through `src/index.ts`, combat selection is isolated in `src/backend/simulation/targeting.ts`, the Pixi selected-tower panel can cycle modes and reorder priority, and boost towers do not expose targeting controls. Validation and visual evidence are complete; PR publication remains.
+- Implemented per-tower target modes and per-tower enemy-type priority order for attacking towers. The backend command/snapshot contract is public through `src/index.ts`, combat selection is isolated in `src/backend/simulation/targeting.ts`, the Pixi selected-tower panel can cycle modes and reorder priority, and boost towers do not expose targeting controls. Validation, visual evidence, and draft PR publication are complete.
 
 ## Context and Orientation
 
@@ -144,6 +144,7 @@ The commands are additive and safe to rerun. If the Vite dev server is already r
   - `npm run validate` passed: 5 Vitest files, 77 tests, package build, and frontend build.
   - Line-count review found no hand-written non-test code file over 600 lines. The nearest file is `src/backend/game/types.ts` at 566 lines; no split is implemented in this PR. A future type split, likely moving command and snapshot shapes into focused type modules, should be considered before the next large public API expansion.
 - GitHub issue: https://github.com/xklob/EDHB/issues/35
+- Draft PR: https://github.com/xklob/EDHB/pull/44
 
 ## Interfaces and Dependencies
 
