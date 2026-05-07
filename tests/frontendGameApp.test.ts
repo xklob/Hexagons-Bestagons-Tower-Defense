@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Application } from "pixi.js";
 import type { RunSnapshot, TileId, TowerTargetMode, TowerTypeId } from "../src/index.js";
 import { FrontendGameApp } from "../src/frontend/gameApp.js";
-import type { CommandShellCallbacks, CommandShellRenderState } from "../src/frontend/types.js";
+import type { CommandShellCallbacks, CommandShellRenderState, SetupHubCallbacks } from "../src/frontend/types.js";
 
 const doubles = vi.hoisted(() => {
   const layout = { offsetX: 0, offsetY: 0, scale: 1, tileRadius: 120 };
@@ -48,11 +48,37 @@ const doubles = vi.hoisted(() => {
     }
   }
 
+  class FakeSetupHub {
+    readonly renders: unknown[] = [];
+    destroyed = false;
+
+    constructor(
+      readonly root: HTMLElement,
+      readonly callbacks: SetupHubCallbacks
+    ) {}
+
+    render(state: unknown): void {
+      this.renders.push(state);
+    }
+
+    showMenu(): void {}
+
+    isEditorPanelActive(): boolean {
+      return false;
+    }
+
+    destroy(): void {
+      this.destroyed = true;
+    }
+  }
+
   return {
     boardRenderers: [] as FakeBoardRenderer[],
     commandShells: [] as FakeCommandShell[],
+    setupHubs: [] as FakeSetupHub[],
     FakeBoardRenderer,
-    FakeCommandShell
+    FakeCommandShell,
+    FakeSetupHub
   };
 });
 
@@ -74,12 +100,22 @@ vi.mock("../src/frontend/commandShell.js", () => ({
   }
 }));
 
+vi.mock("../src/frontend/setupHub.js", () => ({
+  SetupHub: class extends doubles.FakeSetupHub {
+    constructor(root: HTMLElement, callbacks: SetupHubCallbacks) {
+      super(root, callbacks);
+      doubles.setupHubs.push(this);
+    }
+  }
+}));
+
 describe("FrontendGameApp coordinator", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     doubles.boardRenderers.length = 0;
     doubles.commandShells.length = 0;
-    document.body.innerHTML = `<div id="shell"></div>`;
+    doubles.setupHubs.length = 0;
+    document.body.innerHTML = `<div id="shell"></div><section id="setup-hub"></section>`;
     mockProjectFetches();
     Object.defineProperty(window, "prompt", { configurable: true, value: vi.fn() });
     Object.defineProperty(window, "confirm", { configurable: true, value: vi.fn() });
@@ -91,14 +127,16 @@ describe("FrontendGameApp coordinator", () => {
 
     await harness.frontend.initialize();
 
-    expect(harness.shell.renders.length).toBeGreaterThan(0);
-    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, selectedTileId: null, latestNotice: "Loaded project-authored maps." });
+    expect(harness.setupHub.renders.length).toBeGreaterThan(0);
+    expect(harness.shell.renders.length).toBe(0);
+    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, screen: "setup", selectedTileId: null, latestNotice: "Loaded project-authored maps." });
     expect(harness.frontend.getTestTileScreenPoint("-1,0")).toEqual(expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }));
     expect(harness.frontend.getTestTileScreenPoint("missing" as TileId)).toBeNull();
 
     harness.frontend.destroy();
     expect(harness.board.destroyed).toBe(true);
     expect(harness.shell.destroyed).toBe(true);
+    expect(harness.setupHub.destroyed).toBe(true);
     expect(harness.removedTickerCallbacks.length).toBe(1);
   });
 
@@ -109,8 +147,9 @@ describe("FrontendGameApp coordinator", () => {
     harness.shell.callbacks.togglePause();
     expect(harness.frontend.readTestState().paused).toBe(false);
 
-    harness.shell.callbacks.startRun();
+    harness.setupHub.callbacks.startRun();
     expect(harness.frontend.readTestState().snapshot.status).toBe("running");
+    expect(harness.frontend.readTestState().screen).toBe("gameplay");
 
     harness.shell.callbacks.togglePause();
     const pausedTick = harness.frontend.readTestState().snapshot.tick;
@@ -124,7 +163,7 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.shell.renders.length).toBeLessThan(renderCountBeforeTicks + 8);
 
     harness.shell.callbacks.resetRun();
-    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, selectedTileId: null });
+    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, screen: "setup", selectedTileId: null });
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
   });
 
@@ -132,7 +171,7 @@ describe("FrontendGameApp coordinator", () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
-    harness.shell.callbacks.startRun();
+    harness.setupHub.callbacks.startRun();
     advanceRunningFrames(harness, 5);
     harness.shell.callbacks.togglePause();
 
@@ -174,12 +213,13 @@ describe("FrontendGameApp coordinator", () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
-    harness.shell.callbacks.startRun();
+    harness.setupHub.callbacks.startRun();
     advanceRunningFrames(harness, 70);
     expect(harness.frontend.readTestState().snapshot.tick).toBeGreaterThanOrEqual(60);
 
     harness.shell.callbacks.resetRun();
-    harness.shell.callbacks.startRun();
+    expect(harness.frontend.readTestState().screen).toBe("setup");
+    harness.setupHub.callbacks.startRun();
     const secondRunRenderCount = harness.shell.renders.length;
 
     advanceRunningFrames(harness, 70);
@@ -192,6 +232,7 @@ describe("FrontendGameApp coordinator", () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
+    harness.setupHub.callbacks.startRun();
     harness.clickTile("-1,0");
     expect(harness.frontend.readTestState().selectedTileId).toBe("-1,0");
 
@@ -212,6 +253,7 @@ describe("FrontendGameApp coordinator", () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
+    harness.setupHub.callbacks.startRun();
     harness.doubleClickTile("-1,0");
 
     const wall = harness.frontend.readTestState().snapshot.towers[0];
@@ -257,33 +299,33 @@ describe("FrontendGameApp coordinator", () => {
     const confirmSpy = vi.spyOn(window, "confirm");
 
     await harness.frontend.initialize();
-    harness.shell.callbacks.chooseMapShape("square");
-    harness.shell.callbacks.changeSetupRadius(-1);
+    harness.setupHub.callbacks.chooseMapShape("square");
+    harness.setupHub.callbacks.changeSetupRadius(-1);
     expect(harness.frontend.readTestState().setup.setupSettings).toEqual({ shape: "square", radius: 3 });
 
-    harness.shell.callbacks.chooseSetupMode("authored");
-    harness.shell.callbacks.cycleAuthoredMap(1);
-    harness.shell.callbacks.chooseSetupMode("edit");
-    harness.shell.callbacks.chooseEditorTool("add");
+    harness.setupHub.callbacks.chooseSetupMode("authored");
+    harness.setupHub.callbacks.cycleAuthoredMap(1);
+    harness.setupHub.callbacks.chooseSetupMode("edit");
+    harness.setupHub.callbacks.chooseEditorTool("add");
     expect(harness.frontend.readTestState().latestNotice).toBe("Editor tool: Add tile");
     harness.clickPoint({ x: 0, y: 140 });
     expect(harness.frontend.readTestState().setup.setupMode).toBe("edit");
 
     promptSpy.mockReturnValueOnce(JSON.stringify(playableLineMap("imported-map", "Imported Map")));
-    harness.shell.callbacks.importMapJson();
+    harness.setupHub.callbacks.importMapJson();
     expect(harness.frontend.readTestState().setup.selectedAuthoredMap?.label).toMatch(/Imported Map/);
 
-    harness.shell.callbacks.copyCurrentMapJson();
+    harness.setupHub.callbacks.copyCurrentMapJson();
     await flushAsync();
     expect(harness.frontend.readTestState().latestNotice).toMatch(/Copied|Choose Authored/);
 
     promptSpy.mockReturnValueOnce("Saved App Map");
-    harness.shell.callbacks.saveCurrentMapToProject();
+    harness.setupHub.callbacks.saveCurrentMapToProject();
     await flushAsync();
     expect(harness.frontend.readTestState().setup.selectedAuthoredMap?.label).toMatch(/Saved App Map|Imported Map/);
 
     confirmSpy.mockReturnValueOnce(true);
-    harness.shell.callbacks.deleteSelectedProjectMap();
+    harness.setupHub.callbacks.deleteSelectedProjectMap();
     await flushAsync();
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
   });
@@ -297,8 +339,8 @@ describe("FrontendGameApp coordinator", () => {
     await harness.frontend.initialize();
     expect(harness.frontend.readTestState().latestNotice).toBe("Project maps unavailable: offline");
 
-    harness.shell.callbacks.chooseSetupMode("authored");
-    harness.shell.callbacks.startRun();
+    harness.setupHub.callbacks.chooseSetupMode("authored");
+    harness.setupHub.callbacks.startRun();
     expect(harness.frontend.readTestState().latestNotice).toMatch(/No authored map is selected|offline/);
     harness.shell.callbacks.resetRun();
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
@@ -308,6 +350,7 @@ describe("FrontendGameApp coordinator", () => {
 interface AppHarness {
   frontend: FrontendGameApp;
   shell: InstanceType<typeof doubles.FakeCommandShell>;
+  setupHub: InstanceType<typeof doubles.FakeSetupHub>;
   board: InstanceType<typeof doubles.FakeBoardRenderer>;
   removedTickerCallbacks: Array<(ticker: { deltaMS: number }) => void>;
   tick(deltaMS: number): void;
@@ -325,6 +368,7 @@ function createHarness(): AppHarness {
     canvas,
     screen: { width: 900, height: 700 },
     stage: {},
+    resize: vi.fn(),
     ticker: {
       add(callback: (ticker: { deltaMS: number }) => void): void {
         tickerCallbacks.push(callback);
@@ -334,7 +378,7 @@ function createHarness(): AppHarness {
       }
     }
   } as unknown as Application;
-  const frontend = new FrontendGameApp(app, document.getElementById("shell")!);
+  const frontend = new FrontendGameApp(app, document.getElementById("shell")!, document.getElementById("setup-hub")!);
   const getTileScreenPoint = (tileId: TileId) => {
     const point = frontend.getTestTileScreenPoint(tileId);
 
@@ -348,6 +392,7 @@ function createHarness(): AppHarness {
   return {
     frontend,
     shell: doubles.commandShells[0]!,
+    setupHub: doubles.setupHubs[0]!,
     board: doubles.boardRenderers[0]!,
     removedTickerCallbacks,
     tick(deltaMS: number): void {

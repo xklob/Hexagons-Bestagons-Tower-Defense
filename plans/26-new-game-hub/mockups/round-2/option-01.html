@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>STRAT_OS_HEX_CORE // GAME_HUB</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #0d1515;
+            background-image: radial-gradient(#192122 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .hex-grid {
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #151d1e;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #3a494b;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-container": "#00797f",
+                      "on-primary": "#00363a",
+                      "surface-container": "#192122",
+                      "surface-variant": "#2e3637",
+                      "inverse-surface": "#dce4e4",
+                      "secondary-fixed": "#97f1f7",
+                      "primary-fixed": "#74f5ff",
+                      "primary-container": "#00f2ff",
+                      "inverse-on-surface": "#2a3232",
+                      "on-tertiary-container": "#7e5900",
+                      "tertiary-fixed-dim": "#ffba20",
+                      "on-tertiary-fixed": "#271900",
+                      "on-secondary-fixed": "#002022",
+                      "on-secondary": "#00373a",
+                      "on-secondary-fixed-variant": "#004f53",
+                      "on-error": "#690005",
+                      "surface-container-lowest": "#080f10",
+                      "background": "#0d1515",
+                      "surface-container-highest": "#2e3637",
+                      "secondary-fixed-dim": "#7ad5db",
+                      "outline": "#849495",
+                      "surface-tint": "#00dbe7",
+                      "on-error-container": "#ffdad6",
+                      "primary": "#e1fdff",
+                      "on-tertiary": "#412d00",
+                      "on-tertiary-fixed-variant": "#5e4200",
+                      "error": "#ffb4ab",
+                      "secondary": "#7ad5db",
+                      "on-primary-fixed": "#002022",
+                      "primary-fixed-dim": "#00dbe7",
+                      "surface": "#0d1515",
+                      "surface-container-high": "#232b2c",
+                      "inverse-primary": "#00696f",
+                      "surface-dim": "#0d1515",
+                      "on-background": "#dce4e4",
+                      "surface-bright": "#333b3b",
+                      "on-surface-variant": "#b9cacb",
+                      "outline-variant": "#3a494b",
+                      "on-primary-fixed-variant": "#004f54",
+                      "tertiary-fixed": "#ffdea8",
+                      "on-primary-container": "#006a71",
+                      "on-surface": "#dce4e4",
+                      "on-secondary-container": "#bffbff",
+                      "tertiary-container": "#ffd58c",
+                      "error-container": "#93000a",
+                      "tertiary": "#fff6ed",
+                      "surface-container-low": "#151d1e"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "gutter": "12px",
+                      "control-gap": "8px",
+                      "panel-padding": "16px",
+                      "rail-width": "64px",
+                      "unit": "4px"
+              },
+              "fontFamily": {
+                      "body-compact": ["Inter"],
+                      "mono-data": ["JetBrains Mono"],
+                      "header-primary": ["Inter"],
+                      "mono-label": ["JetBrains Mono"],
+                      "header-sub": ["Inter"],
+                      "meta-tag": ["Inter"]
+              },
+              "fontSize": {
+                      "body-compact": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                      "mono-data": ["11px", {"lineHeight": "14px", "fontWeight": "400"}],
+                      "header-primary": ["18px", {"lineHeight": "24px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                      "mono-label": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                      "header-sub": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                      "meta-tag": ["10px", {"lineHeight": "12px", "letterSpacing": "0.1em", "fontWeight": "800"}]
+              }
+            },
+          },
+        }
+      </script>
+</head>
+<body class="text-on-surface font-body-compact overflow-hidden">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-surface border-b border-outline-variant flex justify-between items-center px-gutter h-rail-width w-full fixed top-0 z-50">
+<div class="flex items-center gap-4">
+<span class="font-header-primary text-header-primary tracking-tighter text-primary dark:text-primary-container">STRAT_OS_HEX_CORE</span>
+<div class="h-4 w-px bg-outline-variant"></div>
+<nav class="flex gap-6">
+<a class="font-header-primary text-header-primary text-primary dark:text-primary-fixed border-b-2 border-primary pb-1" href="#">GENERATED</a>
+<a class="font-header-primary text-header-primary text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors" href="#">AUTHORED</a>
+<a class="font-header-primary text-header-primary text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors" href="#">EDITOR</a>
+</nav>
+</div>
+<div class="flex items-center gap-control-gap">
+<button class="p-2 text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors active:bg-primary-container active:text-on-primary-container">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors active:bg-primary-container active:text-on-primary-container">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors active:bg-primary-container active:text-on-primary-container">
+<span class="material-symbols-outlined" data-icon="power_settings_new">power_settings_new</span>
+</button>
+</div>
+</header>
+<!-- SideNavBar (Left Rail - Map Source Control) -->
+<aside class="bg-surface-container dark:bg-surface-container-lowest border-r border-outline-variant fixed top-rail-width left-0 h-[calc(100vh-64px)] z-40 flex flex-col w-[280px] p-panel-padding custom-scrollbar overflow-y-auto">
+<div class="mb-6">
+<div class="flex items-center gap-3 mb-2">
+<div class="w-10 h-10 bg-secondary-container rounded-sm flex items-center justify-center">
+<span class="material-symbols-outlined text-on-secondary-container" data-icon="grid_view">grid_view</span>
+</div>
+<div>
+<h2 class="font-header-sub text-header-sub text-on-surface">SECTOR_01</h2>
+<p class="font-mono-label text-mono-label text-secondary opacity-80 uppercase tracking-widest">READY_TO_DEPLOY</p>
+</div>
+</div>
+</div>
+<div class="space-y-8">
+<!-- Mode Switcher Section -->
+<section>
+<label class="font-mono-label text-mono-label text-outline block mb-3 uppercase tracking-tighter">_MODE_SELECT</label>
+<div class="grid grid-cols-1 gap-1">
+<button class="flex items-center justify-between px-3 py-2 bg-secondary-container text-on-secondary-container border-l-2 border-primary-fixed font-mono-label text-mono-label">
+<span>GENERATED</span>
+<span class="material-symbols-outlined text-xs" data-icon="auto_awesome">auto_awesome</span>
+</button>
+<button class="flex items-center justify-between px-3 py-2 text-on-surface-variant hover:bg-surface-variant font-mono-label text-mono-label">
+<span>AUTHORED</span>
+<span class="material-symbols-outlined text-xs" data-icon="history_edu">history_edu</span>
+</button>
+<button class="flex items-center justify-between px-3 py-2 text-on-surface-variant hover:bg-surface-variant font-mono-label text-mono-label">
+<span>EDITOR</span>
+<span class="material-symbols-outlined text-xs" data-icon="edit_note">edit_note</span>
+</button>
+</div>
+</section>
+<!-- Generated Controls -->
+<section class="space-y-6">
+<div>
+<label class="font-mono-label text-mono-label text-outline block mb-3 uppercase tracking-tighter">_SHAPE_TYPE</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="border border-outline-variant p-2 flex flex-col items-center gap-1 hover:bg-surface-variant active:scale-95 transition-all">
+<span class="material-symbols-outlined text-secondary" data-icon="settings_input_svideo">settings_input_svideo</span>
+<span class="text-[9px] font-mono-label">SPIRAL</span>
+</button>
+<button class="border border-primary-fixed bg-secondary-container/20 p-2 flex flex-col items-center gap-1 active:scale-95 transition-all shadow-[inset_0_0_8px_rgba(0,219,231,0.2)]">
+<span class="material-symbols-outlined text-primary-fixed" data-icon="hexagon">hexagon</span>
+<span class="text-[9px] font-mono-label">HEX</span>
+</button>
+<button class="border border-outline-variant p-2 flex flex-col items-center gap-1 hover:bg-surface-variant active:scale-95 transition-all">
+<span class="material-symbols-outlined text-secondary" data-icon="square">square</span>
+<span class="text-[9px] font-mono-label">SQUARE</span>
+</button>
+</div>
+</div>
+<div>
+<label class="font-mono-label text-mono-label text-outline block mb-3 uppercase tracking-tighter">_RADIUS_STEPPER</label>
+<div class="flex items-center border border-outline-variant overflow-hidden">
+<button class="p-3 hover:bg-surface-variant text-on-surface active:bg-secondary-container"><span class="material-symbols-outlined" data-icon="remove">remove</span></button>
+<div class="flex-1 text-center font-mono-data text-mono-data text-primary-fixed py-2 bg-surface-container-high">
+                            VAL: 064_UNIT
+                        </div>
+<button class="p-3 hover:bg-surface-variant text-on-surface active:bg-secondary-container"><span class="material-symbols-outlined" data-icon="add">add</span></button>
+</div>
+</div>
+</section>
+<!-- Editor Tools (Visual Placeholder) -->
+<section>
+<label class="font-mono-label text-mono-label text-outline block mb-3 uppercase tracking-tighter">_TACTICAL_ASSETS</label>
+<div class="grid grid-cols-2 gap-2">
+<div class="p-2 border border-outline-variant opacity-40 grayscale flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="base_station">charging_station</span>
+<span class="text-[10px] font-mono-label">ENTRANCE</span>
+</div>
+<div class="p-2 border border-outline-variant opacity-40 grayscale flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="flag">flag</span>
+<span class="text-[10px] font-mono-label">GOAL_PT</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Footer Actions -->
+<div class="mt-auto pt-6 border-t border-outline-variant space-y-2">
+<button class="w-full flex items-center justify-center gap-2 py-2 border border-outline text-on-surface font-mono-label text-mono-label hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="upload_file">upload_file</span>
+                IMPORT_DATA
+            </button>
+<button class="w-full flex items-center justify-center gap-2 py-2 bg-surface-container-highest text-on-surface font-mono-label text-mono-label hover:bg-primary-container hover:text-on-primary-container transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="save">save</span>
+                SAVE_CONFIG
+            </button>
+</div>
+</aside>
+<!-- Center Canvas (Preview) -->
+<main class="ml-[280px] mr-[300px] mt-rail-width h-[calc(100vh-64px)] relative flex items-center justify-center overflow-hidden bg-background">
+<!-- The Hex Board Preview -->
+<div class="w-full h-full relative p-gutter flex items-center justify-center">
+<div class="grid grid-cols-8 gap-1 opacity-80 scale-110">
+<!-- Row 1 -->
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 flex items-center justify-center"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30"></div>
+<div class="hex-grid w-20 h-20 bg-secondary-container/10 border border-primary-fixed/40 shadow-[inset_0_0_15px_rgba(0,219,231,0.1)]"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30"></div>
+<!-- Row 2 -->
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 translate-x-10 -mt-5"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 translate-x-10 -mt-5"></div>
+<div class="hex-grid w-20 h-20 bg-secondary-container border border-primary-fixed translate-x-10 -mt-5 flex items-center justify-center">
+<span class="material-symbols-outlined text-on-secondary-container" data-icon="radar">radar</span>
+</div>
+<div class="hex-grid w-20 h-20 bg-secondary-container/10 border border-primary-fixed/40 translate-x-10 -mt-5"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 translate-x-10 -mt-5"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 translate-x-10 -mt-5"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 translate-x-10 -mt-5"></div>
+<div class="hex-grid w-20 h-20 bg-surface-container border border-outline-variant/30 translate-x-10 -mt-5"></div>
+<!-- More hexes could be here... truncated for brevity but implying a full grid -->
+</div>
+<!-- Validation Notice Overlay -->
+<div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-full max-w-xl bg-surface-container-lowest/80 backdrop-blur-md border border-primary-fixed/30 p-panel-padding flex items-center gap-4 shadow-xl">
+<div class="w-2 h-12 bg-primary-fixed animate-pulse"></div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-primary-fixed text-sm" data-icon="verified">verified</span>
+<span class="font-mono-label text-mono-label text-primary-fixed uppercase">VALIDATION_PASSED</span>
+</div>
+<p class="font-mono-data text-mono-data text-on-surface-variant">CORE_INTEGRITY: 100% | ALL_COORD_REGISTERED | SECTOR_01_READY</p>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-mono-data text-mono-data text-outline text-[9px]">CHECKSUM: 0x88AF2</span>
+<span class="font-mono-data text-mono-data text-outline text-[9px]">TIMESTAMP: 2044.12.01</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Right Rail (Actions) -->
+<aside class="bg-surface-container dark:bg-surface-container-lowest border-l border-outline-variant fixed top-rail-width right-0 h-[calc(100vh-64px)] z-40 w-[300px] flex flex-col p-panel-padding">
+<!-- Primary Action -->
+<button class="w-full py-4 bg-primary-container text-on-primary-container font-header-primary text-header-primary hover:bg-primary transition-all active:scale-95 flex items-center justify-center gap-3 relative group overflow-hidden">
+<div class="absolute top-0 right-0 w-4 h-4 bg-on-primary-container rotate-45 translate-x-2 -translate-y-2"></div>
+<span class="material-symbols-outlined" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+            START_GAME
+        </button>
+<div class="mt-8 space-y-8 flex-1 custom-scrollbar overflow-y-auto">
+<!-- Utilitarian JSON Actions -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<label class="font-mono-label text-mono-label text-outline uppercase tracking-tighter">_JSON_PAYLOAD</label>
+<span class="text-[10px] font-mono-data text-primary-fixed px-1 border border-primary-fixed/30">V2.4_LIVE</span>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant p-3 font-mono-data text-[10px] text-on-surface-variant h-48 overflow-hidden relative">
+<div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-surface-container-lowest"></div>
+<pre class="opacity-70">{
+  "sector_id": "SECTOR_01",
+  "grid_type": "HEXAGONAL",
+  "dimensions": {
+    "radius": 64,
+    "offset": 0
+  },
+  "entities": [
+    {"id": "spawn_01", "type": "ENTRY", "pos": [12, 4]},
+    {"id": "goal_01", "type": "EXIT", "pos": [44, 22]}
+  ],
+  "checksum": "88af2_verified"
+}
+                    </pre>
+</div>
+<div class="flex mt-2 gap-1">
+<button class="flex-1 flex items-center justify-center gap-2 py-2 border border-outline-variant text-[11px] font-mono-label hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="content_copy">content_copy</span>
+                        COPY
+                    </button>
+<button class="flex-1 flex items-center justify-center gap-2 py-2 border border-outline-variant text-[11px] font-mono-label hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="file_download">file_download</span>
+                        EXPORT
+                    </button>
+</div>
+</section>
+<!-- Project Actions -->
+<section>
+<label class="font-mono-label text-mono-label text-outline block mb-3 uppercase tracking-tighter">_PERSISTENCE</label>
+<div class="space-y-2">
+<div class="flex items-center justify-between p-3 border border-outline-variant hover:bg-surface-variant transition-colors cursor-pointer group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="description">description</span>
+<div>
+<p class="font-mono-label text-mono-label">DEPLOY_SCRIPT_A</p>
+<p class="text-[9px] font-mono-data text-outline">MODIFIED: 2M AGO</p>
+</div>
+</div>
+<span class="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity" data-icon="chevron_right">chevron_right</span>
+</div>
+<div class="flex items-center justify-between p-3 border border-outline-variant hover:bg-surface-variant transition-colors cursor-pointer group">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="description">description</span>
+<div>
+<p class="font-mono-label text-mono-label">VOID_EXP_04</p>
+<p class="text-[9px] font-mono-data text-outline">MODIFIED: 12H AGO</p>
+</div>
+</div>
+<span class="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Resource Visualizer -->
+<section>
+<label class="font-mono-label text-mono-label text-outline block mb-3 uppercase tracking-tighter">_SYSTEM_LOAD</label>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-[10px] font-mono-label mb-1">
+<span>MEMORY_USAGE</span>
+<span class="text-secondary">42.8%</span>
+</div>
+<div class="h-1 w-full bg-surface-container-high flex gap-0.5">
+<div class="h-full w-1/4 bg-secondary"></div>
+<div class="h-full w-1/4 bg-secondary"></div>
+<div class="h-full w-1/12 bg-secondary opacity-30"></div>
+<div class="h-full flex-1"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-[10px] font-mono-label mb-1">
+<span>GRID_DENSITY</span>
+<span class="text-tertiary-fixed-dim">CRITICAL</span>
+</div>
+<div class="h-1 w-full bg-surface-container-high flex gap-0.5">
+<div class="h-full w-1/4 bg-tertiary-fixed-dim"></div>
+<div class="h-full w-1/4 bg-tertiary-fixed-dim"></div>
+<div class="h-full w-1/4 bg-tertiary-fixed-dim"></div>
+<div class="h-full w-1/4 bg-tertiary-fixed-dim animate-pulse"></div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Danger Zone -->
+<div class="mt-auto pt-6">
+<button class="w-full flex items-center justify-center gap-2 py-2 text-error font-mono-label text-mono-label hover:bg-error-container hover:text-on-error-container transition-colors border border-transparent hover:border-error">
+<span class="material-symbols-outlined text-sm" data-icon="delete_forever">delete_forever</span>
+                PURGE_SESSION
+            </button>
+</div>
+</aside>
+</body></html>

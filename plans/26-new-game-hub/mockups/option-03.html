@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            background-color: #0b0f11;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath fill='%231d2022' fill-opacity='0.1' d='M28 24.72L7 36.86v24.28L28 73.28l21-12.14V36.86L28 24.72zm0 4.62l17 9.82v19.64l-17 9.82-17-9.82V39.16l17-9.82z'/%3E%3C/svg%3E");
+            color: #e0e3e6;
+        }
+        .scanline {
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 242, 255, 0.1);
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface": "#e0e3e6",
+                        "surface-container-low": "#191c1e",
+                        "on-primary-fixed-variant": "#004f54",
+                        "error-container": "#93000a",
+                        "outline": "#849495",
+                        "inverse-surface": "#e0e3e6",
+                        "on-surface-variant": "#b9cacb",
+                        "on-tertiary-container": "#5b6068",
+                        "tertiary-container": "#d7dbe5",
+                        "on-primary": "#00363a",
+                        "on-secondary-container": "#b6b8c1",
+                        "on-tertiary-fixed": "#171c23",
+                        "inverse-primary": "#00696f",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#101416",
+                        "background": "#101416",
+                        "tertiary": "#f5f7ff",
+                        "surface-container-high": "#272a2d",
+                        "on-secondary-fixed": "#191c22",
+                        "surface-container-highest": "#323538",
+                        "inverse-on-surface": "#2d3133",
+                        "primary-container": "#00f2ff",
+                        "surface-container": "#1d2022",
+                        "secondary-container": "#464950",
+                        "secondary-fixed": "#e1e2eb",
+                        "surface-container-lowest": "#0b0f11",
+                        "surface-bright": "#363a3c",
+                        "primary-fixed-dim": "#00dbe7",
+                        "on-primary-container": "#006a71",
+                        "on-error-container": "#ffdad6",
+                        "outline-variant": "#3a494b",
+                        "on-tertiary-fixed-variant": "#42474f",
+                        "tertiary-fixed-dim": "#c2c7d0",
+                        "secondary": "#c4c6cf",
+                        "secondary-fixed-dim": "#c4c6cf",
+                        "surface": "#101416",
+                        "on-error": "#690005",
+                        "tertiary-fixed": "#dee2ec",
+                        "on-tertiary": "#2c3138",
+                        "surface-tint": "#00dbe7",
+                        "on-background": "#e0e3e6",
+                        "on-secondary-fixed-variant": "#44474e",
+                        "on-primary-fixed": "#002022",
+                        "primary": "#e1fdff",
+                        "primary-fixed": "#74f5ff",
+                        "surface-variant": "#323538",
+                        "on-secondary": "#2e3037"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "unit": "4px",
+                        "grid-hex-size": "64px",
+                        "container-padding": "32px",
+                        "element-gap": "16px"
+                    },
+                    "fontFamily": {
+                        "h1-display": ["JetBrains Mono"],
+                        "body-md": ["Inter"],
+                        "label-caps": ["JetBrains Mono"],
+                        "data-mono": ["JetBrains Mono"],
+                        "h2-header": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "h1-display": ["32px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "1", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "data-mono": ["14px", { "lineHeight": "1.4", "fontWeight": "400" }],
+                        "h2-header": ["24px", { "lineHeight": "1.3", "fontWeight": "600" }]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="min-h-screen flex items-center justify-center overflow-hidden">
+<!-- HUD BACKGROUND OVERLAYS -->
+<div class="fixed inset-0 pointer-events-none opacity-20 border-[24px] border-outline-variant/10"></div>
+<div class="fixed top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary-container/30 to-transparent"></div>
+<main class="relative z-10 w-full max-w-4xl px-container-padding flex flex-col items-center">
+<!-- HEADER / PRODUCT NAME -->
+<header class="mb-12 text-center">
+<div class="flex items-center justify-center gap-2 mb-2">
+<span class="material-symbols-outlined text-surface-tint" style="font-variation-settings: 'FILL' 1;">hexagon</span>
+<span class="font-label-caps text-label-caps text-outline tracking-[0.4em]">TACTICAL OPERATIONS INTERFACE</span>
+</div>
+<h1 class="font-h1-display text-h1-display text-surface-tint tracking-tighter">
+                HEXAGONSBESTAGONS
+            </h1>
+<div class="mt-4 flex items-center justify-center gap-element-gap">
+<div class="h-[1px] w-12 bg-outline-variant"></div>
+<span class="font-data-mono text-data-mono text-on-surface-variant/60 uppercase">System Status: Optimal</span>
+<div class="h-[1px] w-12 bg-outline-variant"></div>
+</div>
+</header>
+<!-- PRIMARY ACTION GRID (2x2) -->
+<nav class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+<!-- START GAME -->
+<button class="group relative flex flex-col items-start p-8 bg-surface-container-lowest border border-outline-variant transition-all duration-300 hover:border-primary-container hover:bg-primary-container/5 active:scale-[0.98]">
+<div class="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 0;">arrow_outward</span>
+</div>
+<div class="mb-4 flex items-center justify-center w-12 h-12 border border-outline-variant group-hover:border-primary-container group-hover:shadow-[0_0_8px_rgba(0,242,255,0.3)] transition-all">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">play_arrow</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface mb-1">START GAME</span>
+<span class="font-data-mono text-[10px] text-outline uppercase">Initialize deployment</span>
+</button>
+<!-- NEW GAME SETTINGS -->
+<button class="group relative flex flex-col items-start p-8 bg-surface-container-lowest border border-outline-variant transition-all duration-300 hover:border-primary-container hover:bg-primary-container/5 active:scale-[0.98]">
+<div class="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 0;">settings_input_component</span>
+</div>
+<div class="mb-4 flex items-center justify-center w-12 h-12 border border-outline-variant group-hover:border-primary-container group-hover:shadow-[0_0_8px_rgba(0,242,255,0.3)] transition-all">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">settings_suggest</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface mb-1">NEW GAME SETTINGS</span>
+<span class="font-data-mono text-[10px] text-outline uppercase">Configure parameters</span>
+</button>
+<!-- MAP EDITOR -->
+<button class="group relative flex flex-col items-start p-8 bg-surface-container-lowest border border-outline-variant transition-all duration-300 hover:border-primary-container hover:bg-primary-container/5 active:scale-[0.98]">
+<div class="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 0;">edit_square</span>
+</div>
+<div class="mb-4 flex items-center justify-center w-12 h-12 border border-outline-variant group-hover:border-primary-container group-hover:shadow-[0_0_8px_rgba(0,242,255,0.3)] transition-all">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">grid_view</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface mb-1">MAP EDITOR</span>
+<span class="font-data-mono text-[10px] text-outline uppercase">Construct hex grid</span>
+</button>
+<!-- AUTHORED MAPS -->
+<button class="group relative flex flex-col items-start p-8 bg-surface-container-lowest border border-outline-variant transition-all duration-300 hover:border-primary-container hover:bg-primary-container/5 active:scale-[0.98]">
+<div class="absolute top-0 right-0 p-2 opacity-20 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 0;">folder_open</span>
+</div>
+<div class="mb-4 flex items-center justify-center w-12 h-12 border border-outline-variant group-hover:border-primary-container group-hover:shadow-[0_0_8px_rgba(0,242,255,0.3)] transition-all">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">map</span>
+</div>
+<span class="font-label-caps text-label-caps text-on-surface mb-1">AUTHORED MAPS</span>
+<span class="font-data-mono text-[10px] text-outline uppercase">Access data archive</span>
+</button>
+</nav>
+<!-- FOOTER INFO -->
+<footer class="mt-16 w-full flex justify-between items-center px-8">
+<div class="flex gap-element-gap">
+<div class="flex flex-col">
+<span class="font-label-caps text-[10px] text-outline">VERSION</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant">v.07.24.HEX</span>
+</div>
+<div class="w-[1px] h-8 bg-outline-variant"></div>
+<div class="flex flex-col">
+<span class="font-label-caps text-[10px] text-outline">SESSION</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant">STABLE</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-primary-container animate-pulse shadow-[0_0_6px_#00f2ff]"></div>
+<span class="font-data-mono text-[10px] text-on-surface tracking-widest uppercase">Encryption Active</span>
+</div>
+</footer>
+</main>
+<!-- DECORATIVE CORNER ACCENTS -->
+<div class="fixed top-8 left-8 w-4 h-4 border-t border-l border-primary-container"></div>
+<div class="fixed top-8 right-8 w-4 h-4 border-t border-r border-primary-container"></div>
+<div class="fixed bottom-8 left-8 w-4 h-4 border-b border-l border-primary-container"></div>
+<div class="fixed bottom-8 right-8 w-4 h-4 border-b border-r border-primary-container"></div>
+</body></html>

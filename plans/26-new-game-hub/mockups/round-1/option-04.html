@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hexagons Bestagons - Stratcom</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "outline-variant": "#3c4a46",
+                        "tertiary-container": "#ffa7a0",
+                        "primary-fixed-dim": "#3cddc7",
+                        "on-primary-fixed": "#00201c",
+                        "on-secondary-container": "#5a4100",
+                        "on-tertiary": "#68000a",
+                        "on-tertiary-container": "#9e0016",
+                        "error": "#ffb4ab",
+                        "tertiary-fixed": "#ffdad7",
+                        "on-secondary-fixed": "#261a00",
+                        "tertiary": "#ffceca",
+                        "surface-container-highest": "#2d3449",
+                        "on-surface-variant": "#bacac5",
+                        "error-container": "#93000a",
+                        "inverse-surface": "#dae2fd",
+                        "surface-container-lowest": "#060e20",
+                        "inverse-on-surface": "#283044",
+                        "inverse-primary": "#006b5f",
+                        "primary-container": "#2dd4bf",
+                        "on-error": "#690005",
+                        "surface-container-low": "#131b2e",
+                        "surface-bright": "#31394d",
+                        "on-tertiary-fixed": "#410004",
+                        "background": "#0b1326",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "on-error-container": "#ffdad6",
+                        "on-surface": "#dae2fd",
+                        "on-primary": "#003731",
+                        "surface-dim": "#0b1326",
+                        "surface": "#0b1326",
+                        "surface-variant": "#2d3449",
+                        "secondary-container": "#e3aa00",
+                        "surface-container-high": "#222a3d",
+                        "tertiary-fixed-dim": "#ffb3ad",
+                        "surface-container": "#171f33",
+                        "primary": "#57f1db",
+                        "on-primary-fixed-variant": "#005047",
+                        "on-background": "#dae2fd",
+                        "secondary": "#ffc640",
+                        "outline": "#859490",
+                        "on-secondary": "#402d00",
+                        "surface-tint": "#3cddc7",
+                        "secondary-fixed-dim": "#f9bd22",
+                        "on-primary-container": "#00574d",
+                        "secondary-fixed": "#ffdf9f",
+                        "primary-fixed": "#62fae3",
+                        "on-tertiary-fixed-variant": "#930013"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "unit": "4px",
+                        "container-padding": "16px",
+                        "panel-margin": "12px",
+                        "element-gap": "8px",
+                        "gutter": "1px"
+                    },
+                    "fontFamily": {
+                        "h1-display": ["JetBrains Mono"],
+                        "data-mono": ["JetBrains Mono"],
+                        "body-compact": ["Inter"],
+                        "label-caps": ["JetBrains Mono"],
+                        "h2-header": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "h1-display": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "data-mono": ["12px", { "lineHeight": "16px", "letterSpacing": "0px", "fontWeight": "500" }],
+                        "body-compact": ["14px", { "lineHeight": "20px", "letterSpacing": "0px", "fontWeight": "400" }],
+                        "label-caps": ["10px", { "lineHeight": "12px", "letterSpacing": "0.08em", "fontWeight": "700" }],
+                        "h2-header": ["18px", { "lineHeight": "24px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.background');
+            color: theme('colors.on-background');
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        /* Custom Hex Grid Background representing the map */
+        .hex-bg {
+            background-color: theme('colors.background');
+            background-image:
+                linear-gradient(30deg, theme('colors.surface-container') 12%, transparent 12.5%, transparent 87%, theme('colors.surface-container') 87.5%, theme('colors.surface-container')),
+                linear-gradient(150deg, theme('colors.surface-container') 12%, transparent 12.5%, transparent 87%, theme('colors.surface-container') 87.5%, theme('colors.surface-container')),
+                linear-gradient(30deg, theme('colors.surface-container') 12%, transparent 12.5%, transparent 87%, theme('colors.surface-container') 87.5%, theme('colors.surface-container')),
+                linear-gradient(150deg, theme('colors.surface-container') 12%, transparent 12.5%, transparent 87%, theme('colors.surface-container') 87.5%, theme('colors.surface-container')),
+                linear-gradient(60deg, theme('colors.surface-variant') 25%, transparent 25.5%, transparent 75%, theme('colors.surface-variant') 75%, theme('colors.surface-variant')),
+                linear-gradient(60deg, theme('colors.surface-variant') 25%, transparent 25.5%, transparent 75%, theme('colors.surface-variant') 75%, theme('colors.surface-variant'));
+            background-size: 80px 140px;
+            background-position: 0 0, 0 0, 40px 70px, 40px 70px, 0 0, 40px 70px;
+            opacity: 0.3;
+        }
+
+        .scanline {
+            width: 100%;
+            height: 100px;
+            z-index: 10;
+            position: absolute;
+            pointer-events: none;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(87,241,219,0.1) 50%, rgba(0,0,0,0) 100%);
+            opacity: 0.1;
+            top: 0;
+            animation: scanline 8s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100px); }
+            100% { transform: translateY(100vh); }
+        }
+
+        .ticker-wrap {
+            width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .ticker {
+            display: inline-block;
+            animation: ticker 20s linear infinite;
+        }
+        @keyframes ticker {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+    </style>
+</head>
+<body class="relative h-screen w-screen font-body-compact selection:bg-primary/30">
+<!-- Hex Grid Full Background -->
+<div class="absolute inset-0 hex-bg pointer-events-none"></div>
+<div class="scanline"></div>
+<!-- TopAppBar -->
+<nav class="bg-surface/85 backdrop-blur-md flex justify-between items-center w-full px-container-padding h-12 z-50 fixed top-0 w-full border-b border-outline-variant flat no shadows">
+<div class="flex items-center gap-element-gap">
+<span class="material-symbols-outlined text-primary">hexagon</span>
+<div class="font-h1-display text-h1-display text-primary tracking-tighter">HEXAGONS BESTAGONS</div>
+</div>
+<div class="hidden md:flex gap-container-padding">
+<button class="text-primary font-bold border-b-2 border-primary pb-1 hover:bg-primary-container/20 hover:text-primary transition-colors flex items-center gap-unit opacity-80 duration-100">
+                Deployment
+            </button>
+<button class="text-on-surface-variant font-medium hover:bg-primary-container/20 hover:text-primary transition-colors flex items-center gap-unit">
+                Map Editor
+            </button>
+<button class="text-on-surface-variant font-medium hover:bg-primary-container/20 hover:text-primary transition-colors flex items-center gap-unit">
+                Logistics
+            </button>
+<button class="text-on-surface-variant font-medium hover:bg-primary-container/20 hover:text-primary transition-colors flex items-center gap-unit">
+                Archives
+            </button>
+</div>
+<div class="flex items-center gap-element-gap">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-unit">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-unit">
+<span class="material-symbols-outlined">help</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-unit">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</nav>
+<!-- Main Content Canvas (Map Overlay) -->
+<main class="absolute inset-0 pt-12 pb-8 flex flex-col justify-between p-panel-margin pointer-events-none">
+<!-- Top Left: Tactical HUD / Settings -->
+<div class="pointer-events-auto w-64 bg-surface-container-low/90 backdrop-blur-sm border border-outline-variant flex flex-col z-40 mt-panel-margin ml-panel-margin">
+<!-- Header -->
+<div class="bg-surface-container-highest p-element-gap border-b border-outline-variant flex justify-between items-center cursor-pointer hover:bg-surface-variant transition-colors">
+<div class="flex flex-col">
+<span class="font-h2-header text-h2-header text-on-surface">STRATCOM</span>
+<span class="font-data-mono text-data-mono text-primary opacity-80">V 4.0.2-ALPHA</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-sm">unfold_less</span>
+</div>
+<!-- HUD Content -->
+<div class="p-panel-margin flex flex-col gap-panel-margin">
+<!-- Map Parameters -->
+<div class="flex flex-col gap-element-gap">
+<div class="font-label-caps text-label-caps text-on-surface-variant">GRID PARAMETERS</div>
+<div class="flex justify-between items-center">
+<span class="font-data-mono text-data-mono text-on-surface">RADIUS</span>
+<div class="flex gap-gutter">
+<button class="bg-surface-container p-unit border border-outline-variant hover:border-primary text-on-surface"><span class="material-symbols-outlined text-[16px]">remove</span></button>
+<div class="bg-surface-container px-3 py-1 border-t border-b border-outline-variant font-data-mono text-data-mono text-primary flex items-center justify-center min-w-[40px]">12</div>
+<button class="bg-surface-container p-unit border border-outline-variant hover:border-primary text-on-surface"><span class="material-symbols-outlined text-[16px]">add</span></button>
+</div>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-data-mono text-data-mono text-on-surface">DENSITY</span>
+<div class="flex gap-gutter">
+<button class="bg-surface-container px-2 py-1 border border-outline-variant hover:border-primary font-data-mono text-data-mono text-on-surface">LOW</button>
+<button class="bg-primary/20 px-2 py-1 border border-primary font-data-mono text-data-mono text-primary">MED</button>
+<button class="bg-surface-container px-2 py-1 border border-outline-variant hover:border-primary font-data-mono text-data-mono text-on-surface">HIGH</button>
+</div>
+</div>
+</div>
+<hr class="border-outline-variant"/>
+<!-- Active Units Summary -->
+<div class="flex flex-col gap-element-gap">
+<div class="font-label-caps text-label-caps text-on-surface-variant">ASSETS</div>
+<div class="grid grid-cols-2 gap-gutter">
+<div class="bg-surface-container border border-outline-variant p-element-gap flex flex-col items-center">
+<span class="font-h2-header text-h2-header text-primary">24</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant text-[10px]">INFANTRY</span>
+</div>
+<div class="bg-surface-container border border-outline-variant p-element-gap flex flex-col items-center">
+<span class="font-h2-header text-h2-header text-secondary">08</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant text-[10px]">ARMOR</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Side: Secondary Floating Panels (Empty for now to emphasize board) -->
+<div class="absolute right-panel-margin top-1/4 pointer-events-auto flex flex-col gap-panel-margin">
+<!-- Example Data Block -->
+<div class="w-48 bg-surface-container-low/90 backdrop-blur-sm border border-outline-variant flex flex-col relative">
+<div class="absolute top-0 left-0 right-0 h-1 bg-error"></div>
+<div class="p-element-gap pt-3 flex justify-between items-center border-b border-outline-variant">
+<span class="font-label-caps text-label-caps text-error">HOSTILE CONTACT</span>
+<span class="material-symbols-outlined text-error text-[16px]">warning</span>
+</div>
+<div class="p-element-gap font-data-mono text-data-mono text-on-surface flex flex-col gap-unit">
+<div class="flex justify-between"><span>SEC:</span> <span class="text-error">7G-ALPHA</span></div>
+<div class="flex justify-between"><span>QTY:</span> <span>UNKNOWN</span></div>
+</div>
+</div>
+</div>
+<!-- Center Bottom: Main Dock -->
+<div class="pointer-events-auto self-center mb-panel-margin flex flex-col items-center gap-panel-margin z-40">
+<!-- Central Command Dock -->
+<div class="bg-surface-container-low/90 backdrop-blur-sm border border-outline-variant flex items-center p-unit gap-gutter">
+<!-- Secondary Tools -->
+<button class="bg-surface-container p-2 border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center group relative">
+<span class="material-symbols-outlined">visibility</span>
+<div class="absolute bottom-full mb-2 hidden group-hover:block bg-surface border border-outline-variant p-1 font-label-caps text-label-caps text-on-surface whitespace-nowrap">TOGGLE FOG</div>
+</button>
+<button class="bg-surface-container p-2 border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center group relative">
+<span class="material-symbols-outlined">layers</span>
+<div class="absolute bottom-full mb-2 hidden group-hover:block bg-surface border border-outline-variant p-1 font-label-caps text-label-caps text-on-surface whitespace-nowrap">MAP LAYERS</div>
+</button>
+<!-- Primary Action -->
+<button class="ml-2 mr-2 bg-primary text-on-primary font-h2-header text-h2-header px-8 py-2 border border-primary hover:bg-primary-fixed hover:text-on-primary-fixed transition-colors flex items-center gap-2 uppercase">
+                    INITIATE MISSION
+                    <span class="material-symbols-outlined font-bold">bolt</span>
+</button>
+<!-- More Tools -->
+<button class="bg-surface-container p-2 border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center group relative">
+<span class="material-symbols-outlined">save</span>
+<div class="absolute bottom-full mb-2 hidden group-hover:block bg-surface border border-outline-variant p-1 font-label-caps text-label-caps text-on-surface whitespace-nowrap">SAVE STATE</div>
+</button>
+<button class="bg-surface-container p-2 border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center group relative">
+<span class="material-symbols-outlined">exit_to_app</span>
+<div class="absolute bottom-full mb-2 hidden group-hover:block bg-surface border border-outline-variant p-1 font-label-caps text-label-caps text-on-surface whitespace-nowrap">ABORT</div>
+</button>
+</div>
+</div>
+</main>
+<!-- Footer / Ticker -->
+<footer class="bg-surface-container-lowest fixed bottom-0 left-0 w-full h-8 flex items-center px-container-padding justify-between z-50 border-t border-outline-variant flat no shadows font-data-mono text-data-mono">
+<div class="flex items-center gap-4 text-primary w-1/3">
+<span class="material-symbols-outlined text-[16px]">memory</span>
+            SYSTEM STATUS: NOMINAL // LINK: STABLE
+        </div>
+<!-- Scrolling Ticker for immersive feel -->
+<div class="w-1/3 border-l border-r border-outline-variant px-4 overflow-hidden text-on-surface-variant text-[10px] h-full flex items-center">
+<div class="ticker-wrap">
+<div class="ticker">
+                    VALIDATING GRID COORDS... SUCCESS [0x8F] | ESTABLISHING SECURE UPLINK... [OK] | AWAITING COMMAND INPUT... | SECTOR 4 SCAN COMPLETE... NO ANOMALIES DETECTED |
+                </div>
+</div>
+</div>
+<div class="flex items-center gap-container-padding justify-end w-1/3">
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="#">LOGS</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors" href="#">DIAGNOSTICS</a>
+<a class="text-primary underline hover:text-secondary transition-colors" href="#">COORDINATES</a>
+</div>
+</footer>
+</body></html>

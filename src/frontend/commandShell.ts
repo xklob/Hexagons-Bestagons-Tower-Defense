@@ -21,7 +21,6 @@ import {
   createResource,
   createSectionTabs,
   createSelectedSection,
-  createSetupSection,
   createStatsGrid,
   createStatusChip,
   createStatusGrid,
@@ -30,11 +29,8 @@ import {
   createTargetSection,
   createTowerCard,
   element,
-  parseEditorTool,
-  parseMapShape,
   parseRegularTowerType,
   parseSection,
-  parseSetupMode,
   parseTargetMode,
   parseTowerType
 } from "./commandShellElements.js";
@@ -55,7 +51,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private readonly buildTray = getRequiredElement<HTMLElement>("build-tray");
   private readonly mobilePanel = getRequiredElement<HTMLElement>("mobile-command-panel");
   private readonly mobileTabs = getRequiredElement<HTMLElement>("mobile-tabs");
-  private activeSection: CommandShellSection = "setup";
+  private activeSection: CommandShellSection = "build";
   private latestViewModel: CommandShellViewModel | null = null;
   private readonly handleClickBound = (event: MouseEvent) => this.handleClick(event);
 
@@ -104,11 +100,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
         this.renderActiveSectionState();
       }
 
-      return;
-    }
-
-    if (action === "start") {
-      this.callbacks.startRun();
       return;
     }
 
@@ -166,70 +157,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
       return;
     }
-
-    this.handleSetupAction(action, button);
-  }
-
-  /** Routes setup and editor controls to setup-controller callbacks. */
-  private handleSetupAction(action: string | undefined, button: HTMLButtonElement): void {
-    if (action === "setup-mode") {
-      const mode = parseSetupMode(button.dataset.setupMode);
-
-      if (mode) {
-        this.callbacks.chooseSetupMode(mode);
-      }
-
-      return;
-    }
-
-    if (action === "shape") {
-      const shape = parseMapShape(button.dataset.shape);
-
-      if (shape) {
-        this.callbacks.chooseMapShape(shape);
-      }
-
-      return;
-    }
-
-    if (action === "radius-minus" || action === "radius-plus") {
-      this.callbacks.changeSetupRadius(action === "radius-minus" ? -1 : 1);
-      return;
-    }
-
-    if (action === "authored-prev" || action === "authored-next") {
-      this.callbacks.cycleAuthoredMap(action === "authored-prev" ? -1 : 1);
-      return;
-    }
-
-    if (action === "editor-tool") {
-      const tool = parseEditorTool(button.dataset.editorTool);
-
-      if (tool) {
-        this.callbacks.chooseEditorTool(tool);
-      }
-
-      return;
-    }
-
-    if (action === "copy-json") {
-      this.callbacks.copyCurrentMapJson();
-      return;
-    }
-
-    if (action === "import-json") {
-      this.callbacks.importMapJson();
-      return;
-    }
-
-    if (action === "save-map") {
-      this.callbacks.saveCurrentMapToProject();
-      return;
-    }
-
-    if (action === "delete-map") {
-      this.callbacks.deleteSelectedProjectMap();
-    }
   }
 
   /** Renders the desktop header and run controls. */
@@ -238,7 +165,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       createBrandLockup(),
       element("div", "top-actions", [
         createStatusChip("Status", viewModel.status.runStatus),
-        createIconButton("Start", "start", "icon-play", viewModel.status.runStatus === "Ready"),
         createIconButton(
           viewModel.status.pausedLabel,
           "pause",
@@ -260,14 +186,9 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     );
   }
 
-  /** Renders the desktop selected details, targeting, setup, and placeholders. */
+  /** Renders the desktop selected details, targeting, and intel sections. */
   private renderDetailRail(viewModel: CommandShellViewModel): void {
-    const sectionTabs = createSectionTabs(this.activeSection, "sidebar-tabs", viewModel.setup.unlocked);
-
-    if (this.activeSection === "setup" && viewModel.setup.unlocked) {
-      this.detailRail.replaceChildren(sectionTabs, createSetupSection(viewModel), createNoticeStrip(viewModel));
-      return;
-    }
+    const sectionTabs = createSectionTabs(this.activeSection, "sidebar-tabs");
 
     if (this.activeSection === "target") {
       this.detailRail.replaceChildren(sectionTabs, createNoticeStrip(viewModel), createTargetSection(viewModel));
@@ -300,15 +221,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
   /** Renders the active mobile command sheet. */
   private renderMobilePanel(viewModel: CommandShellViewModel): void {
-    if (this.activeSection === "setup") {
-      this.mobilePanel.replaceChildren(
-        createMobileHeader("Setup", viewModel.setup.summary, viewModel.setup.activeMode),
-        createNoticeStrip(viewModel, true),
-        createSetupSection(viewModel, true)
-      );
-      return;
-    }
-
     if (this.activeSection === "build") {
       const buildHeaderTitle = viewModel.selected.kind === "none" ? "Construct Tower" : viewModel.selected.title;
       const buildHeaderMeta = viewModel.selected.kind === "none" ? "Choose Tile" : viewModel.selected.meta;
@@ -349,7 +261,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private renderMobileTabs(viewModel: CommandShellViewModel): void {
     this.mobileTabs.replaceChildren(
       ...COMMAND_SHELL_SECTIONS.map((section) =>
-        createButton(section === this.activeSection ? "is-active" : "", labelSection(section), "section", section !== "setup" || viewModel.setup.unlocked, false, { section })
+        createButton(section === this.activeSection ? "is-active" : "", labelSection(section), "section", true, false, { section })
       )
     );
   }
@@ -365,9 +277,11 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
   }
 
-  /** Keeps setup controls unavailable once the selected run has started. */
+  /** Keeps the active section valid after section definitions change. */
   private normalizeActiveSection(viewModel: CommandShellViewModel): void {
-    if (!viewModel.setup.unlocked && this.activeSection === "setup") {
+    void viewModel;
+
+    if (!COMMAND_SHELL_SECTIONS.includes(this.activeSection)) {
       this.activeSection = "build";
     }
   }

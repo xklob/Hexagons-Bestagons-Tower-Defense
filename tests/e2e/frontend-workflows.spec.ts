@@ -17,42 +17,58 @@ import {
   openTestApp,
   pauseOnEnemyOccupiedBuildableTile,
   readState,
+  startGame,
 } from "./helpers.js";
 
-test("desktop setup controls are primary and change generated/authored maps", async ({ page }) => {
+test("desktop setup hub starts as a simple menu and changes generated/authored maps", async ({ page }) => {
   await openTestApp(page);
 
-  await expect(page.locator("#detail-rail section:visible").first()).toContainText("Setup");
-  await clickAction(page, "setup-mode", { setupMode: "authored" });
+  await expect(page.locator("#setup-hub:visible")).toContainText("HexagonsBestagons");
+  await expect(page.locator('button[data-action="hub-panel"][data-panel="settings"]:visible')).toContainText("New Game Settings");
+  await expect(page.locator('button[data-action="hub-panel"][data-panel="editor"]:visible')).toContainText("Map Editor");
+  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toHaveCount(0);
+
+  await clickAction(page, "hub-panel", { panel: "editor" });
+  await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("edit");
+  await expect(page.locator("#setup-hub.is-editor:visible")).toBeVisible();
+  await expect(page.locator("#stage-host canvas")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#stage-host canvas")).toHaveCSS("filter", "none");
+
+  const editorBox = await page.locator("#setup-hub.is-editor").boundingBox();
+  const viewport = page.viewportSize();
+  expect(editorBox).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(editorBox!.x).toBeGreaterThan(viewport!.width - 480);
+
+  await clickAction(page, "hub-panel", { panel: "menu" });
+  await clickAction(page, "hub-panel", { panel: "authored" });
   await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("authored");
   const firstAuthored = (await readState(page)).setup.selectedAuthoredMap?.label;
 
   await clickAction(page, "authored-next");
   await expect.poll(async () => (await readState(page)).setup.selectedAuthoredMap?.label).not.toBe(firstAuthored);
 
-  await clickAction(page, "setup-mode", { setupMode: "generated" });
+  await clickAction(page, "hub-panel", { panel: "menu" });
   await chooseSquareRadiusTwo(page);
   const state = await readState(page);
   expect(state.setup.setupMode).toBe("generated");
   expect(state.snapshot.board.mapSettings).toEqual({ shape: "square", radius: 2 });
 });
 
-test("mobile setup is reachable through a persistent setup tab", async ({ page }) => {
+test("mobile setup uses the stacked main menu and has no setup tab", async ({ page }) => {
   await openTestApp(page, { width: 390, height: 844 });
 
-  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toBeVisible();
-  await clickAction(page, "section", { section: "setup" });
-  await expect(page.locator("#mobile-command-panel")).toContainText("Setup");
-  await expect(page.locator('#mobile-command-panel button[data-action="setup-mode"][data-setup-mode="authored"]')).toBeVisible();
+  await expect(page.locator("#setup-hub:visible")).toContainText("Start Game");
+  await expect(page.locator("#setup-hub .setup-menu-button:visible")).toHaveCount(4);
+  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toHaveCount(0);
 
-  await clickAction(page, "setup-mode", { setupMode: "authored" });
+  await clickAction(page, "hub-panel", { panel: "authored" });
   await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("authored");
   await clickAction(page, "authored-next");
   await expect.poll(async () => (await readState(page)).snapshot.board.mapSource.label).not.toBe("");
 
-  await clickAction(page, "start");
-  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
-  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toBeDisabled();
+  await startGame(page);
+  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toHaveCount(0);
   await expect(page.locator('#mobile-command-panel button[data-action="setup-mode"]:visible')).toHaveCount(0);
   await clickAction(page, "pause");
   await expect.poll(async () => (await readState(page)).paused).toBe(true);
@@ -62,8 +78,7 @@ test("mobile setup is reachable through a persistent setup tab", async ({ page }
 test("start, pause, resume, and reset are observable active-run workflows", async ({ page }) => {
   await openTestApp(page);
 
-  await clickAction(page, "start");
-  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
+  await startGame(page);
   await expect.poll(async () => (await readState(page)).snapshot.tick).toBeGreaterThan(0);
   await expect(page.locator("#build-tray button[data-action='start']")).toHaveCount(0);
   await expect(page.locator("#build-tray button[data-action='pause']")).toHaveCount(0);
@@ -84,16 +99,17 @@ test("start, pause, resume, and reset are observable active-run workflows", asyn
 
   await clickAction(page, "reset");
   await expect.poll(async () => (await readState(page)).snapshot.status).toBe("ready");
+  await expect.poll(async () => (await readState(page)).screen).toBe("setup");
+  await expect(page.locator("#setup-hub:visible")).toContainText("Start Game");
   expect((await readState(page)).paused).toBe(false);
 });
 
-test("valid builds work before and after start, and rejected builds show a visible notice", async ({ page }) => {
+test("valid builds work after start, and rejected builds show a visible notice", async ({ page }) => {
   await openTestApp(page);
   await chooseSquareRadiusTwo(page);
 
+  await startGame(page);
   await buildSelectedBasicTower(page, "-1,0", 1);
-  await clickAction(page, "start");
-  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
   const enemyOccupiedTile = await pauseOnEnemyOccupiedBuildableTile(page);
 
   await clickTile(page, enemyOccupiedTile);
@@ -112,6 +128,7 @@ test("valid builds work before and after start, and rejected builds show a visib
 
 test("selected tower controls upgrade, target mode, and sell through the UI", async ({ page }) => {
   await openTestApp(page);
+  await startGame(page);
 
   await buildSelectedBasicTower(page, "-1,0", 1);
   await clickTile(page, "-1,0");
@@ -131,6 +148,7 @@ test("selected tower controls upgrade, target mode, and sell through the UI", as
 
 test("buildable walls auto-build on double-click and convert through the UI", async ({ page }) => {
   await openTestApp(page);
+  await startGame(page);
   const tileId = await findOpenBuildableTile(page);
 
   await doubleClickTile(page, tileId);

@@ -21,7 +21,7 @@ describe("command shell DOM routes", () => {
     document.body.innerHTML = "";
   });
 
-  it("routes run, setup, tower picker, build, and route-only project-map actions", () => {
+  it("routes run controls, tower picker, and build actions", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
     const shell = new CommandShell(root, callbacks);
@@ -35,40 +35,15 @@ describe("command shell DOM routes", () => {
       authoredCatalogCount: 1
     }));
 
-    click("button[data-action='start']");
     click("button[data-action='reset']");
     click("button[data-action='tower'][data-tower-type='laser']");
-    click("button[data-action='setup-mode'][data-setup-mode='authored']");
-    click("button[data-action='setup-mode'][data-setup-mode='edit']");
-    click("button[data-action='shape'][data-shape='square']");
-    click("button[data-action='radius-minus']");
-    click("button[data-action='radius-plus']");
-    click("button[data-action='authored-prev']");
-    click("button[data-action='authored-next']");
-    click("button[data-action='editor-tool'][data-editor-tool='goal']");
-    click("button[data-action='copy-json']");
-    click("button[data-action='import-json']");
-    click("button[data-action='save-map']");
-    click("button[data-action='delete-map']");
     click("button[data-action='section'][data-section='build']");
     click("button[data-action='build']");
 
-    expect(callbacks.startRun).toHaveBeenCalledTimes(1);
     expect(callbacks.resetRun).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseTowerType).toHaveBeenCalledWith("laser");
     expect(callbacks.buildSelectedTower).toHaveBeenCalledTimes(1);
-    expect(callbacks.chooseSetupMode).toHaveBeenCalledWith("authored");
-    expect(callbacks.chooseSetupMode).toHaveBeenCalledWith("edit");
-    expect(callbacks.chooseMapShape).toHaveBeenCalledWith("square");
-    expect(callbacks.changeSetupRadius).toHaveBeenCalledWith(-1);
-    expect(callbacks.changeSetupRadius).toHaveBeenCalledWith(1);
-    expect(callbacks.cycleAuthoredMap).toHaveBeenCalledWith(-1);
-    expect(callbacks.cycleAuthoredMap).toHaveBeenCalledWith(1);
-    expect(callbacks.chooseEditorTool).toHaveBeenCalledWith("goal");
-    expect(callbacks.copyCurrentMapJson).toHaveBeenCalledTimes(1);
-    expect(callbacks.importMapJson).toHaveBeenCalledTimes(1);
-    expect(callbacks.saveCurrentMapToProject).toHaveBeenCalledTimes(1);
-    expect(callbacks.deleteSelectedProjectMap).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("button[data-action='setup-mode']")).toBeNull();
 
     shell.destroy();
   });
@@ -89,10 +64,7 @@ describe("command shell DOM routes", () => {
     readyRun.tick(FIXED_DT);
     shell.render(makeRenderState(readyRun, null, "basic"));
     expect(activeDesktopSection()).toBe("build");
-    const lockedSetupTab = document.querySelector<HTMLButtonElement>("button[data-action='section'][data-section='setup']");
-    expect(lockedSetupTab?.disabled).toBe(true);
-    lockedSetupTab?.click();
-    expect(activeDesktopSection()).toBe("build");
+    expect(document.querySelector("button[data-action='section'][data-section='setup']")).toBeNull();
     click("button[data-action='pause']");
     expect(callbacks.togglePause).toHaveBeenCalledTimes(1);
 
@@ -154,13 +126,13 @@ describe("command shell DOM routes", () => {
     const controller = new RunController();
 
     shell.render(makeRenderState(controller, null, "basic"));
-    expect(activeDesktopSection()).toBe("setup");
-    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Setup");
+    expect(activeDesktopSection()).toBe("build");
+    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
 
     click("button[data-action='section'][data-section='build']");
     expect(activeDesktopSection()).toBe("build");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
-    expect(document.querySelector("button[data-action='section'][data-section='tower']")).toBeNull();
+    expect(document.querySelector("button[data-action='section'][data-section='setup']")).toBeNull();
 
     click("button[data-action='section'][data-section='target']");
     expect(activeDesktopSection()).toBe("target");
@@ -171,10 +143,6 @@ describe("command shell DOM routes", () => {
     expect(activeDesktopSection()).toBe("intel");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Intel");
     expect(document.getElementById("detail-rail")?.textContent).toContain("Progress");
-
-    click("button[data-action='section'][data-section='setup']");
-    expect(activeDesktopSection()).toBe("setup");
-    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Setup");
 
     shell.destroy();
   });
@@ -190,9 +158,6 @@ describe("command shell DOM routes", () => {
     clickLoose(root, "section", { section: "bad" });
     clickLoose(root, "tower", { towerType: "bad" });
     clickLoose(root, "target-mode", { targetMode: "bad" });
-    clickLoose(root, "setup-mode", { setupMode: "bad" });
-    clickLoose(root, "shape", { shape: "bad" });
-    clickLoose(root, "editor-tool", { editorTool: "bad" });
     clickLoose(root, "unknown");
 
     for (const callback of Object.values(callbacks)) {
@@ -229,24 +194,12 @@ describe("command shell DOM routes", () => {
 
     expect(new Set([...readyActions, ...buildActions, ...towerActions, ...targetActions, ...wallActions])).toEqual(
       new Set([
-        "authored-next",
-        "authored-prev",
         "build",
         "convert-wall",
-        "copy-json",
-        "delete-map",
-        "editor-tool",
-        "import-json",
         "pause",
-        "radius-minus",
-        "radius-plus",
         "reset",
-        "save-map",
         "section",
         "sell",
-        "setup-mode",
-        "shape",
-        "start",
         "target-mode",
         "tower",
         "upgrade"
@@ -274,7 +227,6 @@ function mountCommandShellDom(): HTMLElement {
 
 function createCallbacks(): CommandShellCallbacks {
   return {
-    startRun: vi.fn(),
     togglePause: vi.fn(),
     resetRun: vi.fn(),
     buildSelectedTower: vi.fn(),
@@ -282,16 +234,7 @@ function createCallbacks(): CommandShellCallbacks {
     sellSelectedTower: vi.fn(),
     convertSelectedWall: vi.fn(),
     chooseTowerTargetMode: vi.fn(),
-    chooseTowerType: vi.fn(),
-    chooseMapShape: vi.fn(),
-    changeSetupRadius: vi.fn(),
-    chooseSetupMode: vi.fn(),
-    cycleAuthoredMap: vi.fn(),
-    chooseEditorTool: vi.fn(),
-    copyCurrentMapJson: vi.fn(),
-    importMapJson: vi.fn(),
-    saveCurrentMapToProject: vi.fn(),
-    deleteSelectedProjectMap: vi.fn()
+    chooseTowerType: vi.fn()
   };
 }
 

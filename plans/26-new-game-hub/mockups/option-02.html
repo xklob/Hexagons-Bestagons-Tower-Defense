@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-surface": "#e0e3e6",
+                    "surface-container-low": "#191c1e",
+                    "on-primary-fixed-variant": "#004f54",
+                    "error-container": "#93000a",
+                    "outline": "#849495",
+                    "inverse-surface": "#e0e3e6",
+                    "on-surface-variant": "#b9cacb",
+                    "on-tertiary-container": "#5b6068",
+                    "tertiary-container": "#d7dbe5",
+                    "on-primary": "#00363a",
+                    "on-secondary-container": "#b6b8c1",
+                    "on-tertiary-fixed": "#171c23",
+                    "inverse-primary": "#00696f",
+                    "error": "#ffb4ab",
+                    "surface-dim": "#101416",
+                    "background": "#101416",
+                    "tertiary": "#f5f7ff",
+                    "surface-container-high": "#272a2d",
+                    "on-secondary-fixed": "#191c22",
+                    "surface-container-highest": "#323538",
+                    "inverse-on-surface": "#2d3133",
+                    "primary-container": "#00f2ff",
+                    "surface-container": "#1d2022",
+                    "secondary-container": "#464950",
+                    "secondary-fixed": "#e1e2eb",
+                    "surface-container-lowest": "#0b0f11",
+                    "surface-bright": "#363a3c",
+                    "primary-fixed-dim": "#00dbe7",
+                    "on-primary-container": "#006a71",
+                    "on-error-container": "#ffdad6",
+                    "outline-variant": "#3a494b",
+                    "on-tertiary-fixed-variant": "#42474f",
+                    "tertiary-fixed-dim": "#c2c7d0",
+                    "secondary": "#c4c6cf",
+                    "secondary-fixed-dim": "#c4c6cf",
+                    "surface": "#101416",
+                    "on-error": "#690005",
+                    "tertiary-fixed": "#dee2ec",
+                    "on-tertiary": "#2c3138",
+                    "surface-tint": "#00dbe7",
+                    "on-background": "#e0e3e6",
+                    "on-secondary-fixed-variant": "#44474e",
+                    "on-primary-fixed": "#002022",
+                    "primary": "#e1fdff",
+                    "primary-fixed": "#74f5ff",
+                    "surface-variant": "#323538",
+                    "on-secondary": "#2e3037"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0px",
+                    "lg": "0px",
+                    "xl": "0px",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "4px",
+                    "grid-hex-size": "64px",
+                    "container-padding": "32px",
+                    "element-gap": "16px"
+            },
+            "fontFamily": {
+                    "h1-display": ["JetBrains Mono"],
+                    "body-md": ["Inter"],
+                    "label-caps": ["JetBrains Mono"],
+                    "data-mono": ["JetBrains Mono"],
+                    "h2-header": ["JetBrains Mono"]
+            },
+            "fontSize": {
+                    "h1-display": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "label-caps": ["12px", {"lineHeight": "1", "letterSpacing": "0.1em", "fontWeight": "500"}],
+                    "data-mono": ["14px", {"lineHeight": "1.4", "fontWeight": "400"}],
+                    "h2-header": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .hex-bg {
+            background-image: radial-gradient(circle at 2px 2px, rgba(0, 242, 255, 0.05) 1px, transparent 0);
+            background-size: 32px 32px;
+        }
+        .cyan-glow {
+            text-shadow: 0 0 15px rgba(0, 219, 231, 0.6);
+        }
+        .btn-glow {
+            box-shadow: inset 0 0 10px rgba(0, 242, 255, 0.1), 0 0 5px rgba(0, 242, 255, 0.05);
+        }
+        .btn-glow:hover {
+            box-shadow: inset 0 0 20px rgba(0, 242, 255, 0.2), 0 0 12px rgba(0, 242, 255, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body-md overflow-hidden min-h-screen selection:bg-primary-container/30">
+<!-- Background Layer with Blurred Board Preview -->
+<div class="fixed inset-0 z-0">
+<div class="absolute inset-0 bg-gradient-to-b from-surface-container-lowest/80 via-surface-container-lowest/40 to-surface-container-lowest/90 z-10"></div>
+<img alt="Tactical Map Background" class="w-full h-full object-cover blur-md opacity-30 scale-110" data-alt="A cinematic top-down view of a futuristic tactical hexagonal battlefield. The scene is shrouded in a misty atmosphere with deep charcoal tiles and glowing cyan grid lines. Dim volumetric lighting highlights geometric structures and mechanical units, creating a professional-grade military simulation aesthetic with a cold, calculated mood and high-tech instrumentation feel." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCOlWk9-Tj2m1Ei3AhhxVed6bKkhPaHrWJ1ESJ5NNzr5-hyAdxY_u7sLS76U9gCPRmDBbU00QKisHEXf9F_yrRaPvHZuZJXHLJHvybxDqVyHi7EIcf3aeuOD2bDpr4Oi2aNo-hswyn69rxYyaQA-A07vEBsCaPJIQTOgMHQG9MMf6l3PnlPh0j4PChefE_6cZUiCW05Ifd9dwF3JqIC9Pj49DoTJesYsdA1c5X-wx6N38pIT9c_Aw8tydN3vnccs-ArdIbZnX-LOQI"/>
+<div class="absolute inset-0 hex-bg pointer-events-none opacity-40 z-20"></div>
+</div>
+<!-- Main Content Canvas -->
+<main class="relative z-30 flex flex-col items-center justify-center min-h-screen w-full px-container-padding">
+<!-- Header Branding -->
+<div class="text-center mb-16">
+<h1 class="font-h1-display text-h1-display text-surface-tint cyan-glow tracking-tighter mb-2">
+                HEXAGONSBESTAGONS
+            </h1>
+<div class="flex items-center justify-center gap-2 text-on-surface-variant font-data-mono text-label-caps">
+<span class="w-2 h-2 bg-primary-container inline-block"></span>
+                TACTICAL COMMAND INTERFACE v0.7.2
+            </div>
+</div>
+<!-- Central Menu Options -->
+<nav class="flex flex-col gap-4 w-full max-w-sm">
+<!-- START GAME -->
+<button class="group flex items-center justify-between border border-primary-container/50 bg-surface-container-low px-8 py-5 transition-all duration-300 hover:border-primary-container hover:bg-primary-container/5 active:scale-[0.98] btn-glow">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary-fixed-dim" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span class="font-label-caps text-h2-header text-primary tracking-widest">START GAME</span>
+</div>
+<span class="material-symbols-outlined opacity-0 group-hover:opacity-100 transition-opacity text-primary-fixed-dim">chevron_right</span>
+</button>
+<!-- NEW GAME SETTINGS -->
+<button class="group flex items-center justify-between border border-outline-variant bg-surface-container-low/60 px-8 py-5 transition-all duration-300 hover:border-on-surface-variant hover:bg-surface-container-high active:scale-[0.98]">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface-variant">settings_suggest</span>
+<span class="font-label-caps text-data-mono text-on-surface-variant tracking-widest group-hover:text-on-surface">NEW GAME SETTINGS</span>
+</div>
+</button>
+<!-- MAP EDITOR -->
+<button class="group flex items-center justify-between border border-outline-variant bg-surface-container-low/60 px-8 py-5 transition-all duration-300 hover:border-on-surface-variant hover:bg-surface-container-high active:scale-[0.98]">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface-variant">grid_view</span>
+<span class="font-label-caps text-data-mono text-on-surface-variant tracking-widest group-hover:text-on-surface">MAP EDITOR</span>
+</div>
+</button>
+<!-- AUTHORED MAPS -->
+<button class="group flex items-center justify-between border border-outline-variant bg-surface-container-low/60 px-8 py-5 transition-all duration-300 hover:border-on-surface-variant hover:bg-surface-container-high active:scale-[0.98]">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface-variant">map</span>
+<span class="font-label-caps text-data-mono text-on-surface-variant tracking-widest group-hover:text-on-surface">AUTHORED MAPS</span>
+</div>
+</button>
+</nav>
+<!-- Small Status Footer -->
+<footer class="absolute bottom-12 flex flex-col items-center gap-2">
+<div class="flex items-center gap-element-gap opacity-50">
+<div class="h-[1px] w-8 bg-outline-variant"></div>
+<div class="text-on-surface-variant font-data-mono text-[10px] tracking-[0.3em] uppercase">
+                    Connection: Optimal | Sector: 7-G | Latency: 12ms
+                </div>
+<div class="h-[1px] w-8 bg-outline-variant"></div>
+</div>
+<div class="font-data-mono text-[9px] text-outline-variant tracking-tight">
+                AUTHENTICATED AS COMMANDER_ALPHA_01
+            </div>
+</footer>
+</main>
+<!-- Tactical Overlay Corner Accents -->
+<div class="fixed top-0 left-0 p-8 z-40 pointer-events-none opacity-30">
+<div class="w-12 h-12 border-t-2 border-l-2 border-primary-container/40"></div>
+</div>
+<div class="fixed top-0 right-0 p-8 z-40 pointer-events-none opacity-30">
+<div class="w-12 h-12 border-t-2 border-r-2 border-primary-container/40"></div>
+</div>
+<div class="fixed bottom-0 left-0 p-8 z-40 pointer-events-none opacity-30">
+<div class="w-12 h-12 border-b-2 border-l-2 border-primary-container/40"></div>
+</div>
+<div class="fixed bottom-0 right-0 p-8 z-40 pointer-events-none opacity-30">
+<div class="w-12 h-12 border-b-2 border-r-2 border-primary-container/40"></div>
+</div>
+</body></html>
