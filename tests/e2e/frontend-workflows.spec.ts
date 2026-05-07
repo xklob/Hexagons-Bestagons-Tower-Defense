@@ -51,6 +51,18 @@ test("desktop setup hub starts as a simple menu and changes generated/authored m
   await clickAction(page, "hub-panel", { panel: "menu" });
   await chooseSquareRadiusTwo(page);
   const state = await readState(page);
+  const settingsBox = await page.locator(".setup-settings-panel:visible").boundingBox();
+  const previewBox = await page.locator(".setup-map-preview-panel:visible").boundingBox();
+  const preview = page.locator(".setup-map-preview-panel:visible");
+
+  expect(settingsBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  expect(previewBox!.x).toBeGreaterThan(settingsBox!.x + settingsBox!.width - 8);
+  expect(Math.abs(previewBox!.height - settingsBox!.height)).toBeLessThanOrEqual(2);
+  await expect(preview).toContainText("Map Preview");
+  await expect(preview.locator(".setup-preview-stats")).toContainText("Square");
+  await expect(preview.locator(".setup-preview-stats")).toContainText("2");
+  expect(await preview.locator(".setup-preview-tile").count()).toBe(state.snapshot.board.tiles.length);
   expect(state.setup.setupMode).toBe("generated");
   expect(state.snapshot.board.mapSettings).toEqual({ shape: "square", radius: 2 });
 });

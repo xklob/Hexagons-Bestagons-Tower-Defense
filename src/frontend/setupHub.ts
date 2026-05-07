@@ -2,11 +2,13 @@
  * Main-menu setup hub for EDHB's browser frontend.
  *
  * `SetupHub` owns the DOM shown before gameplay starts: the simple centered
- * main menu, generated-map settings, authored-map selection, editor entry, and
- * setup utility actions. It routes button intent back to `FrontendGameApp` and
- * never creates gameplay commands or mutates backend state directly.
+ * main menu, generated-map settings with a snapshot-backed map preview,
+ * authored-map selection, editor entry, and setup utility actions. It routes
+ * button intent back to `FrontendGameApp` and never creates gameplay commands
+ * or mutates backend state directly.
  */
 
+import type { BoardSnapshot, BoardTileSnapshot, Vec2 } from "../index.js";
 import { buildCommandShellViewModel } from "./commandShellState.js";
 import {
   EDITOR_TOOLS,
@@ -43,7 +45,7 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
     const viewModel = buildCommandShellViewModel(state);
 
     this.root.className = `setup-hub is-${this.activePanel}`;
-    this.root.replaceChildren(this.createPanel(viewModel));
+    this.root.replaceChildren(this.createPanel(viewModel, state.snapshot.board));
   }
 
   /** Returns the hub to its first-screen menu before the next render. */
@@ -180,9 +182,9 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
   }
 
   /** Creates the active menu or secondary setup panel. */
-  private createPanel(viewModel: CommandShellViewModel): HTMLElement {
+  private createPanel(viewModel: CommandShellViewModel, board: BoardSnapshot): HTMLElement {
     if (this.activePanel === "settings") {
-      return this.createSettingsPanel(viewModel);
+      return this.createSettingsPanel(viewModel, board);
     }
 
     if (this.activePanel === "authored") {
@@ -214,24 +216,48 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
   }
 
   /** Creates generated-map settings behind the main-menu settings button. */
-  private createSettingsPanel(viewModel: CommandShellViewModel): HTMLElement {
-    return this.createSecondaryPanel("New Game Settings", "Choose the generated map used by Start Game.", [
-      createText("span", "Generated map", "setup-panel-kicker"),
-      element(
-        "div",
-        "segmented-control setup-panel-shapes",
-        MAP_SHAPES.map((shape) =>
-          createButton(viewModel.setup.shapeLabel.toLowerCase() === shape ? "is-active" : "", labelShape(shape), "shape", viewModel.setup.unlocked, false, {
-            shape
-          })
-        )
-      ),
-      element("div", "setup-radius-control", [
-        createButton("secondary-action", "- Radius", "radius-minus", viewModel.setup.unlocked),
-        element("div", "setup-radius-value", [createText("span", "Radius"), createText("strong", viewModel.setup.radiusLabel)]),
-        createButton("secondary-action", "+ Radius", "radius-plus", viewModel.setup.unlocked)
+  private createSettingsPanel(viewModel: CommandShellViewModel, board: BoardSnapshot): HTMLElement {
+    return element("div", "setup-menu-shell setup-settings-shell", [
+      element("section", "setup-panel setup-settings-panel", [
+        createText("h1", "New Game Settings"),
+        createText("p", "Choose the generated map used by Start Game.", "setup-menu-subtitle"),
+        createText("span", "Generated map", "setup-panel-kicker"),
+        element(
+          "div",
+          "segmented-control setup-panel-shapes",
+          MAP_SHAPES.map((shape) =>
+            createButton(viewModel.setup.shapeLabel.toLowerCase() === shape ? "is-active" : "", labelShape(shape), "shape", viewModel.setup.unlocked, false, {
+              shape
+            })
+          )
+        ),
+        element("div", "setup-radius-control", [
+          createButton("secondary-action", "- Radius", "radius-minus", viewModel.setup.unlocked),
+          element("div", "setup-radius-value", [createText("span", "Radius"), createText("strong", viewModel.setup.radiusLabel)]),
+          createButton("secondary-action", "+ Radius", "radius-plus", viewModel.setup.unlocked)
+        ]),
+        this.createPanelFooter("Start Game")
       ]),
-      this.createPanelFooter("Start Game")
+      this.createGeneratedMapPreviewPanel(viewModel, board)
+    ]);
+  }
+
+  /** Creates a same-sized preview card from the latest generated board snapshot. */
+  private createGeneratedMapPreviewPanel(viewModel: CommandShellViewModel, board: BoardSnapshot): HTMLElement {
+    const settings = board.mapSettings;
+
+    return element("section", "setup-panel setup-map-preview-panel", [
+      createText("span", "Live preview", "setup-panel-kicker"),
+      createText("h1", "Map Preview"),
+      createText("p", "Updates as generated settings change.", "setup-menu-subtitle"),
+      element("div", "setup-map-preview-frame", [createMapPreviewSvg(board)]),
+      createPreviewLegend(),
+      element("div", "setup-preview-stats", [
+        createPreviewStat("Shape", settings ? labelShape(settings.shape) : board.mapSource.label),
+        createPreviewStat("Radius", settings?.radius.toString() ?? "-"),
+        createPreviewStat("Tiles", board.tiles.length.toString()),
+        createPreviewStat("Path", board.currentPath.length.toString())
+      ])
     ]);
   }
 
@@ -308,6 +334,172 @@ function createMenuButton(label: string, action: string, iconClass: string, data
     element("span", `setup-menu-icon ${iconClass}`),
     createText("strong", label)
   ]);
+}
+
+/** Creates the SVG mini-map shown beside generated-map settings. */
+function createMapPreviewSvg(board: BoardSnapshot): SVGSVGElement {
+  const svg = createSvgElement<SVGSVGElement>("svg", "setup-map-preview-svg");
+  svg.setAttribute("viewBox", "0 0 320 240");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${board.mapSource.label} generated map preview`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+  if (board.tiles.length === 0) {
+    const emptyText = createSvgElement<SVGTextElement>("text", "setup-preview-empty");
+    emptyText.setAttribute("x", "160");
+    emptyText.setAttribute("y", "124");
+    emptyText.setAttribute("text-anchor", "middle");
+    emptyText.textContent = "No map tiles";
+    svg.append(emptyText);
+    return svg;
+  }
+
+  const bounds = getPreviewBounds(board.tiles, board.tileRadius);
+  const scale = getPreviewScale(bounds);
+  const pathTileIds = new Set(board.currentPath);
+  const tilesById = new Map(board.tiles.map((tile) => [tile.id, tile]));
+  const routePoints = board.currentPath.flatMap((tileId) => {
+    const tile = tilesById.get(tileId);
+
+    return tile ? [formatPreviewPoint(toPreviewPoint(tile.center, bounds, scale))] : [];
+  });
+
+  if (routePoints.length > 1) {
+    const route = createSvgElement<SVGPolylineElement>("polyline", "setup-preview-route");
+    route.setAttribute("points", routePoints.join(" "));
+    svg.append(route);
+  }
+
+  for (const tile of [...board.tiles].sort(comparePreviewTiles)) {
+    const center = toPreviewPoint(tile.center, bounds, scale);
+    const polygon = createSvgElement<SVGPolygonElement>("polygon", getPreviewTileClass(tile, board, pathTileIds));
+    polygon.setAttribute("points", hexPolygonPoints(center, Math.max(4, board.tileRadius * scale * 0.84)));
+    polygon.setAttribute("data-tile-id", tile.id);
+    svg.append(polygon);
+  }
+
+  return svg;
+}
+
+/** Computes the board bounds including one tile radius of breathing room. */
+function getPreviewBounds(tiles: readonly BoardTileSnapshot[], tileRadius: number): { minX: number; minY: number; width: number; height: number } {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+
+  for (const tile of tiles) {
+    minX = Math.min(minX, tile.center.x - tileRadius);
+    minY = Math.min(minY, tile.center.y - tileRadius);
+    maxX = Math.max(maxX, tile.center.x + tileRadius);
+    maxY = Math.max(maxY, tile.center.y + tileRadius);
+  }
+
+  return {
+    minX,
+    minY,
+    width: Math.max(1, maxX - minX),
+    height: Math.max(1, maxY - minY)
+  };
+}
+
+/** Returns a scale that fits the full board inside the preview view box. */
+function getPreviewScale(bounds: { width: number; height: number }): number {
+  const horizontalScale = 276 / bounds.width;
+  const verticalScale = 196 / bounds.height;
+
+  return Math.min(horizontalScale, verticalScale);
+}
+
+/** Converts a world-space tile center to SVG preview coordinates. */
+function toPreviewPoint(point: Vec2, bounds: { minX: number; minY: number; width: number; height: number }, scale: number): Vec2 {
+  const renderedWidth = bounds.width * scale;
+  const renderedHeight = bounds.height * scale;
+
+  return {
+    x: (320 - renderedWidth) / 2 + (point.x - bounds.minX) * scale,
+    y: (240 - renderedHeight) / 2 + (point.y - bounds.minY) * scale
+  };
+}
+
+/** Sorts tiles so upper rows draw first and later rows can overlap cleanly. */
+function comparePreviewTiles(a: BoardTileSnapshot, b: BoardTileSnapshot): number {
+  return a.center.y - b.center.y || a.center.x - b.center.x;
+}
+
+/** Builds semantic CSS classes for one preview tile. */
+function getPreviewTileClass(tile: BoardTileSnapshot, board: BoardSnapshot, pathTileIds: ReadonlySet<string>): string {
+  const classes = ["setup-preview-tile"];
+
+  if (pathTileIds.has(tile.id)) {
+    classes.push("is-path");
+  }
+
+  if (!tile.buildable) {
+    classes.push("is-fixed");
+  }
+
+  if (tile.blocked) {
+    classes.push("is-blocked");
+  }
+
+  if (tile.id === board.entranceTileId) {
+    classes.push("is-entrance");
+  }
+
+  if (tile.id === board.goalTileId) {
+    classes.push("is-goal");
+  }
+
+  return classes.join(" ");
+}
+
+/** Formats one SVG point with stable, compact decimals. */
+function formatPreviewPoint(point: Vec2): string {
+  return `${point.x.toFixed(2)},${point.y.toFixed(2)}`;
+}
+
+/** Returns six pointy-top hex vertices in the SVG point-list format. */
+function hexPolygonPoints(center: Vec2, radius: number): string {
+  const points: string[] = [];
+
+  for (let side = 0; side < 6; side += 1) {
+    const angle = (Math.PI / 180) * (60 * side - 30);
+    points.push(formatPreviewPoint({ x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }));
+  }
+
+  return points.join(" ");
+}
+
+/** Creates a namespaced SVG element with optional classes. */
+function createSvgElement<TElement extends SVGElement>(tagName: string, className = ""): TElement {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tagName) as TElement;
+
+  if (className) {
+    node.setAttribute("class", className);
+  }
+
+  return node;
+}
+
+/** Creates the small legend explaining preview colors. */
+function createPreviewLegend(): HTMLElement {
+  return element("div", "setup-preview-legend", [
+    createPreviewLegendItem("Path", "is-path"),
+    createPreviewLegendItem("Buildable", "is-buildable"),
+    createPreviewLegendItem("Entrance", "is-entrance"),
+    createPreviewLegendItem("Goal", "is-goal")
+  ]);
+}
+
+/** Creates one color-key row for the map preview legend. */
+function createPreviewLegendItem(label: string, className: string): HTMLElement {
+  return element("span", "setup-preview-legend-item", [element("i", className), document.createTextNode(label)]);
+}
+
+/** Creates one compact map-preview metadata cell. */
+function createPreviewStat(label: string, value: string): HTMLElement {
+  return element("div", "", [createText("span", label), createText("strong", value)]);
 }
 
 /** Parses a setup-hub panel id from delegated button metadata. */
