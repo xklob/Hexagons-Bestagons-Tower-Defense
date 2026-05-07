@@ -57,6 +57,7 @@ export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot, boardTileRa
   if (tower.attackKind === "missile") {
     rows.push(
       ["Speed", formatOptionalBoardSpeed(tower.projectileSpeed, boardTileRadius)],
+      ["Turn", formatOptionalTurnRate(tower.projectileTurnRate)],
       ["Splash", formatOptionalBoardDistance(tower.splashRadius, boardTileRadius)],
       ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
     );
@@ -112,6 +113,7 @@ export function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], c
   if (tower.attackKind === "missile") {
     rows.push(
       ["Speed", formatOptionalBoardSpeed(tower.projectileSpeed, boardTileRadius)],
+      ["Turn", formatOptionalTurnRate(tower.projectileTurnRate)],
       ["Splash", formatOptionalBoardDistance(tower.splashRadius, boardTileRadius)],
       ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
     );
@@ -173,6 +175,11 @@ export function formatOptionalBoardDistance(value: number | null | undefined, bo
 /** Formats an optional per-second backend speed in board-relative display units. */
 export function formatOptionalBoardSpeed(value: number | null | undefined, boardTileRadius: number): string {
   return value === null || value === undefined ? "-" : `${formatBoardDistance(value, boardTileRadius)}/s`;
+}
+
+/** Formats an optional missile turn rate from radians into degrees per second. */
+export function formatOptionalTurnRate(value: number | null | undefined): string {
+  return value === null || value === undefined ? "-" : `${Math.round((value * 180) / Math.PI)} deg/s`;
 }
 
 /** Formats a numeric stat with its next upgrade value when a preview exists. */

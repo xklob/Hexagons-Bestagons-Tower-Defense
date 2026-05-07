@@ -1,10 +1,10 @@
 /**
  * Route-aware initial projectile aiming for non-instant tower attacks.
  *
- * Basic bullets and current missiles still fly as free, non-homing projectiles
- * after launch. This module only chooses the direction at fire time by walking
- * the selected enemy's current route and finding the first future point where a
- * fixed-speed projectile can meet that enemy.
+ * Basic bullets use this as their full fixed-velocity travel direction.
+ * Missiles use the same route-aware launch direction, then the later projectile
+ * steering system bends them after launch. This module stays pure: it only
+ * finds the first future point where a fixed-speed projectile can meet an enemy.
  */
 
 import { add, copyVec2, distance, dot, normalize, scale, subtract } from "../math/vector.js";
@@ -12,7 +12,7 @@ import type { BoardState, EnemyState, Vec2 } from "../game/types.js";
 
 const EPSILON = 0.000001;
 
-/** The aiming result used by combat when creating one fixed-velocity projectile. */
+/** The aiming result used by combat when creating one launched projectile. */
 export interface ProjectileAimSolution {
   direction: Vec2;
   aimPoint: Vec2;

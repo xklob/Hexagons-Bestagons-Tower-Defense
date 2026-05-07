@@ -364,9 +364,10 @@ function makeTower(id: string, towerType: TowerTypeId, position: Vec2, range: nu
       attack: {
         kind: "missile",
         damage: 16,
-        projectileSpeed: 190,
+        projectileSpeed: 140,
         projectileRadius: 6,
         projectileMaxAge: 10,
+        projectileTurnRate: 4,
         splashRadius: 44
       }
     };
@@ -401,9 +402,11 @@ function makeProjectile(position: Vec2, velocity: Vec2, damage: number): Project
     id: "projectile-test",
     sourceTowerId: "tower-test",
     projectileType: "bullet",
+    targetEnemyId: null,
     position: { ...position },
     previousPosition: { ...position },
     velocity: { ...velocity },
+    turnRate: null,
     radius: 4,
     damage,
     age: 0,

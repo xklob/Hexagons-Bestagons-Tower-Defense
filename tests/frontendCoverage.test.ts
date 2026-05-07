@@ -170,7 +170,7 @@ describe("command-shell formatter and element branches", () => {
 
     expect(buildTowerStatRows({ ...snapshot.towerCatalog[0]!, projectileSpeed: null, projectileRadius: null, projectileMaxAge: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
     expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "laser")!, beamWidth: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
-    expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "missile")!, projectileSpeed: null, splashRadius: null, projectileMaxAge: null, canAfford: false }, snapshot.board.tileRadius).map(([, value]) => value)).toEqual(expect.arrayContaining(["-", "no"]));
+    expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "missile")!, projectileSpeed: null, projectileTurnRate: null, splashRadius: null, projectileMaxAge: null, canAfford: false }, snapshot.board.tileRadius).map(([, value]) => value)).toEqual(expect.arrayContaining(["-", "no"]));
     expect(buildTowerStatRows(snapshot.towerCatalog.find((tower) => tower.attackKind === "wall")!, snapshot.board.tileRadius)).toEqual([
       ["Cost", "3"],
       ["Role", "Blocker"],
@@ -188,7 +188,7 @@ describe("command-shell formatter and element branches", () => {
       makePlacedTower("basic", "bullet", { projectileSpeed: null, projectileRadius: null, projectileMaxAge: null }),
       makePlacedTower("basic", "bullet", { effectiveFireRate: 2 }),
       makePlacedTower("laser", "laser", { beamWidth: null }),
-      makePlacedTower("missile", "missile", { projectileSpeed: null, splashRadius: null, projectileMaxAge: null }),
+      makePlacedTower("missile", "missile", { projectileSpeed: null, projectileTurnRate: null, splashRadius: null, projectileMaxAge: null }),
       makePlacedTower("boost", "boost", { damage: null, fireRate: 0, effectiveFireRate: 1.5, fireRateMultiplier: 1.25, nextUpgradePreview: { fireRateMultiplier: 1.5 } as never }),
       makePlacedTower("wall", "wall", { conversionOptions: [{ targetTowerType: "basic", cost: 7, canAfford: true }] })
     ];
@@ -689,6 +689,7 @@ function makePlacedTower(
     projectileSpeed: attackKind === "bullet" || attackKind === "missile" ? 20 : null,
     projectileRadius: attackKind === "bullet" ? 2 : null,
     projectileMaxAge: attackKind === "bullet" || attackKind === "missile" ? 4 : null,
+    projectileTurnRate: attackKind === "missile" ? 4 : null,
     beamWidth: attackKind === "laser" ? 4 : null,
     splashRadius: attackKind === "missile" ? 32 : null,
     upgradeCost: 15,

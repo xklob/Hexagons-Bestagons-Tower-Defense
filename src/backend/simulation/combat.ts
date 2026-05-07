@@ -32,7 +32,8 @@ export function updateTowerCooldowns(state: GameState, dt: number): void {
 /**
  * Lets ready towers choose targets and perform their attack behavior.
  *
- * Basic and missile towers launch free, non-homing projectiles. Laser towers
+ * Basic towers launch fixed-velocity bullets. Missile towers launch projectiles
+ * that remember a sticky target for the separate steering phase. Laser towers
  * queue immediate line damage. Boost towers never attack directly.
  */
 export function fireReadyTowers(state: GameState): void {
@@ -98,9 +99,11 @@ function fireProjectile(state: GameState, tower: TowerState, target: EnemyState)
     id: nextEntityId(state, "projectile"),
     sourceTowerId: tower.id,
     projectileType: tower.attack.kind === "missile" ? "missile" : "bullet",
+    targetEnemyId: tower.attack.kind === "missile" ? target.id : null,
     position: copyVec2(tower.position),
     previousPosition: copyVec2(tower.position),
     velocity: scale(direction, tower.attack.projectileSpeed),
+    turnRate: tower.attack.kind === "missile" ? tower.attack.projectileTurnRate : null,
     radius: tower.attack.projectileRadius,
     damage: tower.attack.damage,
     age: 0,

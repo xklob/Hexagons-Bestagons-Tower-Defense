@@ -161,9 +161,10 @@ export const DEFAULT_GAME_CONTENT = {
       attack: {
         kind: "missile",
         damage: 16,
-        projectileSpeed: 190,
+        projectileSpeed: 140,
         projectileRadius: 6,
         projectileMaxAge: 10,
+        projectileTurnRate: 4,
         splashRadius: 44
       }
     },

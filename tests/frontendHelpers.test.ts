@@ -33,6 +33,7 @@ import {
   formatBoardDistance,
   formatBoostUpgrade,
   formatFireRate,
+  formatOptionalTurnRate,
   formatTargetMode,
   formatUpgradeNumber,
   formatWaveComposition
@@ -88,6 +89,8 @@ describe("frontend stat formatting", () => {
     expect(formatBoostUpgrade(1.25, 1.5, true)).toBe("+25%>+50%");
     expect(formatBoostUpgrade(null, 1.5, false)).toBe("-");
     expect(formatBoardDistance(128, 32)).toBe("20");
+    expect(formatOptionalTurnRate(4)).toBe("229 deg/s");
+    expect(formatOptionalTurnRate(null)).toBe("-");
     expect(formatTargetMode("strongest")).toBe("Strongest");
     expect(formatWaveComposition([
       { enemyType: "support", enemyCount: 2 },

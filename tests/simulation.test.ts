@@ -22,6 +22,7 @@ import { DEFAULT_GAME_CONTENT, getWaveEnemyCount } from "../src/backend/game/con
 import { createDefaultTowerTargeting } from "../src/backend/game/towerTargeting.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
 import { calculateProjectileAim } from "../src/backend/simulation/projectileAiming.js";
+import { steerHomingProjectiles } from "../src/backend/simulation/projectileSteering.js";
 import type { EnemyState, EnemyTypeId, GameState, ProjectileState, RunStatus, TowerState, TowerTargetMode, TowerTypeId, Vec2 } from "../src/backend/game/types.js";
 
 /** Verifies deterministic map generation before simulation systems consume the board. */
@@ -414,7 +415,14 @@ describe("hex pathing and tower builds", () => {
       projectileSpeed: 260,
       projectileRadius: 4,
       projectileMaxAge: 10,
+      projectileTurnRate: null,
       canAfford: true
+    });
+    expect(run.getSnapshot().towerCatalog.find((tower) => tower.towerType === "missile")).toMatchObject({
+      attackKind: "missile",
+      projectileSpeed: 140,
+      projectileTurnRate: 4,
+      splashRadius: 44
     });
 
     run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "content-tower" });
@@ -433,6 +441,7 @@ describe("hex pathing and tower builds", () => {
       projectileSpeed: 260,
       projectileRadius: 4,
       projectileMaxAge: 10,
+      projectileTurnRate: null,
       beamWidth: null,
       splashRadius: null,
       fireRateMultiplier: null,
@@ -1360,7 +1369,7 @@ describe("projectile leading", () => {
   });
 
   it("uses led missile aim while preserving ordinary splash-on-collision behavior", () => {
-    // The missile starts by aiming ahead, then remains a fixed-velocity projectile until swept collision hits.
+    // The missile starts by aiming ahead and then uses the homing system without changing splash damage authority.
     const state = createCollisionState([
       {
         ...makeEnemy("missile-target", { x: 100, y: 0 }),
@@ -1393,6 +1402,91 @@ describe("projectile leading", () => {
 
   it("keeps led projectile runs deterministic for identical command streams", () => {
     expect(JSON.stringify(runLedProjectileTrace())).toBe(JSON.stringify(runLedProjectileTrace()));
+  });
+});
+
+/** Verifies live missile steering before projectile movement and collision run. */
+describe("projectile steering", () => {
+  it("turns a homing missile toward its target by no more than the tick turn cap", () => {
+    const state = createCollisionState([makeEnemy("target", { x: 100, y: 100 })]);
+    const missile = makeHomingMissile({ x: 0, y: 0 }, { x: 100, y: 0 }, "target", 1);
+
+    state.projectiles.push(missile);
+    steerHomingProjectiles(state, 0.25);
+
+    expect(missile.targetEnemyId).toBe("target");
+    expect(missile.velocity.x).toBeCloseTo(Math.cos(0.25) * 100);
+    expect(missile.velocity.y).toBeCloseTo(Math.sin(0.25) * 100);
+    expect(Math.hypot(missile.velocity.x, missile.velocity.y)).toBeCloseTo(100);
+  });
+
+  it("keeps a sticky target while that enemy remains active even when another enemy is closer", () => {
+    const state = createCollisionState([
+      makeEnemy("sticky", { x: 100, y: 0 }),
+      makeEnemy("closer", { x: 0, y: 10 })
+    ]);
+    const missile = makeHomingMissile({ x: 0, y: 0 }, { x: 100, y: 0 }, "sticky", 4);
+
+    state.projectiles.push(missile);
+    steerHomingProjectiles(state, FIXED_DT);
+
+    expect(missile.targetEnemyId).toBe("sticky");
+  });
+
+  it("re-acquires the closest active enemy after the stored target is gone", () => {
+    const oldTarget = { ...makeEnemy("old-target", { x: 5, y: 0 }), dead: true };
+    const state = createCollisionState([
+      oldTarget,
+      makeEnemy("far", { x: 100, y: 0 }),
+      makeEnemy("close", { x: 20, y: 0 })
+    ]);
+    const missile = makeHomingMissile({ x: 0, y: 0 }, { x: 100, y: 0 }, "old-target", 4);
+
+    state.projectiles.push(missile);
+    steerHomingProjectiles(state, FIXED_DT);
+
+    expect(missile.targetEnemyId).toBe("close");
+  });
+
+  it("loiters clockwise and clears its target when no active enemies exist", () => {
+    const state = createCollisionState([]);
+    const missile = makeHomingMissile({ x: 0, y: 0 }, { x: 100, y: 0 }, "missing", 2);
+
+    state.projectiles.push(missile);
+    steerHomingProjectiles(state, 0.5);
+
+    expect(missile.targetEnemyId).toBeNull();
+    expect(missile.velocity.x).toBeCloseTo(Math.cos(1) * 100);
+    expect(missile.velocity.y).toBeCloseTo(Math.sin(1) * 100);
+  });
+
+  it("exposes missile turn rates and live target ids through public snapshots", () => {
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "missile", commandId: "missile" });
+    run.tick();
+    expect(run.getSnapshot().towers[0]).toMatchObject({
+      towerType: "missile",
+      projectileSpeed: 140,
+      projectileTurnRate: 4,
+      splashRadius: 44
+    });
+
+    run.enqueueCommand({ type: "startRun", commandId: "start" });
+    run.tick();
+
+    for (let i = 0; i < 180 && run.getSnapshot().projectiles.length === 0; i += 1) {
+      run.tick();
+    }
+
+    expect(run.getSnapshot().projectiles[0]).toMatchObject({
+      projectileType: "missile",
+      targetEnemyId: expect.stringMatching(/^enemy-/)
+    });
+  });
+
+  it("keeps homing missile traces deterministic for identical command streams", () => {
+    expect(JSON.stringify(runHomingMissileTrace())).toBe(JSON.stringify(runHomingMissileTrace()));
   });
 });
 
@@ -1766,6 +1860,44 @@ function runLedProjectileTrace(): Array<{
   return trace;
 }
 
+/** Runs a focused homing missile setup and returns target plus motion data for replay comparison. */
+function runHomingMissileTrace(): Array<{
+  tick: number;
+  targetEnemyId: string | null;
+  projectilePosition: Vec2 | null;
+  projectileVelocity: Vec2 | null;
+}> {
+  const state = createCollisionState([
+    {
+      ...makeEnemy("homing-target", { x: 100, y: 0 }),
+      speed: 40,
+      route: ["homing-end"]
+    }
+  ]);
+  const simulation = new Simulation();
+  const trace: Array<{
+    tick: number;
+    targetEnemyId: string | null;
+    projectilePosition: Vec2 | null;
+    projectileVelocity: Vec2 | null;
+  }> = [];
+
+  addRouteTile(state, "homing-end", { x: 100, y: 80 });
+  state.towers.push(makeTower("tower-missile", "missile", { x: 0, y: 0 }, 200));
+
+  for (let tick = 0; tick < 80; tick += 1) {
+    simulation.tick(state, [], FIXED_DT);
+    trace.push({
+      tick,
+      targetEnemyId: state.projectiles[0]?.targetEnemyId ?? null,
+      projectilePosition: state.projectiles[0] ? { ...state.projectiles[0].position } : null,
+      projectileVelocity: state.projectiles[0] ? { ...state.projectiles[0].velocity } : null
+    });
+  }
+
+  return trace;
+}
+
 /** Creates a run state where spawned enemies leak immediately so wave sequencing is fast to test. */
 function createFastLeakState(totalWaves: number, health = 1000): GameState {
   const state = createDefaultGameState();
@@ -1866,9 +1998,10 @@ function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y:
       attack: {
         kind: "missile",
         damage: 16,
-        projectileSpeed: 190,
+        projectileSpeed: 140,
         projectileRadius: 6,
         projectileMaxAge: 10,
+        projectileTurnRate: 4,
         splashRadius: 44
       }
     };
@@ -1926,13 +2059,33 @@ function makeProjectile(
     id: "projectile-test",
     sourceTowerId: "tower-test",
     projectileType: "bullet",
+    targetEnemyId: null,
     position: { ...position },
     previousPosition: { ...position },
     velocity,
+    turnRate: null,
     radius: 4,
     damage,
     age: 0,
     maxAge: 2,
     destroyed: false
+  };
+}
+
+/** Builds a caller-controlled missile projectile for direct steering tests. */
+function makeHomingMissile(
+  position: { x: number; y: number },
+  velocity: { x: number; y: number },
+  targetEnemyId: string | null,
+  turnRate: number
+): ProjectileState {
+  return {
+    ...makeProjectile(position, velocity, 16),
+    projectileType: "missile",
+    targetEnemyId,
+    turnRate,
+    radius: 6,
+    maxAge: 10,
+    splashRadius: 44
   };
 }
