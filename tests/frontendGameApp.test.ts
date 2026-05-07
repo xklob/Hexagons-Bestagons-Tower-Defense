@@ -9,7 +9,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Application } from "pixi.js";
-import type { TileId, TowerTargetMode, TowerTypeId } from "../src/index.js";
+import type { RunSnapshot, TileId, TowerTargetMode, TowerTypeId } from "../src/index.js";
 import { FrontendGameApp } from "../src/frontend/gameApp.js";
 import type { CommandShellCallbacks, CommandShellRenderState } from "../src/frontend/types.js";
 
@@ -126,6 +126,48 @@ describe("FrontendGameApp coordinator", () => {
     harness.shell.callbacks.resetRun();
     expect(harness.frontend.readTestState()).toMatchObject({ paused: false, selectedTileId: null });
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
+  });
+
+  it("builds while paused without advancing combat until resume", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.shell.callbacks.startRun();
+    advanceRunningFrames(harness, 5);
+    harness.shell.callbacks.togglePause();
+
+    const pausedState = harness.frontend.readTestState();
+    const pausedTick = pausedState.snapshot.tick;
+    const laserBuildTileId = findLaserBuildTile(pausedState.snapshot);
+
+    harness.shell.callbacks.chooseTowerType("laser");
+    harness.clickTile(laserBuildTileId);
+    harness.shell.callbacks.buildSelectedTower();
+
+    const afterBuild = harness.frontend.readTestState();
+    expect(afterBuild.paused).toBe(true);
+    expect(afterBuild.snapshot.tick).toBe(pausedTick);
+    expect(afterBuild.snapshot.time).toBe(pausedState.snapshot.time);
+    expect(afterBuild.snapshot.towers).toContainEqual(
+      expect.objectContaining({
+        tileId: laserBuildTileId,
+        towerType: "laser"
+      })
+    );
+    expect(afterBuild.snapshot.combatEffects).toHaveLength(0);
+
+    harness.tick(500);
+    expect(harness.frontend.readTestState().snapshot.tick).toBe(pausedTick);
+    expect(harness.frontend.readTestState().snapshot.combatEffects).toHaveLength(0);
+
+    harness.shell.callbacks.togglePause();
+    harness.tick(100);
+    expect(harness.frontend.readTestState().snapshot.tick).toBeGreaterThan(pausedTick);
+    expect(harness.frontend.readTestState().snapshot.combatEffects).toContainEqual(
+      expect.objectContaining({
+        effectType: "laser"
+      })
+    );
   });
 
   it("resets automatic shell render throttling when replacing the run controller", async () => {
@@ -332,6 +374,28 @@ function advanceRunningFrames(harness: AppHarness, frameCount: number): void {
   for (let frame = 0; frame < frameCount; frame += 1) {
     harness.tick(17);
   }
+}
+
+function findLaserBuildTile(snapshot: RunSnapshot): TileId {
+  const activeEnemy = snapshot.enemies.find((enemy) => !enemy.dead && !enemy.reachedGoal);
+  const laserTower = snapshot.towerCatalog.find((tower) => tower.towerType === "laser");
+
+  if (!activeEnemy || !laserTower) {
+    throw new Error("Expected an active enemy and laser tower catalog entry.");
+  }
+
+  const candidate = snapshot.board.tiles.find((tile) => {
+    const isOpenBuildableTile = tile.buildable && !tile.blocked && tile.id !== activeEnemy.currentTileId;
+    const distanceToEnemy = Math.hypot(tile.center.x - activeEnemy.position.x, tile.center.y - activeEnemy.position.y);
+
+    return isOpenBuildableTile && !snapshot.board.currentPath.includes(tile.id) && distanceToEnemy <= laserTower.range;
+  });
+
+  if (!candidate) {
+    throw new Error("Expected an open non-path tile in laser range of the active enemy.");
+  }
+
+  return candidate.id;
 }
 
 function mockProjectFetches(): void {

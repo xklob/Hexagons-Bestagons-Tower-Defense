@@ -2,8 +2,9 @@
  * Public run-control facade for the headless simulation.
  *
  * The rest of the simulation mutates `GameState` directly, but callers should
- * use this controller instead: enqueue commands, advance a fixed or supplied
- * tick duration, and read the latest immutable-facing snapshot.
+ * use this controller instead: enqueue commands, optionally apply them without
+ * advancing time, advance a fixed or supplied tick duration, and read the latest
+ * immutable-facing snapshot.
  */
 
 import { createDefaultGameState } from "./createDefaultGameState.js";
@@ -28,6 +29,19 @@ export class RunController {
   /** Queues a command so it is applied at the start of the next simulation tick. */
   enqueueCommand(command: GameCommand): void {
     this.commandQueue.push(command);
+  }
+
+  /**
+   * Applies queued commands without running autonomous simulation systems.
+   *
+   * This keeps command validation and mutation in the same backend boundary as a
+   * normal tick while letting paused browser workflows update snapshots without
+   * moving enemies, aging effects, cooling towers down, or firing ready towers.
+   */
+  applyQueuedCommands(): void {
+    const commands = this.commandQueue.splice(0);
+    this.simulation.applyCommands(this.state, commands);
+    this.snapshot = buildSnapshot(this.state);
   }
 
   /**

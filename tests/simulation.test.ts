@@ -711,6 +711,51 @@ describe("hex pathing and tower builds", () => {
     expect(run.getSnapshot().projectiles).toHaveLength(1);
   });
 
+  it("can apply queued tower commands without advancing combat systems", () => {
+    // Paused browser commands need backend validation without a full autonomous combat tick.
+    const state = createDefaultGameState();
+    const buildTile = Object.values(state.board.tiles).find(
+      (tile) => tile.buildable && !state.board.currentPath.includes(tile.id)
+    );
+
+    if (!buildTile) {
+      throw new Error("Expected default board to include an open non-path tower test tile.");
+    }
+
+    state.status = "running";
+    const enemy = makeEnemy("enemy-in-range", { x: buildTile.center.x + 64, y: buildTile.center.y });
+    enemy.currentTileId = state.board.entranceTileId;
+    enemy.route = [...state.board.currentPath];
+    state.enemies.push(enemy);
+    const run = new RunController(state);
+
+    run.enqueueCommand({ type: "buildTower", tileId: buildTile.id, towerType: "laser", commandId: "paused-laser" });
+    run.applyQueuedCommands();
+
+    expect(run.getSnapshot()).toMatchObject({
+      tick: 0,
+      time: 0,
+      towers: [
+        expect.objectContaining({
+          tileId: buildTile.id,
+          towerType: "laser"
+        })
+      ],
+      combatEffects: []
+    });
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "enemy-in-range")?.hp).toBe(18);
+
+    run.tick(FIXED_DT);
+
+    expect(run.getSnapshot().tick).toBe(1);
+    expect(run.getSnapshot().combatEffects).toContainEqual(
+      expect.objectContaining({
+        effectType: "laser"
+      })
+    );
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "enemy-in-range")?.hp).toBe(10);
+  });
+
   it("upgrades boost range and multiplier for nearby tower snapshots", () => {
     // Boost upgrades do not deal damage, but they should increase covered towers' actual fire rate.
     const run = new RunController();
