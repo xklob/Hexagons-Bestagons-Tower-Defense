@@ -105,7 +105,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
       if (section) {
         this.activeSection = section;
-        this.renderActiveMobileState();
+        this.renderActiveSectionState();
       }
 
       return;
@@ -389,8 +389,9 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   }
 
   /** Re-renders local section state after tab clicks. */
-  private renderActiveMobileState(): void {
+  private renderActiveSectionState(): void {
     if (this.latestViewModel) {
+      this.renderTopRail(this.latestViewModel);
       this.renderMobilePanel(this.latestViewModel);
       this.renderMobileTabs();
     }

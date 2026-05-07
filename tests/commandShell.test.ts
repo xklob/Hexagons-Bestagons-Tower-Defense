@@ -140,24 +140,31 @@ describe("command shell DOM routes", () => {
     const controller = new RunController();
 
     shell.render(makeRenderState(controller, null, "basic"));
+    expect(activeDesktopSection()).toBe("setup");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Setup");
 
     click("button[data-action='section'][data-section='build']");
+    expect(activeDesktopSection()).toBe("build");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
 
     click("button[data-action='section'][data-section='target']");
+    expect(activeDesktopSection()).toBe("target");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Priority order");
 
     click("button[data-action='section'][data-section='intel']");
+    expect(activeDesktopSection()).toBe("intel");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Intel");
 
     click("button[data-action='section'][data-section='walls']");
+    expect(activeDesktopSection()).toBe("walls");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Wall tools");
 
     click("button[data-action='section'][data-section='upgrades']");
+    expect(activeDesktopSection()).toBe("upgrades");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Tower");
 
     click("button[data-action='section'][data-section='setup']");
+    expect(activeDesktopSection()).toBe("setup");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Setup");
 
     shell.destroy();
@@ -340,6 +347,10 @@ function collectActions(): string[] {
     .map((button) => button.dataset.action ?? "")
     .filter(Boolean)
     .sort();
+}
+
+function activeDesktopSection(): string | undefined {
+  return document.querySelector<HTMLButtonElement>("#top-rail .desktop-tabs button.is-active")?.dataset.section;
 }
 
 function playableLineMap(): AuthoredMapDefinition {
