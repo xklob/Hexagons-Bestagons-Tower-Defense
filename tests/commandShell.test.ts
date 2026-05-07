@@ -110,7 +110,7 @@ describe("command shell DOM routes", () => {
     controller.tick(FIXED_DT);
     shell.render(makeRenderState(controller, selectedTile.id, "basic"));
 
-    click("button[data-action='section'][data-section='tower']");
+    click("button[data-action='section'][data-section='build']");
     click("button[data-action='upgrade']");
     click("button[data-action='sell']");
     click("button[data-action='section'][data-section='target']");
@@ -139,6 +139,7 @@ describe("command shell DOM routes", () => {
     click("button[data-action='section'][data-section='build']");
     expect(activeDesktopSection()).toBe("build");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
+    expect(document.querySelector("button[data-action='section'][data-section='tower']")).toBeNull();
 
     click("button[data-action='section'][data-section='target']");
     expect(activeDesktopSection()).toBe("target");
@@ -334,7 +335,7 @@ function collectActions(): string[] {
 }
 
 function activeDesktopSection(): string | undefined {
-  return document.querySelector<HTMLButtonElement>("#top-rail .desktop-tabs button.is-active")?.dataset.section;
+  return document.querySelector<HTMLButtonElement>("#detail-rail .sidebar-tabs button.is-active")?.dataset.section;
 }
 
 function playableLineMap(): AuthoredMapDefinition {

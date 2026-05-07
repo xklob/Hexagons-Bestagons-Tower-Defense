@@ -77,7 +77,7 @@ export interface CommandShellCallbacks {
 }
 
 /** Command sections exposed by the hybrid DOM shell. */
-export type CommandShellSection = "setup" | "build" | "tower" | "target" | "intel";
+export type CommandShellSection = "setup" | "build" | "target" | "intel";
 
 /** Complete state needed to redraw the DOM command shell from one render pass. */
 export interface CommandShellRenderState {

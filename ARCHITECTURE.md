@@ -40,7 +40,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/frontend/main.ts` - Thin browser startup entry point that initializes Pixi inside the DOM battlefield region and hands the application to the frontend app coordinator.
 - `src/frontend/gameApp.ts` - Frontend coordinator that owns the browser `RunController`, fixed-step ticker, canvas pointer routing, selected tile/tower state, setup-controller wiring, and Pixi/DOM renderer calls.
 - `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and combat effects.
-- `src/frontend/commandShell.ts` - DOM command-shell renderer that owns top rail, right detail rail, bottom build tray, mobile command panel, and mobile tabs while routing button intent through typed callbacks.
+- `src/frontend/commandShell.ts` - DOM command-shell renderer that owns top rail, right detail rail with desktop section tabs, bottom build tray, mobile command panel, and mobile tabs while routing button intent through typed callbacks.
 - `src/frontend/commandShellElements.ts` - DOM element, label, and parser helpers for command-shell controls.
 - `src/frontend/commandShellState.ts` - Snapshot-to-view-model transform for command-shell status, selected tile/tower details, tower cards, setup state, and target modes.
 - `src/frontend/commandShellFormatters.ts` - Pure player-facing copy and stat formatting helpers used by the command shell.
@@ -93,7 +93,7 @@ External callers enqueue commands. The backend simulation consumes those command
 9. Pixi board input selects tiles during gameplay, while DOM command-shell buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, `sellTower`, and `setTowerTargetMode`.
 10. `FrontendGameApp` advances the controller with `FIXED_DT`.
 11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
-12. `CommandShellState` builds a presentation view model from the latest `RunSnapshot` plus frontend setup and selection state. `CommandShell` renders that view model into desktop and mobile DOM regions, including top-right run controls, tower cards, selected details, setup controls while setup is unlocked, target modes, status, and implemented setup/build/tower/target/intel sections.
+12. `CommandShellState` builds a presentation view model from the latest `RunSnapshot` plus frontend setup and selection state. `CommandShell` renders that view model into desktop and mobile DOM regions, including top-right run controls, tower cards, selected details, setup controls while setup is unlocked, target modes, status, desktop sidebar tabs, and implemented setup/build/target/intel sections.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
 14. During Playwright runs only, `src/frontend/testBridge.ts` can expose read-only snapshot state and tile screen coordinates when the URL contains `?edhbTest=1`. Tests still submit commands by clicking DOM controls and Pixi canvas tiles; the bridge must not mutate state or bypass `FrontendGameApp`.
 

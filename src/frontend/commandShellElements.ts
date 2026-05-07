@@ -16,7 +16,7 @@ import type {
   SetupMode
 } from "./types.js";
 
-export const COMMAND_SHELL_SECTIONS: CommandShellSection[] = ["setup", "build", "tower", "target", "intel"];
+export const COMMAND_SHELL_SECTIONS: CommandShellSection[] = ["setup", "build", "target", "intel"];
 export const SETUP_MODES: SetupMode[] = ["generated", "authored", "edit"];
 export const MAP_SHAPES: MapShape[] = ["spiral", "hexagon", "square"];
 export const EDITOR_TOOLS: EditorTool[] = ["add", "erase", "entrance", "goal", "buildable"];
@@ -31,13 +31,16 @@ export function createBrandLockup(): HTMLElement {
 
 /** Creates desktop or mobile section tabs. */
 export function createSectionTabs(activeSection: CommandShellSection, className: string, setupUnlocked = true): HTMLElement {
-  return element(
+  const nav = element(
     "nav",
     className,
     COMMAND_SHELL_SECTIONS.map((section) =>
       createButton(`tab${section === activeSection ? " is-active" : ""}`, labelSection(section), "section", section !== "setup" || setupUnlocked, false, { section })
     )
   );
+
+  nav.setAttribute("aria-label", "Command sections");
+  return nav;
 }
 
 /** Creates the selected tile or tower section. */
