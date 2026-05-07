@@ -55,7 +55,8 @@ function getTargetScore(tower: TowerState, enemies: EnemyState[], enemy: EnemySt
     return getCurrentDurability(enemies, enemy);
   }
 
-  return getEnemyTypePriorityIndex(tower, enemy);
+  const exhaustiveMode: never = mode;
+  return exhaustiveMode;
 }
 
 /** Returns whether a candidate score beats the current best score for the mode. */
@@ -63,8 +64,7 @@ function isBetterScore(mode: TowerTargetMode, score: number, bestScore: number):
   if (
     mode === "earliestAlongPath" ||
     mode === "nearestToTower" ||
-    mode === "weakest" ||
-    mode === "enemyTypePriority"
+    mode === "weakest"
   ) {
     return score < bestScore;
   }
@@ -75,11 +75,4 @@ function isBetterScore(mode: TowerTargetMode, score: number, bestScore: number):
 /** Counts remaining health plus currently protective shields for strength comparisons. */
 function getCurrentDurability(enemies: EnemyState[], enemy: EnemyState): number {
   return enemy.hp + enemy.baseShieldHp + getActiveSupportShieldTotals(enemies, enemy).hp;
-}
-
-/** Converts the tower's enemy priority order into a low-is-better ranking score. */
-function getEnemyTypePriorityIndex(tower: TowerState, enemy: EnemyState): number {
-  const priorityIndex = tower.targeting?.enemyTypePriority.indexOf(enemy.enemyType) ?? -1;
-
-  return priorityIndex === -1 ? Number.MAX_SAFE_INTEGER : priorityIndex;
 }

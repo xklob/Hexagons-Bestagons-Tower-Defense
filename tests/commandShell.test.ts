@@ -38,7 +38,6 @@ describe("command shell DOM routes", () => {
     click("button[data-action='start']");
     click("button[data-action='reset']");
     click("button[data-action='tower'][data-tower-type='laser']");
-    click("button[data-action='build']");
     click("button[data-action='setup-mode'][data-setup-mode='authored']");
     click("button[data-action='setup-mode'][data-setup-mode='edit']");
     click("button[data-action='shape'][data-shape='square']");
@@ -51,6 +50,8 @@ describe("command shell DOM routes", () => {
     click("button[data-action='import-json']");
     click("button[data-action='save-map']");
     click("button[data-action='delete-map']");
+    click("button[data-action='section'][data-section='build']");
+    click("button[data-action='build']");
 
     expect(callbacks.startRun).toHaveBeenCalledTimes(1);
     expect(callbacks.resetRun).toHaveBeenCalledTimes(1);
@@ -87,13 +88,18 @@ describe("command shell DOM routes", () => {
     readyRun.enqueueCommand({ type: "startRun", commandId: "run" });
     readyRun.tick(FIXED_DT);
     shell.render(makeRenderState(readyRun, null, "basic"));
+    expect(activeDesktopSection()).toBe("build");
+    const lockedSetupTab = document.querySelector<HTMLButtonElement>("button[data-action='section'][data-section='setup']");
+    expect(lockedSetupTab?.disabled).toBe(true);
+    lockedSetupTab?.click();
+    expect(activeDesktopSection()).toBe("build");
     click("button[data-action='pause']");
     expect(callbacks.togglePause).toHaveBeenCalledTimes(1);
 
     shell.destroy();
   });
 
-  it("routes selected tower actions, target modes, and enemy priority controls", () => {
+  it("routes selected tower actions and target modes", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
     const shell = new CommandShell(root, callbacks);
@@ -102,33 +108,20 @@ describe("command shell DOM routes", () => {
 
     controller.enqueueCommand({ type: "buildTower", tileId: selectedTile.id, towerType: "basic", commandId: "build" });
     controller.tick(FIXED_DT);
-    const towerId = controller.getSnapshot().towers[0]?.id ?? "";
-    controller.enqueueCommand({
-      type: "setTowerTargetMode",
-      towerId,
-      mode: "enemyTypePriority",
-      commandId: "target-type"
-    });
-    controller.tick(FIXED_DT);
-
     shell.render(makeRenderState(controller, selectedTile.id, "basic"));
 
+    click("button[data-action='section'][data-section='tower']");
     click("button[data-action='upgrade']");
     click("button[data-action='sell']");
+    click("button[data-action='section'][data-section='target']");
     for (const mode of TOWER_TARGET_MODES) {
       click(`button[data-action='target-mode'][data-target-mode='${mode}']`);
     }
-    click("button[data-action='priority'][data-enemy-type='fast']");
-    click("button[data-action='priority-up']");
-    click("button[data-action='priority-down']");
 
     expect(callbacks.upgradeSelectedTower).toHaveBeenCalledTimes(1);
     expect(callbacks.sellSelectedTower).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseTowerTargetMode).toHaveBeenCalledWith("weakest");
-    expect(callbacks.chooseTowerTargetMode).toHaveBeenCalledWith("enemyTypePriority");
-    expect(callbacks.chooseTargetPriorityEnemy).toHaveBeenCalledWith("fast");
-    expect(callbacks.moveTargetPriorityEnemy).toHaveBeenCalledWith(-1);
-    expect(callbacks.moveTargetPriorityEnemy).toHaveBeenCalledWith(1);
+    expect(callbacks.chooseTowerTargetMode).toHaveBeenCalledWith("strongest");
 
     shell.destroy();
   });
@@ -149,19 +142,13 @@ describe("command shell DOM routes", () => {
 
     click("button[data-action='section'][data-section='target']");
     expect(activeDesktopSection()).toBe("target");
-    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Priority order");
+    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Modes");
+    expect(document.getElementById("detail-rail")?.textContent).toContain("No Tower");
 
     click("button[data-action='section'][data-section='intel']");
     expect(activeDesktopSection()).toBe("intel");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Intel");
-
-    click("button[data-action='section'][data-section='walls']");
-    expect(activeDesktopSection()).toBe("walls");
-    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Wall tools");
-
-    click("button[data-action='section'][data-section='upgrades']");
-    expect(activeDesktopSection()).toBe("upgrades");
-    expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Tower");
+    expect(document.getElementById("detail-rail")?.textContent).toContain("Progress");
 
     click("button[data-action='section'][data-section='setup']");
     expect(activeDesktopSection()).toBe("setup");
@@ -181,7 +168,6 @@ describe("command shell DOM routes", () => {
     clickLoose(root, "section", { section: "bad" });
     clickLoose(root, "tower", { towerType: "bad" });
     clickLoose(root, "target-mode", { targetMode: "bad" });
-    clickLoose(root, "priority", { enemyType: "bad" });
     clickLoose(root, "setup-mode", { setupMode: "bad" });
     clickLoose(root, "shape", { shape: "bad" });
     clickLoose(root, "editor-tool", { editorTool: "bad" });
@@ -206,10 +192,14 @@ describe("command shell DOM routes", () => {
     towerRun.tick(FIXED_DT);
     shell.render(makeRenderState(readyRun, "-1,0", "basic", { projectMapWriteAvailable: true }));
     const readyActions = collectActions();
+    click("button[data-action='section'][data-section='build']");
+    const buildActions = collectActions();
     shell.render(makeRenderState(towerRun, selectedTile.id, "basic"));
     const towerActions = collectActions();
+    click("button[data-action='section'][data-section='target']");
+    const targetActions = collectActions();
 
-    expect(new Set([...readyActions, ...towerActions])).toEqual(
+    expect(new Set([...readyActions, ...buildActions, ...towerActions, ...targetActions])).toEqual(
       new Set([
         "authored-next",
         "authored-prev",
@@ -219,9 +209,6 @@ describe("command shell DOM routes", () => {
         "editor-tool",
         "import-json",
         "pause",
-        "priority",
-        "priority-down",
-        "priority-up",
         "radius-minus",
         "radius-plus",
         "reset",
@@ -265,8 +252,6 @@ function createCallbacks(): CommandShellCallbacks {
     upgradeSelectedTower: vi.fn(),
     sellSelectedTower: vi.fn(),
     chooseTowerTargetMode: vi.fn(),
-    chooseTargetPriorityEnemy: vi.fn(),
-    moveTargetPriorityEnemy: vi.fn(),
     chooseTowerType: vi.fn(),
     chooseMapShape: vi.fn(),
     changeSetupRadius: vi.fn(),
@@ -299,7 +284,6 @@ function makeRenderState(
     selectedTower,
     placedTower,
     selectedTowerType,
-    selectedTargetPriorityEnemyType: "drone",
     latestNotice: "Ready",
     setup: {
       ...baseSetup,

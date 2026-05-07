@@ -14,12 +14,10 @@ import {
   createBrandLockup,
   createButton,
   createPlaceholder,
-  createFutureSection,
   createIconButton,
+  createIntelSection,
   createMobileHeader,
   createNoticeStrip,
-  createPriorityList,
-  createPriorityStepRow,
   createResource,
   createSectionTabs,
   createSelectedSection,
@@ -33,7 +31,6 @@ import {
   createTowerCard,
   element,
   parseEditorTool,
-  parseEnemyType,
   parseMapShape,
   parseSection,
   parseSetupMode,
@@ -72,9 +69,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   /** Replaces command-shell contents from the latest snapshot-derived state. */
   render(state: CommandShellRenderState): void {
     const viewModel = buildCommandShellViewModel(state);
-    if (!viewModel.setup.unlocked && this.activeSection === "setup") {
-      this.activeSection = "build";
-    }
+    this.normalizeActiveSection(viewModel);
 
     this.latestViewModel = viewModel;
     this.renderTopRail(viewModel);
@@ -82,7 +77,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     this.renderDetailRail(viewModel);
     this.renderBuildTray(viewModel);
     this.renderMobilePanel(viewModel);
-    this.renderMobileTabs();
+    this.renderMobileTabs(viewModel);
   }
 
   /** Removes the delegated click listener. */
@@ -161,21 +156,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       return;
     }
 
-    if (action === "priority") {
-      const enemyType = parseEnemyType(button.dataset.enemyType);
-
-      if (enemyType) {
-        this.callbacks.chooseTargetPriorityEnemy(enemyType);
-      }
-
-      return;
-    }
-
-    if (action === "priority-up" || action === "priority-down") {
-      this.callbacks.moveTargetPriorityEnemy(action === "priority-up" ? -1 : 1);
-      return;
-    }
-
     this.handleSetupAction(action, button);
   }
 
@@ -245,10 +225,18 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private renderTopRail(viewModel: CommandShellViewModel): void {
     this.topRail.replaceChildren(
       createBrandLockup(),
-      createSectionTabs(this.activeSection, "desktop-tabs"),
+      createSectionTabs(this.activeSection, "desktop-tabs", viewModel.setup.unlocked),
       element("div", "top-actions", [
         createStatusChip("Status", viewModel.status.runStatus),
-        createButton("pause-button", viewModel.status.pausedLabel, "pause", viewModel.status.pauseEnabled)
+        createIconButton("Start", "start", "icon-play", viewModel.status.runStatus === "Ready"),
+        createIconButton(
+          viewModel.status.pausedLabel,
+          "pause",
+          "icon-pause",
+          viewModel.status.pauseEnabled,
+          viewModel.status.pausedLabel === "Resume"
+        ),
+        createIconButton("Reset", "reset", "icon-reset", true)
       ])
     );
   }
@@ -264,40 +252,27 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
   /** Renders the desktop selected details, targeting, setup, and placeholders. */
   private renderDetailRail(viewModel: CommandShellViewModel): void {
-    if (viewModel.setup.unlocked) {
-      this.detailRail.replaceChildren(
-        createSetupSection(viewModel),
-        createNoticeStrip(viewModel),
-        createSelectedSection(viewModel),
-        createTargetSection(viewModel),
-        createFutureSection(viewModel)
-      );
+    if (this.activeSection === "setup" && viewModel.setup.unlocked) {
+      this.detailRail.replaceChildren(createSetupSection(viewModel), createNoticeStrip(viewModel));
       return;
     }
 
-    this.detailRail.replaceChildren(
-      createNoticeStrip(viewModel),
-      createSelectedSection(viewModel),
-      createTargetSection(viewModel),
-      createSetupSection(viewModel),
-      createFutureSection(viewModel)
-    );
+    if (this.activeSection === "target") {
+      this.detailRail.replaceChildren(createNoticeStrip(viewModel), createTargetSection(viewModel));
+      return;
+    }
+
+    if (this.activeSection === "intel") {
+      this.detailRail.replaceChildren(createNoticeStrip(viewModel), createIntelSection(viewModel));
+      return;
+    }
+
+    this.detailRail.replaceChildren(createNoticeStrip(viewModel), createSelectedSection(viewModel));
   }
 
   /** Renders desktop run controls, status chips, and tower picker. */
   private renderBuildTray(viewModel: CommandShellViewModel): void {
     this.buildTray.replaceChildren(
-      element("div", "run-cluster", [
-        createIconButton("Start", "start", "icon-play", viewModel.status.runStatus === "Ready"),
-        createIconButton(
-          viewModel.status.pausedLabel,
-          "pause",
-          "icon-pause",
-          viewModel.status.pauseEnabled,
-          viewModel.status.pausedLabel === "Resume"
-        ),
-        createIconButton("Reset", "reset", "icon-reset", true)
-      ]),
       element("div", "build-tray-status", [
         element("div", "resource-strip", [
           createResource("Money", viewModel.status.money),
@@ -317,7 +292,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       this.mobilePanel.replaceChildren(
         createMobileHeader("Setup", viewModel.setup.summary, viewModel.setup.activeMode),
         createNoticeStrip(viewModel, true),
-        createMobileRunControls(viewModel),
         createSetupSection(viewModel, true)
       );
       return;
@@ -327,7 +301,6 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       this.mobilePanel.replaceChildren(
         createMobileHeader("Build", "Construct Tower", viewModel.selected.title),
         createNoticeStrip(viewModel, true),
-        createMobileRunControls(viewModel),
         element("div", "mobile-tower-grid", viewModel.towerCards.map((tower) => createTowerCard(tower, "mobile-tower-card"))),
         element("div", "mobile-focus-row", [
           createButton("primary-action", viewModel.selected.tileBuildLabel, "build", viewModel.selected.tileBuildEnabled),
@@ -337,26 +310,23 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       return;
     }
 
-    if (this.activeSection === "tower" || this.activeSection === "upgrades") {
+    if (this.activeSection === "tower") {
       this.mobilePanel.replaceChildren(
         createMobileHeader("Tower", viewModel.selected.title, viewModel.selected.meta),
         createNoticeStrip(viewModel, true),
-        createMobileRunControls(viewModel),
         element("div", "mobile-focus-row", viewModel.selected.actions.map((action) => createActionButton(action))),
-        createStatsGrid(viewModel.selected.stats),
-        createFutureSection(viewModel, true)
+        createStatsGrid(viewModel.selected.stats)
       );
       return;
     }
 
     if (this.activeSection === "target") {
       this.mobilePanel.replaceChildren(
-        createMobileHeader("Target", viewModel.selected.title, "Priority order"),
+        createMobileHeader("Target", viewModel.selected.title, "Modes"),
         createNoticeStrip(viewModel, true),
-        createMobileRunControls(viewModel),
-        createTargetModeGrid(viewModel.targetModes),
-        createPriorityList(viewModel.priorityRows),
-        createPriorityStepRow()
+        viewModel.targetModes.length > 0
+          ? createTargetModeGrid(viewModel.targetModes)
+          : createPlaceholder("Select an attacking tower to choose how it picks enemies.")
       );
       return;
     }
@@ -365,25 +335,17 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       this.mobilePanel.replaceChildren(
         createMobileHeader("Intel", viewModel.status.wave, viewModel.status.nextWave),
         createNoticeStrip(viewModel, true),
-        createMobileRunControls(viewModel),
         createStatusGrid(viewModel)
       );
       return;
     }
-
-    this.mobilePanel.replaceChildren(
-      createMobileHeader("Walls", "Wall tools", "Planned tab"),
-      createNoticeStrip(viewModel, true),
-      createMobileRunControls(viewModel),
-      createPlaceholder("Buildable wall controls will use this tab after Plan 20 lands.")
-    );
   }
 
   /** Renders persistent mobile section tabs. */
-  private renderMobileTabs(): void {
+  private renderMobileTabs(viewModel: CommandShellViewModel): void {
     this.mobileTabs.replaceChildren(
       ...COMMAND_SHELL_SECTIONS.map((section) =>
-        createButton(section === this.activeSection ? "is-active" : "", labelSection(section), "section", true, false, { section })
+        createButton(section === this.activeSection ? "is-active" : "", labelSection(section), "section", section !== "setup" || viewModel.setup.unlocked, false, { section })
       )
     );
   }
@@ -391,21 +353,22 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   /** Re-renders local section state after tab clicks. */
   private renderActiveSectionState(): void {
     if (this.latestViewModel) {
+      this.normalizeActiveSection(this.latestViewModel);
       this.renderTopRail(this.latestViewModel);
+      this.renderDetailRail(this.latestViewModel);
       this.renderMobilePanel(this.latestViewModel);
-      this.renderMobileTabs();
+      this.renderMobileTabs(this.latestViewModel);
+    }
+  }
+
+  /** Keeps setup controls unavailable once the selected run has started. */
+  private normalizeActiveSection(viewModel: CommandShellViewModel): void {
+    if (!viewModel.setup.unlocked && this.activeSection === "setup") {
+      this.activeSection = "build";
     }
   }
 }
 
 function labelSection(section: CommandShellSection): string {
   return section.charAt(0).toUpperCase() + section.slice(1);
-}
-
-function createMobileRunControls(viewModel: CommandShellViewModel): HTMLElement {
-  return element("div", "mobile-run-controls", [
-    createButton("primary-action", "Start", "start", viewModel.status.runStatus === "Ready"),
-    createButton("secondary-action", viewModel.status.pausedLabel, "pause", viewModel.status.pauseEnabled),
-    createButton("secondary-action", "Reset", "reset")
-  ]);
 }

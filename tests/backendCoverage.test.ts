@@ -229,8 +229,7 @@ describe("backend combat and shield branch coverage", () => {
 
     const tower = makeTower("targeter", "basic", { x: 0, y: 0 }, 500);
     expect(selectTowerTarget({ ...tower, targeting: null }, state.enemies)).toBeNull();
-    expect(selectTowerTarget({ ...tower, targeting: { mode: "strongest", enemyTypePriority: ["boss", "drone", "fast", "support", "shielded"] } }, [outside, makeEnemy("boss", { x: 40, y: 0 }, "boss")])?.id).toBe("boss");
-    expect(selectTowerTarget({ ...tower, targeting: { mode: "enemyTypePriority", enemyTypePriority: ["boss", "drone", "fast", "support", "shielded"] } }, [outside, makeEnemy("boss-priority", { x: 40, y: 0 }, "boss")])?.id).toBe("boss-priority");
+    expect(selectTowerTarget({ ...tower, targeting: { mode: "strongest" } }, [outside, makeEnemy("boss", { x: 40, y: 0 }, "boss")])?.id).toBe("boss");
   });
 });
 

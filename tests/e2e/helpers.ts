@@ -58,6 +58,7 @@ export async function chooseSquareRadiusTwo(page: Page): Promise<void> {
 
 export async function buildSelectedBasicTower(page: Page, tileId: string, expectedTowerCount: number): Promise<void> {
   await clickTile(page, tileId);
+  await clickAction(page, "section", { section: "build" });
   await page.locator('button[data-action="build"]:visible').filter({ hasText: /Build Basic/ }).first().click();
   await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(expectedTowerCount);
 }

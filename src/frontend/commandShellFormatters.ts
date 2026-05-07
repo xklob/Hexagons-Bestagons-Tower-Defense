@@ -22,10 +22,10 @@ import type { EditorTool } from "./types.js";
 export type StatRow = [string, string];
 
 /** Builds the stat rows shown for the currently selected tower type. */
-export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): StatRow[] {
+export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot, boardTileRadius: number): StatRow[] {
   const rows: StatRow[] = [
     ["Cost", tower.cost.toString()],
-    ["Range", tower.range.toString()]
+    ["Range", formatBoardDistance(tower.range, boardTileRadius)]
   ];
 
   if (tower.damage !== null) {
@@ -36,20 +36,20 @@ export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): StatRow[] 
 
   if (tower.attackKind === "bullet") {
     rows.push(
-      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
-      ["Radius", tower.projectileRadius?.toString() ?? "-"],
+      ["Speed", formatOptionalBoardSpeed(tower.projectileSpeed, boardTileRadius)],
+      ["Radius", formatOptionalBoardDistance(tower.projectileRadius, boardTileRadius)],
       ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
     );
   }
 
   if (tower.attackKind === "laser") {
-    rows.push(["Beam", tower.beamWidth?.toString() ?? "-"]);
+    rows.push(["Beam", formatOptionalBoardDistance(tower.beamWidth, boardTileRadius)]);
   }
 
   if (tower.attackKind === "missile") {
     rows.push(
-      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
-      ["Splash", tower.splashRadius?.toString() ?? "-"],
+      ["Speed", formatOptionalBoardSpeed(tower.projectileSpeed, boardTileRadius)],
+      ["Splash", formatOptionalBoardDistance(tower.splashRadius, boardTileRadius)],
       ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
     );
   }
@@ -64,10 +64,10 @@ export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot): StatRow[] 
 }
 
 /** Builds stat rows for a placed tower selected on the board. */
-export function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], compact: boolean): StatRow[] {
+export function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], compact: boolean, boardTileRadius: number): StatRow[] {
   const preview = tower.nextUpgradePreview;
   const rows: StatRow[] = [
-    ["Range", formatUpgradeNumber(tower.range, preview?.range, compact)],
+    ["Range", formatDistanceUpgrade(tower.range, preview?.range, compact, boardTileRadius)],
     ["Fire Rate", formatFireRateUpgrade(tower.effectiveFireRate, preview?.effectiveFireRate, compact)],
     ["Refund", `+${tower.sellRefund}`]
   ];
@@ -82,20 +82,20 @@ export function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], c
 
   if (tower.attackKind === "bullet") {
     rows.push(
-      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
-      ["Radius", tower.projectileRadius?.toString() ?? "-"],
+      ["Speed", formatOptionalBoardSpeed(tower.projectileSpeed, boardTileRadius)],
+      ["Radius", formatOptionalBoardDistance(tower.projectileRadius, boardTileRadius)],
       ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
     );
   }
 
   if (tower.attackKind === "laser") {
-    rows.push(["Beam", tower.beamWidth?.toString() ?? "-"]);
+    rows.push(["Beam", formatOptionalBoardDistance(tower.beamWidth, boardTileRadius)]);
   }
 
   if (tower.attackKind === "missile") {
     rows.push(
-      ["Speed", tower.projectileSpeed?.toString() ?? "-"],
-      ["Splash", tower.splashRadius?.toString() ?? "-"],
+      ["Speed", formatOptionalBoardSpeed(tower.projectileSpeed, boardTileRadius)],
+      ["Splash", formatOptionalBoardDistance(tower.splashRadius, boardTileRadius)],
       ["Max Age", `${tower.projectileMaxAge ?? "-"}s`]
     );
   }
@@ -141,6 +141,23 @@ export function formatFireRate(fireRate: number): string {
   return fireRate > 0 ? `${formatStatNumber(fireRate)}/s` : "support";
 }
 
+/** Converts backend world distance into display units where one hex diameter is 10. */
+export function formatBoardDistance(value: number, boardTileRadius: number): string {
+  const hexDiameter = Math.max(boardTileRadius * 2, 1);
+
+  return formatStatNumber((value / hexDiameter) * 10);
+}
+
+/** Formats an optional backend distance value in board-relative display units. */
+export function formatOptionalBoardDistance(value: number | null | undefined, boardTileRadius: number): string {
+  return value === null || value === undefined ? "-" : formatBoardDistance(value, boardTileRadius);
+}
+
+/** Formats an optional per-second backend speed in board-relative display units. */
+export function formatOptionalBoardSpeed(value: number | null | undefined, boardTileRadius: number): string {
+  return value === null || value === undefined ? "-" : `${formatBoardDistance(value, boardTileRadius)}/s`;
+}
+
 /** Formats a numeric stat with its next upgrade value when a preview exists. */
 export function formatUpgradeNumber(current: number, next: number | undefined, compact: boolean): string {
   if (next === undefined || next === current) {
@@ -150,6 +167,17 @@ export function formatUpgradeNumber(current: number, next: number | undefined, c
   const separator = compact ? ">" : " > ";
 
   return `${formatStatNumber(current)}${separator}${formatStatNumber(next)}`;
+}
+
+/** Formats a board-distance stat with its next upgrade value in display units. */
+export function formatDistanceUpgrade(current: number, next: number | undefined, compact: boolean, boardTileRadius: number): string {
+  if (next === undefined || next === current) {
+    return formatBoardDistance(current, boardTileRadius);
+  }
+
+  const separator = compact ? ">" : " > ";
+
+  return `${formatBoardDistance(current, boardTileRadius)}${separator}${formatBoardDistance(next, boardTileRadius)}`;
 }
 
 /** Formats current and next shots-per-second values without duplicating backend upgrade math. */
@@ -231,10 +259,6 @@ export function formatTargetMode(mode: TowerTargetMode): string {
 
   if (mode === "farthestFromTower") {
     return "Far";
-  }
-
-  if (mode === "enemyTypePriority") {
-    return "Type";
   }
 
   return formatTitleCaseId(mode);

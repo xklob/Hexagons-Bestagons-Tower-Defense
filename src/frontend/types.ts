@@ -9,7 +9,6 @@
 import type {
   AuthoredMapDefinition,
   BoardTileSnapshot,
-  EnemyTypeId,
   MapGenerationSettings,
   RunSnapshot,
   TileId,
@@ -65,8 +64,6 @@ export interface CommandShellCallbacks {
   upgradeSelectedTower(): void;
   sellSelectedTower(): void;
   chooseTowerTargetMode(mode: TowerTargetMode): void;
-  chooseTargetPriorityEnemy(enemyType: EnemyTypeId): void;
-  moveTargetPriorityEnemy(delta: number): void;
   chooseTowerType(towerType: TowerTypeId): void;
   chooseMapShape(shape: MapGenerationSettings["shape"]): void;
   changeSetupRadius(delta: number): void;
@@ -80,7 +77,7 @@ export interface CommandShellCallbacks {
 }
 
 /** Command sections exposed by the hybrid DOM shell. */
-export type CommandShellSection = "setup" | "build" | "tower" | "target" | "intel" | "upgrades" | "walls";
+export type CommandShellSection = "setup" | "build" | "tower" | "target" | "intel";
 
 /** Complete state needed to redraw the DOM command shell from one render pass. */
 export interface CommandShellRenderState {
@@ -90,7 +87,6 @@ export interface CommandShellRenderState {
   selectedTower: TowerCatalogEntrySnapshot | undefined;
   placedTower: RunSnapshot["towers"][number] | undefined;
   selectedTowerType: TowerTypeId;
-  selectedTargetPriorityEnemyType: EnemyTypeId;
   latestNotice: string;
   setup: SetupViewState;
 }
@@ -123,15 +119,6 @@ export interface CommandShellTowerCard {
 export interface CommandShellTargetModeRow {
   mode: TowerTargetMode;
   label: string;
-  selected: boolean;
-  enabled: boolean;
-}
-
-/** Presentation-ready enemy-priority row for selected attacking towers. */
-export interface CommandShellPriorityRow {
-  enemyType: EnemyTypeId;
-  label: string;
-  rank: number;
   selected: boolean;
   enabled: boolean;
 }
@@ -175,7 +162,6 @@ export interface CommandShellViewModel {
   };
   towerCards: CommandShellTowerCard[];
   targetModes: CommandShellTargetModeRow[];
-  priorityRows: CommandShellPriorityRow[];
   setup: CommandShellSetupModel;
 }
 

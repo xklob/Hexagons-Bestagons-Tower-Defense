@@ -136,6 +136,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
       this.selectionLayer
         .circle(center.x, center.y, selectedTower.range * layout.scale)
         .stroke({ color: COLORS.command, alpha: 0.14, width: Math.max(1, layout.scale) });
+      drawTowerGhost(this.selectionLayer, selectedTower.attackKind, center, layout.tileRadius);
     }
 
     drawHex(this.selectionLayer, center, layout.tileRadius * 1.04, COLORS.command, COLORS.text, 0.18);
@@ -263,6 +264,48 @@ export function drawTowerBody(
 
   graphics.circle(center.x, center.y, innerRadius).fill({ color: COLORS.command });
   graphics.circle(center.x, center.y, outerRadius).stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
+}
+
+/** Draws a translucent tower body for selected-tile build previews. */
+export function drawTowerGhost(
+  graphics: Graphics,
+  attackKind: RunSnapshot["towerCatalog"][number]["attackKind"],
+  center: Vec2,
+  tileRadius: number
+): void {
+  const innerRadius = Math.max(5, tileRadius * 0.22);
+  const outerRadius = Math.max(9, tileRadius * 0.36);
+  const fill = { color: COLORS.command, alpha: 0.22 };
+  const stroke = { color: COLORS.text, alpha: 0.58, width: 1.25 };
+
+  if (attackKind === "laser") {
+    graphics
+      .poly([center.x, center.y - outerRadius, center.x + outerRadius, center.y, center.x, center.y + outerRadius, center.x - outerRadius, center.y])
+      .fill(fill)
+      .stroke(stroke);
+    return;
+  }
+
+  if (attackKind === "missile") {
+    graphics
+      .roundRect(center.x - outerRadius * 0.72, center.y - outerRadius * 0.72, outerRadius * 1.44, outerRadius * 1.44, 4)
+      .fill(fill)
+      .stroke(stroke);
+    return;
+  }
+
+  if (attackKind === "boost") {
+    graphics.circle(center.x, center.y, outerRadius).stroke({ color: COLORS.command, alpha: 0.62, width: 1.75 });
+    graphics
+      .moveTo(center.x - innerRadius, center.y)
+      .lineTo(center.x + innerRadius, center.y)
+      .moveTo(center.x, center.y - innerRadius)
+      .lineTo(center.x, center.y + innerRadius)
+      .stroke(stroke);
+    return;
+  }
+
+  graphics.circle(center.x, center.y, outerRadius).fill(fill).stroke(stroke);
 }
 
 /** Draws transient combat feedback emitted by the backend snapshot. */

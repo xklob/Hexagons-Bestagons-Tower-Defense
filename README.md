@@ -9,7 +9,7 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 ## Current Capabilities
 
 - Runs a fixed-step tower-defense simulation at `60 Hz`.
-- Accepts queued commands such as `buildTower`, `upgradeTower`, `sellTower`, `setTowerTargetMode`, `setTowerTargetPriorityOrder`, and `startRun`.
+- Accepts queued commands such as `buildTower`, `upgradeTower`, `sellTower`, `setTowerTargetMode`, and `startRun`.
 - Generates deterministic square, hexagon, and spiral maps from public shape and radius settings; the default run uses a spiral map at radius `4`.
 - Validates custom-authored hex maps, loads checked-in project-authored JSON maps, and can create playable runs from authored map definitions.
 - Builds basic, laser, missile, and boost towers only when future spawned enemies and active enemies still have valid routes to the goal.
@@ -24,7 +24,7 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 - Runs a typed twenty-wave mixed enemy sequence after one `startRun` command, with later waves advancing automatically after per-wave delays and boss waves at 5, 10, 15, and 20.
 - Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, tower targeting, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the browser frontend.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight hybrid frontend that renders the top-down board, path, tower ranges, towers, enemies, projectiles, and combat effects in Pixi.js, while DOM command panels handle generated map setup, project/session authored map selection, the pre-run custom map editor, project save/delete during local development, JSON copy/import, tower picking, selected-tile and selected-tower details, build/upgrade/sell actions, target-mode selection, ranked enemy-priority controls, wave status, resources, and responsive desktop/mobile navigation.
+- Serves a lightweight hybrid frontend branded as HexagonsBestagons that renders the top-down board, path, tower ranges, tower build previews, towers, enemies, projectiles, and combat effects in Pixi.js, while DOM command panels handle generated map setup, project/session authored map selection, the pre-run custom map editor, project save/delete during local development, JSON copy/import, top-right start/pause/reset controls, tower picking, selected-tile and selected-tower details, build/upgrade/sell actions, target-mode selection, wave status, resources, and responsive desktop/mobile navigation.
 
 ## Repository Layout
 
@@ -83,7 +83,7 @@ Start the browser frontend:
 npm run dev
 ```
 
-Open the local URL printed by Vite. The frontend previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from DOM run controls, lets contributors pause/resume and reset from those controls, selects tiles by clicking the Pixi board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile command panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, sells selected towers for the displayed half-cost refund while the run is not terminal, changes attacking tower targeting modes from DOM target controls, reorders enemy-type targeting priority in a ranked list, and renders distinct enemy bodies, support aura rings, innate shield bars, and support-bonus shield bars from snapshots.
+Open the local URL printed by Vite. The frontend previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from top-right DOM run controls, lets contributors pause/resume and reset from those controls, hides setup controls after setup is locked, selects tiles by clicking the Pixi board, chooses between basic, laser, missile, and boost towers, previews the selected tower body and range on open buildable tiles, builds through the selected-tile command panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, sells selected towers for the displayed half-cost refund while the run is not terminal, changes attacking tower targeting modes from DOM target controls, displays tower distances and speeds in board-relative units where one hex diameter equals `10`, and renders distinct enemy bodies, support aura rings, innate shield bars, and support-bonus shield bars from snapshots.
 
 `Save to Project` and `Delete` use a local-only Vite dev-server API. They are available when the frontend is served by `npm run dev`; static frontend builds can load committed authored map JSON but cannot write files.
 
@@ -99,13 +99,7 @@ run.enqueueCommand({ type: "buildTower", tileId: "-1,0" });
 run.tick(FIXED_DT);
 const towerId = run.getSnapshot().towers[0]?.id;
 if (towerId) {
-  run.enqueueCommand({ type: "setTowerTargetMode", towerId, mode: "enemyTypePriority" });
-  run.tick(FIXED_DT);
-  run.enqueueCommand({
-    type: "setTowerTargetPriorityOrder",
-    towerId,
-    enemyTypePriority: ["boss", "support", "shielded", "fast", "drone"]
-  });
+  run.enqueueCommand({ type: "setTowerTargetMode", towerId, mode: "weakest" });
   run.tick(FIXED_DT);
   run.enqueueCommand({ type: "upgradeTower", towerId });
   run.tick(FIXED_DT);

@@ -32,9 +32,7 @@ export {
 export { buildSnapshot } from "./backend/game/snapshot.js";
 export {
   createDefaultTowerTargeting,
-  DEFAULT_ENEMY_TYPE_PRIORITY,
   isTowerTargetMode,
-  isValidEnemyTypePriorityOrder,
   TOWER_TARGET_MODES
 } from "./backend/game/towerTargeting.js";
 export { runScenario } from "./backend/game/scenario.js";
@@ -79,7 +77,6 @@ export type {
   RunStatus,
   SellTowerCommand,
   SetTowerTargetModeCommand,
-  SetTowerTargetPriorityOrderCommand,
   SimulationNotice,
   SimulationNoticeCode,
   StartRunCommand,

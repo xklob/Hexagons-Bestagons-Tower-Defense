@@ -88,7 +88,8 @@ import {
   drawEnemyBars,
   drawEnemyBody,
   drawSupportAura,
-  drawTowerBody
+  drawTowerBody,
+  drawTowerGhost
 } from "../src/frontend/boardRenderer.js";
 
 describe("board renderer", () => {
@@ -149,6 +150,7 @@ describe("board renderer", () => {
 
     for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
       drawTowerBody(graphics as never, attackKind, center, 32);
+      drawTowerGhost(graphics as never, attackKind, center, 32);
     }
 
     for (const enemyType of ["drone", "fast", "shielded", "support", "boss"] as const) {

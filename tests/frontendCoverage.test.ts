@@ -13,10 +13,8 @@ import { FIXED_DT, RunController, type AuthoredMapDefinition, type HexCoord, typ
 import {
   createActionButton,
   createButton,
-  createFutureSection,
   createIconButton,
   parseEditorTool,
-  parseEnemyType,
   parseMapShape,
   parseSection,
   parseSetupMode,
@@ -44,7 +42,6 @@ import {
 } from "../src/frontend/commandShellFormatters.js";
 import {
   buildCommandShellViewModel,
-  buildPriorityRows,
   buildTargetModeRows,
   buildTowerCard,
   formatCommandTargetMode,
@@ -73,7 +70,7 @@ import {
 } from "../src/frontend/selection.js";
 import { SetupController } from "../src/frontend/setupController.js";
 import { registerFrontendTestBridge } from "../src/frontend/testBridge.js";
-import type { CommandShellRenderState, CommandShellViewModel } from "../src/frontend/types.js";
+import type { CommandShellRenderState } from "../src/frontend/types.js";
 
 describe("frontend DOM and geometry helpers", () => {
   beforeEach(() => {
@@ -128,14 +125,13 @@ describe("command-shell formatter and element branches", () => {
       "Afford",
       "Other"
     ]);
-    expect(["farthestAlongPath", "earliestAlongPath", "nearestToTower", "farthestFromTower", "weakest", "strongest", "enemyTypePriority"].map((mode) => formatTargetMode(mode as never))).toEqual([
+    expect(["farthestAlongPath", "earliestAlongPath", "nearestToTower", "farthestFromTower", "weakest", "strongest"].map((mode) => formatTargetMode(mode as never))).toEqual([
       "Goal",
       "Spawn",
       "Near",
       "Far",
       "Weakest",
-      "Strongest",
-      "Type"
+      "Strongest"
     ]);
     expect(formatCommandTargetMode("weakest")).toBe("Weakest");
     expect(formatTowerType("pulse-emitter")).toBe("Pulse Emitter");
@@ -166,12 +162,12 @@ describe("command-shell formatter and element branches", () => {
     const snapshot = controller.getSnapshot();
 
     for (const tower of snapshot.towerCatalog) {
-      expect(buildTowerStatRows(tower).map(([label]) => label)).toContain("Can Afford");
+      expect(buildTowerStatRows(tower, snapshot.board.tileRadius).map(([label]) => label)).toContain("Can Afford");
     }
 
-    expect(buildTowerStatRows({ ...snapshot.towerCatalog[0]!, projectileSpeed: null, projectileRadius: null, projectileMaxAge: null }).map(([, value]) => value)).toContain("-");
-    expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "laser")!, beamWidth: null }).map(([, value]) => value)).toContain("-");
-    expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "missile")!, projectileSpeed: null, splashRadius: null, projectileMaxAge: null, canAfford: false }).map(([, value]) => value)).toEqual(expect.arrayContaining(["-", "no"]));
+    expect(buildTowerStatRows({ ...snapshot.towerCatalog[0]!, projectileSpeed: null, projectileRadius: null, projectileMaxAge: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
+    expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "laser")!, beamWidth: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
+    expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "missile")!, projectileSpeed: null, splashRadius: null, projectileMaxAge: null, canAfford: false }, snapshot.board.tileRadius).map(([, value]) => value)).toEqual(expect.arrayContaining(["-", "no"]));
     expect(formatFireRateUpgrade(0, 0, false)).toBe("support");
     expect(formatFireRateUpgrade(0, -1, false)).toBe("support");
     expect(formatFireRateUpgrade(1, 1, false)).toBe("1/s");
@@ -189,8 +185,8 @@ describe("command-shell formatter and element branches", () => {
     ];
 
     for (const tower of placedTowers) {
-      expect(buildPlacedTowerStatRows(tower, true).length).toBeGreaterThan(0);
-      expect(buildPlacedTowerStatRows({ ...tower, nextUpgradePreview: null }, false).length).toBeGreaterThan(0);
+      expect(buildPlacedTowerStatRows(tower, true, snapshot.board.tileRadius).length).toBeGreaterThan(0);
+      expect(buildPlacedTowerStatRows({ ...tower, nextUpgradePreview: null }, false, snapshot.board.tileRadius).length).toBeGreaterThan(0);
     }
   });
 
@@ -198,7 +194,6 @@ describe("command-shell formatter and element branches", () => {
     const controller = new RunController();
     const snapshot = controller.getSnapshot();
     const renderState = makeCommandShellRenderState(snapshot);
-    const viewModel = makeCommandShellViewModel();
 
     expect(["ready", "running", "won", "lost"].map((status) => formatRunStatus(status as never))).toEqual(["Ready", "Running", "Won", "Lost"]);
     expect(formatRunStatus("running", true)).toBe("Paused");
@@ -206,8 +201,7 @@ describe("command-shell formatter and element branches", () => {
     expect(formatNextWave(renderState)).not.toBe("None");
     expect(formatNextWave({ ...renderState, snapshot: { ...snapshot, wave: { ...snapshot.wave, nextWaveComposition: [], currentWaveComposition: [{ enemyType: "boss", enemyCount: 1 }] } } })).toBe("Boss x1");
     expect(buildTowerCard(snapshot.towerCatalog[0]!, "basic")).toMatchObject({ selected: true });
-    expect(buildTargetModeRows({ ...renderState, placedTower: undefined }).every((row) => !row.enabled)).toBe(true);
-    expect(buildPriorityRows({ ...renderState, placedTower: undefined }).map((row) => row.enemyType)).toEqual(["drone", "fast", "support", "shielded", "boss"]);
+    expect(buildTargetModeRows({ ...renderState, placedTower: undefined })).toEqual([]);
     expect(buildCommandShellViewModel({ ...renderState, selectedTower: undefined, selectedTile: snapshot.board.tiles.find((tile) => tile.buildable) }).selected).toMatchObject({
       kind: "tile",
       tileBuildLabel: "Choose Tower",
@@ -222,8 +216,6 @@ describe("command-shell formatter and element branches", () => {
       placedTower: makePlacedTower("basic", "bullet", { upgradeCost: null, canAffordUpgrade: false })
     }).selected.actions[0]).toMatchObject({ label: "Max Level", enabled: false });
 
-    expect(createFutureSection(viewModel).textContent).toContain("Select a tower");
-    expect(createFutureSection({ ...viewModel, selected: { ...viewModel.selected, kind: "tower" } }, true).textContent).toContain("Future upgrades");
     expect(createActionButton({ id: "danger-test", label: "Danger", enabled: false, variant: "danger" }).className).toBe("danger-action");
     expect(createActionButton({ id: "primary-test", label: "Primary", enabled: true, variant: "primary" }).className).toBe("primary-action");
     expect(createActionButton({ id: "secondary-test", label: "Secondary", enabled: true, variant: "secondary" }).className).toBe("secondary-action");
@@ -239,8 +231,6 @@ describe("command-shell formatter and element branches", () => {
     expect(parseEditorTool("bad")).toBeNull();
     expect(["basic", "laser", "missile", "boost"].map((tower) => parseTowerType(tower))).toEqual(["basic", "laser", "missile", "boost"]);
     expect(parseTowerType("bad")).toBeNull();
-    expect(["drone", "fast", "shielded", "support", "boss"].map((enemy) => parseEnemyType(enemy))).toEqual(["drone", "fast", "shielded", "support", "boss"]);
-    expect(parseEnemyType("bad")).toBeNull();
     expect(parseTargetMode("strongest")).toBe("strongest");
     expect(parseTargetMode("bad")).toBeNull();
   });
@@ -691,10 +681,7 @@ function makePlacedTower(
       effectiveFireRate: attackKind === "boost" ? 0 : 1.2,
       fireRateMultiplier: attackKind === "boost" ? 1.5 : null
     },
-    targeting: attackKind === "boost" ? null : {
-      mode: "farthestAlongPath",
-      enemyTypePriority: ["drone", "fast", "support", "shielded", "boss"]
-    },
+    targeting: attackKind === "boost" ? null : { mode: "farthestAlongPath" },
     ...overrides
   } as RunSnapshot["towers"][number];
 }
@@ -707,49 +694,7 @@ function makeCommandShellRenderState(snapshot: RunSnapshot): CommandShellRenderS
     selectedTower: snapshot.towerCatalog[0],
     placedTower: undefined,
     selectedTowerType: "basic",
-    selectedTargetPriorityEnemyType: "drone",
     latestNotice: "Ready",
     setup: new SetupController().getViewState(snapshot)
-  };
-}
-
-function makeCommandShellViewModel(): CommandShellViewModel {
-  return {
-    status: {
-      runStatus: "Ready",
-      pausedLabel: "Pause",
-      money: "100",
-      lives: "20",
-      wave: "Wave 0/20",
-      waveProgress: "0%",
-      nextWave: "Drone x4",
-      notice: "Ready",
-      pauseEnabled: false
-    },
-    selected: {
-      kind: "none",
-      eyebrow: "Selection",
-      title: "None",
-      meta: "Select a tile",
-      stats: [],
-      actions: [],
-      tileBuildLabel: "Select Tile",
-      tileBuildEnabled: false
-    },
-    towerCards: [],
-    targetModes: [],
-    priorityRows: [],
-    setup: {
-      unlocked: true,
-      activeMode: "generated",
-      summary: "Spiral radius 4",
-      shapeLabel: "Spiral",
-      radiusLabel: "4",
-      authoredLabel: "No authored map",
-      authoredSourceLabel: "Unavailable",
-      projectWriteAvailable: false,
-      activeEditorTool: "add",
-      validationMessage: null
-    }
   };
 }

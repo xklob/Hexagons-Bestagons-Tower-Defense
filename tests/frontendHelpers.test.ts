@@ -30,6 +30,7 @@ import {
   upsertEditorTile
 } from "../src/frontend/editorDraft.js";
 import {
+  formatBoardDistance,
   formatBoostUpgrade,
   formatFireRate,
   formatTargetMode,
@@ -86,7 +87,8 @@ describe("frontend stat formatting", () => {
     expect(formatUpgradeNumber(10, 10, true)).toBe("10");
     expect(formatBoostUpgrade(1.25, 1.5, true)).toBe("+25%>+50%");
     expect(formatBoostUpgrade(null, 1.5, false)).toBe("-");
-    expect(formatTargetMode("enemyTypePriority")).toBe("Type");
+    expect(formatBoardDistance(128, 32)).toBe("20");
+    expect(formatTargetMode("strongest")).toBe("Strongest");
     expect(formatWaveComposition([
       { enemyType: "support", enemyCount: 2 },
       { enemyType: "boss", enemyCount: 1 }
@@ -112,13 +114,14 @@ describe("command shell view model", () => {
     expect(buildableModel.setup.unlocked).toBe(true);
     expect(buildableModel.setup.activeMode).toBe("generated");
     expect(buildableModel.selected.kind).toBe("tile");
+    expect(buildableModel.selected.title).toBe("Open tile");
     expect(buildableModel.selected.tileBuildEnabled).toBe(true);
     expect(buildableModel.selected.tileBuildLabel).toMatch(/Build Basic/);
     expect(unavailableModel.selected.tileBuildEnabled).toBe(false);
-    expect(unavailableModel.selected.meta).toBe("Not buildable");
+    expect(unavailableModel.selected.title).toBe("Unavailable tile");
   });
 
-  it("describes selected tower actions, target modes, and priority ordering", () => {
+  it("describes selected tower actions and target modes", () => {
     const controller = new RunController();
     const initialSnapshot = controller.getSnapshot();
     const tile = initialSnapshot.board.tiles.find((candidate) => candidate.buildable && !candidate.blocked);
@@ -135,11 +138,9 @@ describe("command shell view model", () => {
     expect(model.selected.kind).toBe("tower");
     expect(model.selected.title).toBe("Laser Tower");
     expect(model.selected.actions.map((action) => action.id)).toEqual(["upgrade", "sell"]);
-    expect(model.targetModes.map((row) => row.label)).toEqual(["Goal", "Spawn", "Near", "Far", "Weakest", "Strongest", "Type"]);
-    expect(model.targetModes.map((row) => row.label)).toContain("Type");
+    expect(model.targetModes.map((row) => row.label)).toEqual(["Goal", "Spawn", "Near", "Far", "Weakest", "Strongest"]);
+    expect(model.targetModes.map((row) => row.label)).not.toContain("Type");
     expect(model.targetModes.some((row) => row.selected && row.label === "Goal")).toBe(true);
-    expect(model.priorityRows.map((row) => row.enemyType)).toEqual(["drone", "fast", "support", "shielded", "boss"]);
-    expect(model.priorityRows[0]?.selected).toBe(true);
   });
 });
 
@@ -281,7 +282,6 @@ function makeCommandShellState(
     selectedTower,
     placedTower,
     selectedTowerType,
-    selectedTargetPriorityEnemyType: "drone",
     latestNotice: "Ready",
     setup: setupController.getViewState(snapshot)
   };
