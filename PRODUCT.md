@@ -6,7 +6,7 @@
 
 EDHB is an early local prototype for a 2D hex tower-defense game. It is currently for developers and agents building deterministic game rules and the first browser rendering surface.
 
-The product helps contributors run and validate deterministic tower-defense scenarios in TypeScript, author playable hex maps, then inspect a small Pixi.js starter that renders those snapshots in the browser. A successful current outcome is a reproducible simulation run where commands create different tower types, upgrade placed towers, start an authored mixed-enemy wave sequence, reroute enemies, apply bullets, lasers, missiles, tower boost auras, enemy support-shield auras, shielded damage, rewards, expose the result through snapshots, and let the starter display that state without owning game rules.
+The product helps contributors run and validate deterministic tower-defense scenarios in TypeScript, author playable hex maps, then inspect a hybrid browser frontend that renders those snapshots. A successful current outcome is a reproducible simulation run where commands create different tower types, upgrade placed towers, start an authored mixed-enemy wave sequence, reroute enemies, apply bullets, lasers, missiles, tower boost auras, enemy support-shield auras, shielded damage, rewards, expose the result through snapshots, and let the frontend display that state without owning game rules.
 
 ## 2. Users and Jobs To Be Done
 
@@ -15,7 +15,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 - Frontend developers need a lightweight browser entry point that shows how to render snapshots and submit commands without mutating backend state.
 - Coding agents need durable root documents, an npm toolchain, and concrete validation commands so changes can be made without relying on chat context.
 - Coding agents need local workflow skills for browser capture and screenshot UX review so UI regressions are inspected deliberately before frontend-visible work is called complete.
-- Coding agents and frontend contributors need a pre-implementation UI mockup workflow so substantial Pixi UI additions, refactors, and responsive design choices can be compared before code is written.
+- Coding agents and frontend contributors need a pre-implementation UI mockup workflow so substantial browser UI additions, refactors, and responsive design choices can be compared before code is written.
 
 ## 3. Current Capabilities
 
@@ -75,9 +75,11 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 `Core`: `runScenario` accepts named TypeScript scenario definitions with scheduled `GameCommand` values, advances a `RunController` for a fixed number of ticks, and returns compact per-tick trace frames plus the final `RunSnapshot`. Scenario tooling is for deterministic engine tests and debugging, not for saved replay files or content authoring.
 
-### Pixi Frontend Starter
+### Hybrid Browser Frontend
 
-`Frontend`: `npm run dev` serves a Vite-powered Pixi.js and `@pixi/ui` starter from `index.html` and `src/frontend/`. The starter previews the generated default spiral map, offers pre-run canvas controls for generated map settings, project-authored and session-imported authored map selection, and a custom authored map editor with add tile, erase tile, set entrance, set goal, and toggle buildability tools. Authored maps can be copied as JSON and imported from pasted JSON for the current browser session. Valid selected or edited authored maps can be saved to the project with a prompted map name, which writes one JSON file and the catalog index under `assets/authored-maps/` through a local-only Vite dev-server API. Existing project-authored maps can also be deleted from that local frontend. Pressing Start creates a `RunController` from the selected generated or authored map and then renders the board, route, tower picker, towers, visually distinct enemies, support aura rings, enemy health bars, innate shield bars, support-bonus shield bars, projectiles, laser beams, missile explosions, boost aura rings, canvas HUD, wave percentage, current and next wave enemy composition, selected-tile details, tower catalog stats, placed-tower inspection stats, notices, and canvas controls for start, pause/resume, reset, build, upgrade, sell, target-mode selection, and enemy-type priority reordering. Board clicks select tiles after setup is locked; building happens from split selected-tile HUD panels through the public `buildTower` command. Clicking an occupied tower tile uses the selected info panel to show the placed tower's type, level, range, current boost-adjusted fire rate, next upgrade cost and stat preview, sell refund, damage when applicable, and attack-specific stats. A separate selected action panel holds upgrade, sell, targeting, a dropdown-style target-mode selector for attacking towers, and a ranked enemy-type priority list when priority targeting is active. Boost towers show support-aura copy instead of targeting controls because they do not attack. Gameplay scale, map source, tower stats, targeting, range, health, wave, upgrade, enemy shields, support aura radius, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, production content management system, or complete game interface.
+`Frontend`: `npm run dev` serves a Vite-powered browser frontend from `index.html` and `src/frontend/`. Pixi.js owns the top-down battlefield canvas: board cells, route, selected-tile highlights, range previews, towers, visually distinct enemies, support aura rings, enemy health bars, innate shield bars, support-bonus shield bars, projectiles, laser beams, missile explosions, boost aura rings, and combat effects. DOM panels own the command shell: generated-map setup, project-authored and session-imported map selection, the custom authored map editor, project save/delete during local development, JSON copy/import, run controls, resources, wave status, tower picker, selected-tile details, placed-tower inspection stats, build/upgrade/sell actions, target-mode controls, ranked enemy-priority controls, placeholder tabs for future upgrades/walls/intel, and responsive mobile bottom navigation.
+
+The frontend previews the generated default spiral map before start. Authored maps can be copied as JSON and imported from pasted JSON for the current browser session. Valid selected or edited authored maps can be saved to the project with a prompted map name, which writes one JSON file and the catalog index under `assets/authored-maps/` through a local-only Vite dev-server API. Existing project-authored maps can also be deleted from that local frontend. Pressing Start creates a `RunController` from the selected generated or authored map and enqueues the public `startRun` command. Board clicks select tiles after setup is locked; build, upgrade, sell, target-mode, and priority changes submit public commands through the same backend boundary. Gameplay scale, map source, tower stats, targeting, range, health, wave, upgrade, enemy shields, support aura radius, and collision-radius values used for drawing or readouts come from snapshots or public setup constants. It is a local development surface, not a deployed application, accessible final UI, production content management system, or complete game interface.
 
 ### Agent Runtime Defaults
 
@@ -91,7 +93,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Validate the Simulation
 
-A contributor installs dependencies with `npm install`, runs `npm run validate`, and expects typechecking, tests, package build, and frontend build to pass. The workflow ends with proof that both the TypeScript simulation package and Pixi starter are healthy.
+A contributor installs dependencies with `npm install`, runs `npm run validate`, and expects typechecking, tests, package build, and frontend build to pass. For ExecPlan-driven code changes, the contributor also runs `npm run coverage` before and after implementation to compare Vitest coverage for TypeScript source and add tests if coverage drops significantly. The workflow ends with proof that both the TypeScript simulation package and browser frontend are healthy.
 
 ### Run a Headless Scenario
 
@@ -101,9 +103,9 @@ A caller creates a `RunController`, optionally creates an initial state with pub
 
 A contributor defines a scenario with a name, tick count, and commands scheduled by tick, then calls `runScenario`. The workflow ends with a final snapshot and trace frames that can be compared in tests.
 
-### Run the Pixi Starter
+### Run the Browser Frontend
 
-A contributor runs `npm run dev`, opens the local Vite URL, chooses generated map settings or an authored map before the first start, optionally edits an authored map, saves it into the project catalog, deletes project-authored maps, copies or imports authored map JSON, uses canvas controls to start, pause/resume, and reset the run, selects a tile on the board after setup is locked, builds from the selected-tile HUD panels, clicks occupied tower tiles to inspect placed-tower stats, upgrades selected towers from the displayed next-level preview, changes attacking tower targeting modes from the dropdown selector, reorders enemy-type targeting priority from the ranked list, and sells selected towers for the displayed half-investment refund while the run is not terminal. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
+A contributor runs `npm run dev`, opens the local Vite URL, chooses generated map settings or an authored map before the first start, optionally edits an authored map, saves it into the project catalog, deletes project-authored maps, copies or imports authored map JSON, uses DOM controls to start, pause/resume, and reset the run, selects a tile on the Pixi board after setup is locked, builds from the selected-tile command panel, clicks occupied tower tiles to inspect placed-tower stats, upgrades selected towers from the displayed next-level preview, changes attacking tower targeting modes from the target panel, reorders enemy-type targeting priority from the ranked list, and sells selected towers for the displayed half-investment refund while the run is not terminal. The workflow ends with visual confirmation that the frontend consumes snapshots and sends public commands while the backend remains authoritative.
 
 ### Choose UI Mockup Direction
 
@@ -111,7 +113,7 @@ For meaningful UI additions or refactors, a contributor can invoke `.agents/skil
 
 ## 5. Product Constraints and Known Limits
 
-- The frontend is an early Pixi.js and `@pixi/ui` browser game surface. It is intended to grow into a feature-complete, polished, playable desktop and mobile game UI, but the current implementation still lacks many final interaction, accessibility, rendering, content, and deployment features.
+- The frontend is an early hybrid browser game surface with a Pixi.js battlefield and DOM command shell. It is intended to grow into a feature-complete, polished, playable desktop and mobile game UI, but the current implementation still lacks many final interaction, accessibility, rendering, content, and deployment features.
 - There is no audio layer, VFX layer, player save/load system, durable content database, or deployed application.
 - Deterministic square, hexagon, and spiral generated map shapes are implemented, plus bounded custom-authored maps with session JSON import/export and a local-dev project JSON catalog. There is no seeded terrain, live generated-map regeneration, localStorage save slot, production map browser, terrain-cost system, multiple entrances, or multiple goals. The initial tower set includes basic, laser, missile, and boost towers with five-level upgrades, but there are no sidegrades, super towers, neighbor-combination towers, inherited tower traits, status effects beyond shields, tower synergies beyond boost fire-rate support, tower move command, or complete balance model. The initial enemy set includes five enemy types and stackable support shields, but there are no flying enemies, armor damage types, poison, slows, stuns, or final balance tuning. Current non-map gameplay content definitions are TypeScript records, not editable external data files.
 - Scenario definitions are TypeScript-only helper objects; there is no data-file scenario format, replay viewer, or saved replay artifact.
@@ -140,4 +142,4 @@ When current behavior changes, update this file in the same change.
 
 - What does `EDHB` stand for in product-facing copy?
 - How rich should the TypeScript scenario suite and first content set be before expanding the frontend?
-- What frontend controls and debug views should be added after the Pixi starter?
+- What frontend controls and debug views should be added after the hybrid command shell?

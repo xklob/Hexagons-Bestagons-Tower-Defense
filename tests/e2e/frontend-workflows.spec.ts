@@ -1,0 +1,123 @@
+/**
+ * Browser workflow coverage for EDHB's hybrid Pixi/DOM frontend.
+ *
+ * These tests intentionally drive the UI the way a player does: DOM buttons and
+ * Pixi canvas clicks. Snapshot assertions use the read-only test bridge only to
+ * verify that visible actions reached the backend boundary.
+ */
+
+import { expect, test } from "@playwright/test";
+import {
+  buildSelectedBasicTower,
+  chooseSquareRadiusTwo,
+  clickAction,
+  clickTile,
+  findOpenBuildableTile,
+  openTestApp,
+  pauseOnEnemyOccupiedBuildableTile,
+  readState,
+} from "./helpers.js";
+
+test("desktop setup controls are primary and change generated/authored maps", async ({ page }) => {
+  await openTestApp(page);
+
+  await expect(page.locator("#detail-rail section:visible").first()).toContainText("Setup");
+  await clickAction(page, "setup-mode", { setupMode: "authored" });
+  await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("authored");
+  const firstAuthored = (await readState(page)).setup.selectedAuthoredMap?.label;
+
+  await clickAction(page, "authored-next");
+  await expect.poll(async () => (await readState(page)).setup.selectedAuthoredMap?.label).not.toBe(firstAuthored);
+
+  await clickAction(page, "setup-mode", { setupMode: "generated" });
+  await chooseSquareRadiusTwo(page);
+  const state = await readState(page);
+  expect(state.setup.setupMode).toBe("generated");
+  expect(state.snapshot.board.mapSettings).toEqual({ shape: "square", radius: 2 });
+});
+
+test("mobile setup is reachable through a persistent setup tab", async ({ page }) => {
+  await openTestApp(page, { width: 390, height: 844 });
+
+  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toBeVisible();
+  await clickAction(page, "section", { section: "setup" });
+  await expect(page.locator("#mobile-command-panel")).toContainText("Setup");
+  await expect(page.locator('#mobile-command-panel button[data-action="setup-mode"][data-setup-mode="authored"]')).toBeVisible();
+
+  await clickAction(page, "setup-mode", { setupMode: "authored" });
+  await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("authored");
+  await clickAction(page, "authored-next");
+  await expect.poll(async () => (await readState(page)).snapshot.board.mapSource.label).not.toBe("");
+
+  await clickAction(page, "start");
+  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
+  await clickAction(page, "pause");
+  await expect.poll(async () => (await readState(page)).paused).toBe(true);
+  await expect(page.locator("#mobile-command-panel")).toContainText("Resume");
+});
+
+test("start, pause, resume, and reset are observable active-run workflows", async ({ page }) => {
+  await openTestApp(page);
+
+  await clickAction(page, "start");
+  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
+  await expect.poll(async () => (await readState(page)).snapshot.tick).toBeGreaterThan(0);
+
+  await clickAction(page, "pause");
+  await expect.poll(async () => (await readState(page)).paused).toBe(true);
+  await expect(page.locator(".status-chip:visible").filter({ hasText: "Status" }).first()).toContainText("Paused");
+  const pausedTick = (await readState(page)).snapshot.tick;
+
+  await page.waitForTimeout(250);
+  expect((await readState(page)).snapshot.tick).toBe(pausedTick);
+
+  await clickAction(page, "pause");
+  await expect.poll(async () => (await readState(page)).paused).toBe(false);
+  await expect.poll(async () => (await readState(page)).snapshot.tick).toBeGreaterThan(pausedTick);
+
+  await clickAction(page, "reset");
+  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("ready");
+  expect((await readState(page)).paused).toBe(false);
+});
+
+test("valid builds work before and after start, and rejected builds show a visible notice", async ({ page }) => {
+  await openTestApp(page);
+  await chooseSquareRadiusTwo(page);
+
+  await buildSelectedBasicTower(page, "-1,0", 1);
+  await clickAction(page, "start");
+  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
+  const enemyOccupiedTile = await pauseOnEnemyOccupiedBuildableTile(page);
+
+  await clickTile(page, enemyOccupiedTile);
+  await page.locator('button[data-action="build"]:visible').filter({ hasText: /Build Basic/ }).first().click();
+  await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(1);
+  await expect(page.getByText(/Build rejected: enemy occupies that tile/i).first()).toBeVisible();
+
+  const builtAfterStart: string[] = [];
+
+  for (const expectedTowerCount of [2, 3, 4]) {
+    const tileId = await findOpenBuildableTile(page, ["-1,0", ...builtAfterStart]);
+    builtAfterStart.push(tileId);
+    await buildSelectedBasicTower(page, tileId, expectedTowerCount);
+  }
+});
+
+test("selected tower controls upgrade, target, reorder priority, and sell through the UI", async ({ page }) => {
+  await openTestApp(page);
+
+  await buildSelectedBasicTower(page, "-1,0", 1);
+  await clickTile(page, "-1,0");
+  await clickAction(page, "upgrade");
+  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.level).toBe(2);
+
+  await clickAction(page, "target-mode", { targetMode: "enemyTypePriority" });
+  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.targeting?.mode).toBe("enemyTypePriority");
+
+  await clickAction(page, "priority", { enemyType: "fast" });
+  await clickAction(page, "priority-up");
+  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.targeting?.enemyTypePriority[0]).toBe("fast");
+
+  await clickAction(page, "sell");
+  await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(0);
+});

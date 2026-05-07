@@ -1,0 +1,29 @@
+{
+  "colors": [
+    "rgba(26,27,58,0.5)"
+  ],
+  "fontFamilies": [],
+  "radii": [],
+  "shadows": [],
+  "spacing": [],
+  "declarations": {
+    "background-image": [
+      "linear-gradient(to bottom,transparent 50%,rgba(26,27,58,0.5) 50%)"
+    ],
+    "background-size": [
+      "100% 4px"
+    ],
+    "font-variation-settings": [
+      "\"FILL\"0",
+      "\"FILL\"1"
+    ]
+  },
+  "componentHints": [
+    "header: 1",
+    "nav: 1",
+    "main: 1",
+    "button: 3",
+    "a: 4"
+  ],
+  "warnings": []
+}

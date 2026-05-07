@@ -1,5 +1,5 @@
 /**
- * Drawing and pointer helpers shared by the Pixi starter.
+ * Drawing and pointer helpers shared by the Pixi battlefield.
  *
  * These utilities translate backend snapshot coordinates into screen-space
  * shapes and hit tests without owning simulation state or gameplay rules.
@@ -29,7 +29,7 @@ export interface BoardLayout {
  * Finds the nearest tile whose visible hex area contains the pointer.
  *
  * This uses a circular radius around each hex center. That is slightly simpler
- * than exact hex-polygon hit testing and is good enough for the starter board.
+ * than exact hex-polygon hit testing and is good enough for the current board.
  */
 export function findTileAtPoint(point: Vec2, currentSnapshot: RunSnapshot, layout: BoardLayout): BoardTileSnapshot | undefined {
   let bestTile: BoardTileSnapshot | undefined;

@@ -1,9 +1,9 @@
 /**
- * Pure HUD copy and stat formatting helpers.
+ * Pure command-shell copy and stat formatting helpers.
  *
  * These functions convert backend snapshot values and frontend editor ids into
- * short player-facing labels. They do not own gameplay rules or Pixi objects, so
- * Vitest can cover them without a browser.
+ * short player-facing labels. They do not own gameplay rules, DOM nodes, or
+ * Pixi objects, so Vitest can cover them without a browser.
  */
 
 import type {
@@ -136,7 +136,7 @@ export function formatCompactStatLabel(label: string): string {
   return label;
 }
 
-/** Formats shots-per-second values for HUD stat rows. */
+/** Formats shots-per-second values for command-shell stat rows. */
 export function formatFireRate(fireRate: number): string {
   return fireRate > 0 ? `${formatStatNumber(fireRate)}/s` : "support";
 }
@@ -192,7 +192,7 @@ export function formatStatNumber(value: number): string {
   return Number.isInteger(value) ? value.toString() : value.toFixed(2).replace(/\.?0+$/, "");
 }
 
-/** Converts one selected tile into short HUD state copy. */
+/** Converts one selected tile into short command-shell state copy. */
 export function formatTileState(tile: BoardTileSnapshot): string {
   if (tile.blocked) {
     return "Blocked by tower";
@@ -205,7 +205,7 @@ export function formatTileState(tile: BoardTileSnapshot): string {
   return "Buildable";
 }
 
-/** Formats a tower type id into compact title case for the HUD. */
+/** Formats a tower type id into compact title case for the command shell. */
 export function formatTowerType(towerType: string): string {
   return formatTitleCaseId(towerType);
 }
@@ -215,7 +215,7 @@ export function formatEnemyType(enemyType: string): string {
   return formatTitleCaseId(enemyType);
 }
 
-/** Formats a tower target mode into compact HUD copy. */
+/** Formats a tower target mode into compact command-shell copy. */
 export function formatTargetMode(mode: TowerTargetMode): string {
   if (mode === "farthestAlongPath") {
     return "Goal";
@@ -240,7 +240,7 @@ export function formatTargetMode(mode: TowerTargetMode): string {
   return formatTitleCaseId(mode);
 }
 
-/** Summarizes enemy counts for one wave without exposing spawn-group details in the HUD. */
+/** Summarizes enemy counts for one wave without exposing spawn-group details in the command shell. */
 export function formatWaveComposition(composition: readonly WaveCompositionEntrySnapshot[]): string {
   if (composition.length === 0) {
     return "None";
@@ -258,7 +258,7 @@ function formatTitleCaseId(contentId: string): string {
     .join(" ");
 }
 
-/** Formats a generated-map shape id into compact HUD copy. */
+/** Formats a generated-map shape id into compact command-shell copy. */
 export function formatMapShape(shape: MapShape): string {
   if (shape === "hexagon") {
     return "Hexagon";
@@ -302,7 +302,7 @@ export function formatSetupError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Converts machine-readable simulation feedback into HUD copy. */
+/** Converts machine-readable simulation feedback into command-shell copy. */
 export function formatNotice(notice: SimulationNotice): string {
   const targetSuffix = notice.tileId ? ` (${notice.tileId})` : notice.towerId ? ` (${notice.towerId})` : "";
   return `${NOTICE_TEXT[notice.code]}${targetSuffix}`;

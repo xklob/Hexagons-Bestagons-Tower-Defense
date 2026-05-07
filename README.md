@@ -1,6 +1,6 @@
 # EDHB
 
-EDHB is a TypeScript prototype for a 2D hex tower-defense game. The repository now has two parts: a backend simulation core that owns deterministic game rules, and a small Pixi.js frontend starter that renders snapshots from that core in the browser.
+EDHB is a TypeScript prototype for a 2D hex tower-defense game. The repository now has two parts: a backend simulation core that owns deterministic game rules, and a browser frontend that renders the battlefield with Pixi.js while presenting commands in a responsive DOM shell.
 
 The backend remains the authoritative game state. Frontend code enqueues public commands and reads snapshots; it does not mutate simulation state directly.
 
@@ -22,9 +22,9 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 - Runs distinct tower combat: basic bullets, piercing laser beams, missile splash explosions, boost fire-rate auras, and per-tower targeting modes for attacking towers.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
 - Runs a typed twenty-wave mixed enemy sequence after one `startRun` command, with later waves advancing automatically after per-wave delays and boss waves at 5, 10, 15, and 20.
-- Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, tower targeting, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the Pixi starter.
+- Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, tower targeting, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the browser frontend.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight Pixi.js and `@pixi/ui` starter that renders generated map setup controls, project/session authored map catalog selection, a pre-run custom map editor, project save/delete for authored maps during local development, JSON copy/import for authored maps, the board, path, tower picker, placed tower details, tower upgrades, tower selling, a target-mode selector, ranked enemy-priority controls, towers, enemies, projectiles, combat effects, canvas HUD, and canvas controls.
+- Serves a lightweight hybrid frontend that renders the top-down board, path, tower ranges, towers, enemies, projectiles, and combat effects in Pixi.js, while DOM command panels handle generated map setup, project/session authored map selection, the pre-run custom map editor, project save/delete during local development, JSON copy/import, tower picking, selected-tile and selected-tower details, build/upgrade/sell actions, target-mode selection, ranked enemy-priority controls, wave status, resources, and responsive desktop/mobile navigation.
 
 ## Repository Layout
 
@@ -35,15 +35,15 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 │   │   ├── game/          # Public run controller, map generation, content definitions, state construction, snapshots, scenarios, and shared types.
 │   │   ├── math/          # Vector and axial hex helpers.
 │   │   └── simulation/    # Tick orchestration, pathfinding, collision, and simulation constants.
-│   ├── frontend/          # Pixi.js starter source and browser styling.
+│   ├── frontend/          # Pixi battlefield, DOM command shell, browser state, and styling.
 │   └── index.ts           # Public package exports for backend simulation APIs.
-├── tests/             # Vitest behavior tests for the simulation.
+├── tests/             # Vitest behavior/tooling tests plus Playwright frontend workflows.
 ├── plans/             # Durable ExecPlans for substantial work.
 ├── assets/            # Static frontend assets, including checked-in authored map JSON.
 ├── dev/               # Local development helpers used by tooling such as Vite.
 ├── scripts/           # Contributor utilities, including Stitch UI mockup generation.
 ├── .agents/skills/    # Repo-local agent workflows for browser review, clarification, and UI mockups.
-├── index.html         # Vite entry point for the Pixi starter.
+├── index.html         # Vite entry point for the browser frontend.
 └── *.md               # Root control documents.
 ```
 
@@ -63,23 +63,27 @@ npm run validate
 
 Individual commands:
 
-- `npm run dev` starts the local Vite dev server for the Pixi frontend starter.
+- `npm run dev` starts the local Vite dev server for the browser frontend.
+- `npm run dev:e2e` starts the Vite frontend on the fixed Playwright port.
 - `npm test` runs the Vitest simulation test suite and Node-based contributor-tooling tests.
 - `npm run test:unit` runs the Vitest simulation test suite.
+- `npm run test:e2e` runs Playwright Chromium workflow tests against the browser frontend.
 - `npm run test:tooling` runs the Node-based contributor-tooling tests.
+- `npm run coverage` runs Vitest with V8 coverage over `src/**/*.ts` and writes terminal, HTML, and lcov reports under `coverage/`.
+- `npm run coverage:check` runs coverage and verifies that `src/frontend/**`, `src/backend/**`, and aggregate `src/**` each meet the 90% line, function, and branch gates.
 - `npm run typecheck` runs strict TypeScript checks without emitting files.
 - `npm run build` emits the package to `dist/`.
-- `npm run build:frontend` emits the browser starter bundle to `dist/frontend/`.
-- `npm run validate` runs typecheck, tests, package build, and frontend build in order.
+- `npm run build:frontend` emits the browser frontend bundle to `dist/frontend/`.
+- `npm run validate` runs typecheck, tests, Playwright E2E workflows, package build, and frontend build in order.
 - `npm run stitch:mockups -- --plan <plan-stem> --prompt-file <prompt.md> --reference <sample-path> --variants 4 --device DESKTOP` generates Google Stitch UI mockup options for substantial UI work when Stitch credentials are configured.
 
-Start the Pixi starter:
+Start the browser frontend:
 
 ```sh
 npm run dev
 ```
 
-Open the local URL printed by Vite. The starter previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from a canvas HUD button, lets contributors pause/resume and reset from canvas controls, selects tiles by clicking the board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile HUD panels, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, sells selected towers for the displayed half-cost refund while the run is not terminal, changes attacking tower targeting modes from a canvas dropdown selector, reorders enemy-type targeting priority in a ranked list inside the canvas HUD, and renders distinct enemy bodies, support aura rings, innate shield bars, and support-bonus shield bars from snapshots.
+Open the local URL printed by Vite. The frontend previews a generated map from the default spiral radius `4` settings, lets contributors choose generated settings, select project-authored or session-imported authored maps, edit an authored map with add, erase, entrance, goal, and buildability tools, save valid authored maps into `assets/authored-maps/`, delete project-authored maps, copy and import authored map JSON, starts the wave sequence from DOM run controls, lets contributors pause/resume and reset from those controls, selects tiles by clicking the Pixi board after setup is locked, chooses between basic, laser, missile, and boost towers, builds through the selected-tile command panel, inspects placed tower stats by clicking occupied tower tiles, upgrades selected towers through the displayed next-level cost and stat preview, sells selected towers for the displayed half-cost refund while the run is not terminal, changes attacking tower targeting modes from DOM target controls, reorders enemy-type targeting priority in a ranked list, and renders distinct enemy bodies, support aura rings, innate shield bars, and support-bonus shield bars from snapshots.
 
 `Save to Project` and `Delete` use a local-only Vite dev-server API. They are available when the frontend is served by `npm run dev`; static frontend builds can load committed authored map JSON but cannot write files.
 
@@ -160,8 +164,10 @@ Scenario definitions run through the same public command and snapshot boundary a
 ## Development Conventions
 
 - Keep authoritative simulation code in `src/backend/`.
-- Keep browser-only Pixi starter code in `src/frontend/`.
+- Keep browser-only Pixi battlefield, DOM command shell, and frontend state code in `src/frontend/`.
 - Mirror behavior tests under `tests/`.
+- Use Playwright tests under `tests/e2e/` for browser workflows that must click real DOM controls or Pixi canvas tiles.
+- Use `npm run coverage` at the start and end of code-changing ExecPlans to compare Vitest coverage for TypeScript source. Use `npm run coverage:check` before completion when the plan needs to prove the 90% frontend/backend/source line, function, and branch gates.
 - Follow `CODESTYLE.md` for formatting, file size, naming, comments, and code-file documentation standards.
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
@@ -179,12 +185,30 @@ npm run validate
 
 passes without errors.
 
+For code-changing ExecPlans, also run:
+
+```sh
+npm run coverage
+```
+
+Record the before/after line, function, branch, and statement percentages in the plan. A significant unexplained drop means the plan needs more tests before it is complete. When an ExecPlan is coverage-sensitive, run `npm run coverage:check` and expect all grouped gates to pass at 90% or higher.
+
 Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture desktop, narrow desktop or tablet, and mobile screenshots, then use `review-ui-screenshots` to inspect the artifacts section by section. Record videos for multi-step visible workflows when an ExecPlan covers the work.
 
-To generate pre-implementation UI mockup options, set `STITCH_API_KEY` or the OAuth variables documented in `.env.example`, then run:
+The Playwright frontend tests use a read-only `?edhbTest=1` bridge to inspect snapshots and translate canvas tile ids to click coordinates. Tests must still perform actions through visible DOM buttons and canvas clicks, not by mutating the bridge.
+
+To generate pre-implementation UI mockup options, set `STITCH_API_KEY` or the OAuth variables documented in `.env.example`. If the values live in an untracked repo-root `.env` file, load them into the current shell first:
+
+```sh
+set -a
+. ./.env
+set +a
+```
+
+Then run:
 
 ```sh
 npm run stitch:mockups -- --plan <plan-stem> --prompt-file <prompt.md> --reference <sample-path> --variants 4 --device DESKTOP
 ```
 
-The command writes mockup artifacts under `plans/<plan-stem>/mockups/`. If credentials are unavailable, do not invent mockup artifacts; record that live generation was skipped and continue with the normal planning and validation gates.
+The command writes mockup artifacts under `plans/<plan-stem>/mockups/`, including `index.html` for browser preview and `index.md` for text review. Its terminal output includes a clickable preview link. When run from WSL, the link uses `file://wsl.localhost/<distro>/...` so Windows 11 browsers can open the generated page. If credentials are unavailable, do not invent mockup artifacts; record that live generation was skipped and continue with the normal planning and validation gates.

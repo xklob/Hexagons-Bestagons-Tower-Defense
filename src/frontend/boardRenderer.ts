@@ -1,5 +1,5 @@
 /**
- * Board and entity renderer for EDHB's Pixi canvas starter.
+ * Board and entity renderer for EDHB's Pixi battlefield.
  *
  * `BoardRenderer` owns the tactical Pixi layers: board cells, route line,
  * tower ranges, selection highlights, towers, enemies, projectiles, and combat
@@ -16,7 +16,6 @@ import {
   BOARD_VIEWPORT_PADDING,
   COLORS
 } from "./constants.js";
-import { buildHudMetrics } from "./hudMetrics.js";
 import { drawHex, toScreen, type BoardLayout } from "./lib.js";
 import type { BoardRenderState, Renderer } from "./types.js";
 
@@ -31,7 +30,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
   private readonly selectionLayer = new Graphics();
   private readonly entityLayer = new Graphics();
 
-  /** Creates board layers and adds them behind later HUD layers. */
+  /** Creates board layers inside the Pixi battlefield canvas. */
   constructor(
     stage: Container,
     private readonly screen: { width: number; height: number }
@@ -44,8 +43,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     const layout = buildBoardLayout(
       state.snapshot,
       this.screen.width,
-      this.screen.height,
-      state.setupUnlocked ? "setup" : "selected"
+      this.screen.height
     );
     this.drawBoard(state.snapshot, layout);
     this.drawPath(state.snapshot, layout);
@@ -191,14 +189,12 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
   }
 }
 
-/** Builds a screen-space transform that keeps the board inside the non-HUD viewport. */
+/** Builds a screen-space transform that keeps the board inside the battlefield viewport. */
 export function buildBoardLayout(
   currentSnapshot: RunSnapshot,
   width: number,
-  height: number,
-  layoutMode: Parameters<typeof buildHudMetrics>[2] = "selected"
+  height: number
 ): BoardLayout {
-  const metrics = buildHudMetrics(width, height, layoutMode);
   const centers = currentSnapshot.board.tiles.map((tile) => tile.center);
   const tileRadius = currentSnapshot.board.tileRadius;
   const minX = Math.min(...centers.map((center) => center.x)) - tileRadius;
@@ -207,8 +203,9 @@ export function buildBoardLayout(
   const maxY = Math.max(...centers.map((center) => center.y)) + tileRadius;
   const worldWidth = Math.max(maxX - minX, 1);
   const worldHeight = Math.max(maxY - minY, 1);
-  const viewport = metrics.boardViewport;
-  const padding = metrics.isCompact ? BOARD_VIEWPORT_COMPACT_PADDING : BOARD_VIEWPORT_PADDING;
+  const viewport = { x: 0, y: 0, width, height };
+  const compactPadding = Math.max(42, Math.min(width, height) * 0.12, BOARD_VIEWPORT_COMPACT_PADDING);
+  const padding = width <= 760 ? compactPadding : BOARD_VIEWPORT_PADDING;
   const scale = Math.max(
     BOARD_LAYOUT_MIN_SCALE,
     Math.min((viewport.width - padding * 2) / worldWidth, (viewport.height - padding * 2) / worldHeight)
@@ -431,7 +428,7 @@ function getEnemyVisualStyle(enemyType: EnemyRenderSnapshot["enemyType"]): { fil
   return { fill: COLORS.threat, stroke: COLORS.text };
 }
 
-/** Chooses the semantic tile fill color used by the starter renderer. */
+/** Chooses the semantic tile fill color used by the board renderer. */
 export function chooseTileFill(tile: BoardTileSnapshot, isEntrance: boolean, isGoal: boolean): number {
   if (isEntrance) {
     return COLORS.entrance;

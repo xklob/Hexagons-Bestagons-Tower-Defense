@@ -47,10 +47,15 @@ let the feature win.
 
    Omit `--reference` only when no visual sample exists. Use `--device MOBILE`,
    `TABLET`, or `AGNOSTIC` when the main design question is device-specific.
-6. Inspect `plans/<plan-stem>/mockups/index.md`, the generated PNG files, and
-   the generated HTML files when available. Present the user with a concise
-   option matrix that covers visual direction, EDHB workflow fit, risks, and
-   the option you recommend.
+6. Inspect `plans/<plan-stem>/mockups/index.html`,
+   `plans/<plan-stem>/mockups/index.md`, the generated PNG files, and the
+   generated HTML files when available. The Stitch CLI prints a clickable
+   preview link when generation completes; include that exact link in the
+   user-facing update so the user can open the mockups directly in a browser.
+   On WSL, the link must use the Windows-browser-accessible
+   `file://wsl.localhost/<distro>/...` form, not `file:///home/...`. Present the
+   user with a concise option matrix that covers visual direction, EDHB
+   workflow fit, risks, and the option you recommend.
 7. Stop for the user's choice. Do not implement the UI until the user selects
    an option, asks for a hybrid, or requests another mockup round.
 8. Record the selected direction in `plans/<plan-stem>/mockups/decision.md` and
@@ -74,15 +79,25 @@ colors, spacing, fonts, radius, and shadow values that reduce guesswork.
 ## Tooling Notes
 
 The command requires `STITCH_API_KEY`, or `STITCH_ACCESS_TOKEN` with
-`GOOGLE_CLOUD_PROJECT`, in the local environment. If credentials are missing,
-explain that live Stitch generation could not run and do not fake generated
-mockups.
+`GOOGLE_CLOUD_PROJECT`, in the local environment. Before declaring credentials
+missing, check for an untracked repo-root `.env` file and load it for the
+current shell without printing secret values:
+
+      set -a
+      . ./.env
+      set +a
+
+Then run `npm run stitch:mockups` from that same shell. If credentials are still
+missing after loading `.env`, explain that live Stitch generation could not run
+and do not fake generated mockups.
 
 The command copies only supported reference artifacts into
 `plans/<plan-stem>/mockups/reference/` and extracts design-language clues into
 `reference-style.json` and `reference-style.md`. Generated options are saved as
 `option-01.png`, `option-01.html`, `option-01-notes.md`, and matching numbered
-files.
+files. It also writes `index.html` for browser preview and `index.md` for
+plain-text review. When running under WSL, the CLI should format the preview
+URL through `wsl.localhost` so Windows 11 browsers can open the generated page.
 
 Pre-implementation mockups do not replace EDHB's screenshot requirements. Any
 implemented frontend-visible change still needs baseline screenshots, matching

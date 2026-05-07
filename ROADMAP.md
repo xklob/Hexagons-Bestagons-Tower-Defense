@@ -6,17 +6,17 @@
 
 EDHB is intended to become the deterministic simulation foundation for a feature-complete, polished, playable 2D hex tower-defense game in the browser on desktop and mobile. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and UI surfaces without making the core rules unpredictable.
 
-The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. Pixi.js is the first renderer, but the simulation must stay command-driven and ordered so UI, audio, and debug tools respond to snapshots instead of owning game rules.
+The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. Pixi.js is the first battlefield renderer, and the command shell is DOM-based, but the simulation must stay command-driven and ordered so UI, audio, and debug tools respond to snapshots instead of owning game rules.
 
 ## 2. Intended Users and End State
 
 - Game designers should be able to express and validate tower-defense content through executable scenarios.
 - Simulation developers should be able to extend systems without breaking determinism or leaking UI concerns into game rules.
-- Frontend developers should use Pixi.js, stable snapshots, and command APIs to make rendering and input straightforward.
+- Frontend developers should use Pixi.js, DOM UI, stable snapshots, and command APIs to make rendering and input straightforward.
 
 ## 3. Strategic Principles
 
-- Keep Pixi frontend work snapshot-driven now that the first renderer has been chosen.
+- Keep frontend work snapshot-driven now that Pixi.js owns the battlefield and DOM owns the command shell.
 - Keep authoritative game rules tick-based, deterministic, and ordered.
 - Let UI layers be event-driven locally only when they enqueue commands or consume snapshots.
 - Prefer tested gameplay behavior over empty architectural scaffolding.
@@ -25,7 +25,7 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial tower-diversity, initial enemy-diversity, basic tower-upgrades, and canvas HUD starter phase. The current goal is to harden the backend loop, map generation, authored map validation, pathfinding, projectile, laser, missile, boost, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi browser surface into a playable, polished desktop and mobile experience without letting frontend code own game rules.
+EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial tower-diversity, initial enemy-diversity, basic tower-upgrades, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, pathfinding, projectile, laser, missile, boost, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
@@ -33,7 +33,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 - Add status effects, sidegrades, super towers, neighbor-combination tower synergies, and richer upgrade branches through the same ordered tick pipeline.
 - Improve generated and authored map pathing rules with explicit terrain, blocked-tile policy, route-cost tests, richer validation, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the Pixi starter from its current canvas HUD, generated/authored map setup, custom map editor, and tower picker toward richer selection tools, responsive desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
+- Expand the hybrid frontend from its current generated/authored map setup, custom map editor, tower picker, selected-tower controls, targeting controls, and responsive command shell toward richer selection tools, desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
 - Use `.agents/skills/ui-mockups/SKILL.md` for meaningful UI additions, UI refactors, major responsive/layout changes, and design-direction choices so implementation starts from a selected mockup direction instead of an implicit layout guess.
 
 ## 6. Later Opportunities
@@ -48,7 +48,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 
 ## 7. Explicit Non-Priorities
 
-- Replacing the Pixi.js starter with another frontend, canvas, or game engine framework without a new decision.
+- Replacing the Pixi.js battlefield renderer or DOM command-shell approach with another frontend, canvas, or game engine framework without a new decision.
 - Multiplayer networking.
 - Server deployment.
 - Production deployment before the local playable browser experience is solid.
@@ -70,4 +70,4 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 - Should content and scenarios move to data files before or after the next simulation expansion?
 - When should the checked-in authored map catalog grow terrain, metadata, or validation rules beyond present tiles and buildability?
 - What minimum scenario coverage is required before richer UI work starts?
-- Which Pixi debug overlays should become durable tools instead of starter code?
+- Which Pixi debug overlays should become durable tools instead of temporary frontend code?

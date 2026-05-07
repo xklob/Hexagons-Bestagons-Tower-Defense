@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vector Command - Tactical Tower Defense</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "tertiary-fixed": "#ffe08b",
+                        "on-secondary-container": "#f9f7ff",
+                        "error-container": "#93000a",
+                        "surface-container-low": "#1b1b25",
+                        "tertiary-container": "#ffd761",
+                        "on-background": "#e3e1ef",
+                        "on-tertiary": "#3d2f00",
+                        "on-secondary-fixed": "#001849",
+                        "surface": "#12121c",
+                        "surface-container": "#1f1f29",
+                        "on-error": "#690005",
+                        "on-secondary": "#002b75",
+                        "secondary-fixed": "#dae1ff",
+                        "tertiary": "#fff6e9",
+                        "on-primary-container": "#006a71",
+                        "error": "#ffb4ab",
+                        "background": "#12121c",
+                        "on-primary-fixed-variant": "#004f54",
+                        "surface-container-high": "#292934",
+                        "on-secondary-fixed-variant": "#003fa4",
+                        "secondary-container": "#0266ff",
+                        "primary-container": "#00f2ff",
+                        "primary": "#e1fdff",
+                        "on-tertiary-fixed-variant": "#584400",
+                        "on-tertiary-fixed": "#241a00",
+                        "on-primary-fixed": "#002022",
+                        "on-surface-variant": "#b9cacb",
+                        "secondary-fixed-dim": "#b3c5ff",
+                        "inverse-surface": "#e3e1ef",
+                        "surface-variant": "#34343f",
+                        "on-surface": "#e3e1ef",
+                        "inverse-on-surface": "#302f3a",
+                        "primary-fixed-dim": "#00dbe7",
+                        "primary-fixed": "#74f5ff",
+                        "surface-container-lowest": "#0d0d17",
+                        "on-tertiary-container": "#755d00",
+                        "outline": "#849495",
+                        "tertiary-fixed-dim": "#f1c100",
+                        "surface-dim": "#12121c",
+                        "on-error-container": "#ffdad6",
+                        "on-primary": "#00363a",
+                        "surface-bright": "#383843",
+                        "secondary": "#b3c5ff",
+                        "surface-tint": "#00dbe7",
+                        "surface-container-highest": "#34343f",
+                        "inverse-primary": "#00696f",
+                        "outline-variant": "#3a494b"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "0.5rem",
+                        xl: "0.75rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        "touch-target-min": "44px",
+                        unit: "4px",
+                        "margin-edge": "16px",
+                        gutter: "8px",
+                        "hex-side": "32px"
+                    },
+                    fontFamily: {
+                        "body-md": ["Inter"],
+                        "h2-header": ["Space Grotesk"],
+                        "data-mono": ["Space Grotesk"],
+                        "label-caps": ["Space Grotesk"],
+                        "h1-display": ["Space Grotesk"]
+                    },
+                    fontSize: {
+                        "body-md": ["14px", { lineHeight: "1.4", letterSpacing: "0em", fontWeight: "400" }],
+                        "h2-header": ["18px", { lineHeight: "1.2", letterSpacing: "0.02em", fontWeight: "600" }],
+                        "data-mono": ["12px", { lineHeight: "1", letterSpacing: "0.02em", fontWeight: "500" }],
+                        "label-caps": ["11px", { lineHeight: "1", letterSpacing: "0.1em", fontWeight: "700" }],
+                        "h1-display": ["24px", { lineHeight: "1.2", letterSpacing: "0.05em", fontWeight: "700" }]
+                    }
+                }
+            }
+        };
+    </script>
+<style>
+        /* Hexagon Clip Paths & Map Background */
+        .hex-shape {
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        }
+        .bg-grid-pattern {
+            background-image:
+                linear-gradient(rgba(0, 219, 231, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 219, 231, 0.1) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .outer-glow-cyan {
+            box-shadow: 0 0 8px rgba(0, 219, 231, 0.6);
+        }
+        .inner-glow-cyan {
+            box-shadow: inset 0 0 12px rgba(0, 219, 231, 0.4);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-[#0a0a0f] text-on-background font-body-md h-screen w-screen overflow-hidden flex flex-col antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopAppBar -->
+<header class="bg-surface/80 dark:bg-surface/80 backdrop-blur-md docked full-width top-0 border-b border-outline-variant/30 flat no shadows flex justify-between items-center w-full px-margin-edge py-2 z-50">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed-dim text-[20px]">terminal</span>
+<h1 class="font-h1-display text-h1-display font-bold text-primary-fixed-dim drop-shadow-[0_0_8px_rgba(0,219,231,0.6)] uppercase tracking-widest">VECTOR COMMAND</h1>
+</div>
+<button class="font-h2-header text-h2-header uppercase tracking-widest text-primary dark:text-primary-fixed-dim hover:bg-primary/10 transition-colors active:scale-95 duration-75 px-3 py-1 border border-primary/30 rounded">PAUSE</button>
+</header>
+<!-- Main Tactical Canvas -->
+<main class="flex-grow relative w-full overflow-hidden bg-grid-pattern flex flex-col">
+<!-- Status Bar Overlay (HUD) -->
+<div class="absolute top-4 left-margin-edge right-margin-edge z-10 flex justify-between items-start pointer-events-none">
+<div class="flex gap-2 font-data-mono text-data-mono text-primary-fixed-dim pointer-events-auto">
+<div class="bg-surface/90 border border-outline-variant/50 px-3 py-2 rounded-sm backdrop-blur-sm shadow-[0_0_10px_rgba(0,219,231,0.2)] flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">payments</span>
+<span>$1,250</span>
+</div>
+<div class="bg-surface/90 border border-outline-variant/50 px-3 py-2 rounded-sm backdrop-blur-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-error">favorite</span>
+<span>20</span>
+</div>
+</div>
+<div class="flex gap-2 pointer-events-auto">
+<div class="bg-surface/90 border border-outline-variant/50 px-3 py-2 rounded-sm backdrop-blur-sm font-data-mono text-data-mono text-on-surface-variant flex items-center">
+<span>WAVE 14/50</span>
+</div>
+<button class="bg-surface/90 border border-outline-variant/50 px-3 py-2 rounded-sm backdrop-blur-sm font-data-mono text-data-mono text-error hover:bg-error/10 hover:border-error transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">restart_alt</span>
+</button>
+</div>
+</div>
+<!-- Simulated Hex Board Centered -->
+<div class="flex-grow flex items-center justify-center relative w-full h-full pb-32">
+<!-- Hex Grid Container -->
+<div class="relative" style="width: 280px; height: 320px;">
+<!-- Route Indicator (Dashed Neon Line) -->
+<svg class="absolute top-0 left-0 w-full h-full pointer-events-none z-0" viewbox="0 0 280 320">
+<path d="M 140 20 L 210 60 L 210 140 L 140 180 L 70 220 L 70 300" fill="none" stroke="rgba(0, 219, 231, 0.4)" stroke-dasharray="4 4" stroke-width="2"></path>
+<!-- Moving Route Arrow -->
+<circle class="outer-glow-cyan" cx="210" cy="100" fill="#00dbe7" r="3"></circle>
+</svg>
+<!-- Hex Tile Base Outline -->
+<!-- R1 -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 20px; left: 108px;"></div>
+<!-- R2 -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 68px; left: 68px;"></div>
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 68px; left: 148px;">
+<!-- Enemy marker moving on route -->
+<div class="w-2 h-2 bg-[#ff00ff] rotate-45 shadow-[0_0_5px_#ff00ff]"></div>
+</div>
+<!-- R3 -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 116px; left: 28px;"></div>
+<!-- Occupied Basic Tower -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/40 bg-surface/40 inner-glow-cyan flex items-center justify-center" style="top: 116px; left: 108px;">
+<div class="w-6 h-6 border-2 border-primary rounded-full flex items-center justify-center">
+<div class="w-2 h-2 bg-primary rounded-full"></div>
+</div>
+</div>
+<!-- Occupied Laser Tower -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/40 bg-surface/40 inner-glow-cyan flex items-center justify-center" style="top: 116px; left: 188px;">
+<div class="w-8 h-8 border border-primary-fixed-dim/60 flex items-center justify-center rotate-45">
+<div class="w-1 h-6 bg-primary-fixed-dim shadow-[0_0_8px_#00dbe7] rotate-[-45deg]"></div>
+</div>
+</div>
+<!-- R4 -->
+<!-- SELECTED HEX -->
+<div class="absolute hex-shape w-16 h-16 border-2 border-primary bg-primary/10 outer-glow-cyan flex items-center justify-center z-10 cursor-pointer" style="top: 164px; left: 68px;">
+<span class="material-symbols-outlined text-primary text-[24px]">add</span>
+</div>
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 164px; left: 148px;"></div>
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 164px; left: 228px;"></div>
+<!-- R5 -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 212px; left: 28px;"></div>
+<!-- Occupied Missile Tower -->
+<div class="absolute hex-shape w-16 h-16 border border-primary/40 bg-surface/40 inner-glow-cyan flex items-center justify-center" style="top: 212px; left: 108px;">
+<div class="w-6 h-6 border border-[#ff00ff] bg-[#ff00ff]/20 flex items-center justify-center">
+<div class="w-0 h-0 border-l-[4px] border-r-[4px] border-b-[8px] border-l-transparent border-r-transparent border-b-[#ff00ff]"></div>
+</div>
+</div>
+<div class="absolute hex-shape w-16 h-16 border border-primary/20 bg-surface/20 flex items-center justify-center" style="top: 212px; left: 188px;"></div>
+</div>
+</div>
+</main>
+<!-- Bottom Command Drawer (Partially Open) -->
+<!-- Replacing BottomNavBar as per context logic, user is interacting with map, showing build options -->
+<div class="fixed bottom-0 left-0 w-full z-40 flex flex-col bg-surface-container-high/95 dark:bg-surface-container-high/95 backdrop-blur-md rounded-t-xl border-t border-outline-variant shadow-[0_-8px_15px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-in-out pb-4">
+<!-- Drawer Handle -->
+<div class="w-full flex justify-center py-2 cursor-pointer">
+<div class="w-12 h-1 bg-outline-variant/50 rounded-full"></div>
+</div>
+<!-- Header -->
+<div class="px-margin-edge pb-2 flex justify-between items-center border-b border-outline-variant/30 mb-4">
+<span class="font-h2-header text-h2-header text-primary font-bold">TACTICAL OVERRIDE</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant">SELECT UNIT</span>
+</div>
+<!-- Build Options (Bento-style Grid) -->
+<div class="grid grid-cols-2 gap-gutter px-margin-edge">
+<!-- Basic Tower (Active/Affordable) -->
+<button class="bg-surface border border-outline-variant hover:border-primary-fixed-dim/50 p-3 rounded-sm flex flex-col justify-between h-[80px] relative overflow-hidden group">
+<div class="absolute top-0 right-0 w-6 h-6 bg-surface-container-high rotate-45 translate-x-3 -translate-y-3 border-l border-b border-outline-variant z-0"></div> <!-- Clipped Corner Effect -->
+<div class="flex justify-between w-full z-10 relative">
+<div class="flex items-center gap-1 text-primary-fixed-dim">
+<span class="material-symbols-outlined text-[18px]">layers</span>
+<span class="font-data-mono text-data-mono font-bold">BASIC</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant group-hover:text-primary transition-colors">$100</span>
+</div>
+<div class="w-full h-1 bg-primary/20 mt-2 z-10 relative"><div class="h-full bg-primary-fixed-dim w-[40%]"></div></div> <!-- Fake stat bar -->
+</button>
+<!-- Laser Tower (Affordable) -->
+<button class="bg-surface border border-outline-variant hover:border-primary-fixed-dim/50 p-3 rounded-sm flex flex-col justify-between h-[80px] relative overflow-hidden group">
+<div class="absolute top-0 right-0 w-6 h-6 bg-surface-container-high rotate-45 translate-x-3 -translate-y-3 border-l border-b border-outline-variant z-0"></div>
+<div class="flex justify-between w-full z-10 relative">
+<div class="flex items-center gap-1 text-[#00dbe7]">
+<span class="material-symbols-outlined text-[18px]">wb_iridescent</span>
+<span class="font-data-mono text-data-mono font-bold">LASER</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant group-hover:text-[#00dbe7] transition-colors">$250</span>
+</div>
+<div class="w-full h-1 bg-primary/20 mt-2 z-10 relative"><div class="h-full bg-[#00dbe7] w-[60%]"></div></div>
+</button>
+<!-- Missile Tower (Affordable) -->
+<button class="bg-surface border border-outline-variant hover:border-[#ff00ff]/50 p-3 rounded-sm flex flex-col justify-between h-[80px] relative overflow-hidden group">
+<div class="absolute top-0 right-0 w-6 h-6 bg-surface-container-high rotate-45 translate-x-3 -translate-y-3 border-l border-b border-outline-variant z-0"></div>
+<div class="flex justify-between w-full z-10 relative">
+<div class="flex items-center gap-1 text-[#ff00ff]">
+<span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+<span class="font-data-mono text-data-mono font-bold">MISSILE</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant group-hover:text-[#ff00ff] transition-colors">$500</span>
+</div>
+<div class="w-full h-1 bg-primary/20 mt-2 z-10 relative"><div class="h-full bg-[#ff00ff] w-[80%]"></div></div>
+</button>
+<!-- Boost Tower (Insufficient Funds State) -->
+<button class="bg-surface/50 border border-error-container/50 p-3 rounded-sm flex flex-col justify-between h-[80px] relative overflow-hidden opacity-60 cursor-not-allowed">
+<div class="absolute top-0 right-0 w-6 h-6 bg-surface-container-high rotate-45 translate-x-3 -translate-y-3 border-l border-b border-error-container/50 z-0"></div>
+<div class="flex justify-between w-full z-10 relative">
+<div class="flex items-center gap-1 text-tertiary-fixed-dim">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span class="font-data-mono text-data-mono font-bold line-through">BOOST</span>
+</div>
+<span class="font-data-mono text-data-mono text-error font-bold">$1500</span>
+</div>
+<div class="w-full mt-2 z-10 relative flex items-center justify-center">
+<span class="font-label-caps text-label-caps text-error">INSUFFICIENT FUNDS</span>
+</div>
+</button>
+</div>
+</div>
+</body></html>

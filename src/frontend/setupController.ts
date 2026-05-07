@@ -36,7 +36,7 @@ import {
   createEditableMapDraft,
   createFallbackAuthoredMap
 } from "./editorDraft.js";
-import { formatEditorTool, formatSetupError } from "./hudFormatters.js";
+import { formatEditorTool, formatSetupError } from "./commandShellFormatters.js";
 import { ProjectMapClient } from "./projectMapClient.js";
 import type { EditorTool, SetupMode, SetupSelection, SetupViewState } from "./types.js";
 
@@ -63,7 +63,7 @@ export class SetupController {
   /** Creates a setup controller around the browser project-map client. */
   constructor(private readonly projectMapClient = new ProjectMapClient()) {}
 
-  /** Returns the setup state needed by HUD rendering and button synchronization. */
+  /** Returns the setup state needed by command-shell rendering and button synchronization. */
   getViewState(currentSnapshot: RunSnapshot): SetupViewState {
     const catalog = this.getAuthoredCatalog();
     const selectedAuthoredMap = this.getSelectedAuthoredMap();

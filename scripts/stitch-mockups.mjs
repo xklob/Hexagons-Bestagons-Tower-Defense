@@ -9,6 +9,7 @@
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { formatPreviewUrl } from "./stitch-mockups/preview-url.mjs";
 import { runCli, usage } from "./stitch-mockups/workflow.mjs";
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -21,6 +22,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
       console.log(`Generated ${result.generatedOptions.length} Stitch mockup option(s).`);
       console.log(`Review: ${path.relative(process.cwd(), result.paths.indexPath)}`);
+      console.log(`Preview: ${formatPreviewUrl(result.paths.htmlIndexPath)}`);
     })
     .catch((error) => {
       console.error(error.message);

@@ -1,20 +1,30 @@
 <!doctype html>
 <!--
-  Browser entry point for the EDHB Pixi starter.
+  Browser entry point for the Plan 22 hybrid command shell.
 
-  The only visible application surface is the Pixi canvas mounted into
-  `#stage-host`. Canvas UI in `src/frontend/main.ts` owns controls, readouts,
-  selected-tile actions, and notices.
+  The document exposes a Pixi battlefield host and DOM command-shell regions.
+  Runtime code fills the command shell from backend snapshots and routes button
+  intent back through the browser game coordinator.
 -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EDHB Pixi Starter</title>
+    <title>EDHB Command Shell</title>
     <link rel="stylesheet" href="/src/frontend/styles.css" />
   </head>
   <body>
-    <main id="stage-host" class="stage-host" aria-label="EDHB Pixi canvas game surface"></main>
+    <div id="edhb-shell" class="edhb-shell">
+      <header id="top-rail" class="top-rail" aria-label="Run status"></header>
+      <div id="mobile-status-row" class="mobile-status-row" aria-label="Compact status"></div>
+      <main class="shell-main">
+        <section id="stage-host" class="battlefield" aria-label="EDHB Pixi battlefield"></section>
+        <aside id="detail-rail" class="detail-rail" aria-label="Command shell details"></aside>
+      </main>
+      <footer id="build-tray" class="build-tray" aria-label="Build tray"></footer>
+      <section id="mobile-command-panel" class="mobile-command-panel" aria-label="Mobile command panel"></section>
+      <nav id="mobile-tabs" class="mobile-tabs" aria-label="Mobile command sections"></nav>
+    </div>
     <script type="module" src="/src/frontend/main.ts"></script>
   </body>
 </html>
