@@ -78,7 +78,7 @@ Button groups must have enough internal padding from their containing panel to r
 
 Use segmented controls, ranked lists, or similarly compact controls when a panel needs to expose several mutually exclusive choices. Do not fill a dense gameplay panel with many unrelated always-visible buttons when one focused group, current value, or intentional list communicates the choice more clearly.
 
-Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, sell refund, and stat readouts belong in the selected info area; targeting controls, priority reordering, build, upgrade, and sell actions belong in focused command groups. Mobile selected-tower dialogs should put primary actions before dense stats.
+Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, sell refund, and stat readouts belong in the selected info area; targeting controls, build, upgrade, and sell actions belong in focused command groups. Mobile selected-tower dialogs should put primary actions before dense stats.
 
 ### Cards / Containers
 
@@ -87,6 +87,8 @@ Use cards only for repeated items, modals, or focused tools. Avoid card-in-card 
 ### Data Display
 
 Snapshot/debug views should show current tick when needed, health, money, wave state, wave percentage, selected tile, tower catalog stats, notices, and pathing status in restrained command panels.
+
+Player-facing tower distance and speed readouts should be expressed in board-relative display units when the raw simulation scale would be hard to connect to the visible hex grid. The current command shell uses one hex diameter as `10` display units.
 
 ## 5. Layout Principles
 

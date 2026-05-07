@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .vitest/
+test-results/
 *.tsbuildinfo
 
 # Local environment files may contain API keys or OAuth tokens.

@@ -36,8 +36,7 @@ export type TowerTargetMode =
   | "nearestToTower"
   | "farthestFromTower"
   | "weakest"
-  | "strongest"
-  | "enemyTypePriority";
+  | "strongest";
 
 /** Stable string identifier for one authored wave in the default wave library. */
 export type WaveId = string;
@@ -199,7 +198,6 @@ export type TowerAttackDefinition =
 /** Per-placed-tower targeting settings used only by attacking towers. */
 export interface TowerTargetingState {
   mode: TowerTargetMode;
-  enemyTypePriority: EnemyTypeId[];
 }
 
 /** Mutable tower record used for targeting, cooldown timing, attacks, and support auras. */
@@ -305,8 +303,7 @@ export type SimulationNoticeCode =
   | "targetingRejectedInvalidTower"
   | "targetingRejectedUnsupportedTower"
   | "targetingRejectedRunTerminal"
-  | "targetingRejectedInvalidMode"
-  | "targetingRejectedInvalidPriority";
+  | "targetingRejectedInvalidMode";
 
 /** Structured feedback for rejected commands or blocked simulation actions. */
 export interface SimulationNotice {
@@ -371,22 +368,13 @@ export interface SetTowerTargetModeCommand {
   commandId?: string;
 }
 
-/** Caller command requesting that one placed tower replace its enemy-type priority order. */
-export interface SetTowerTargetPriorityOrderCommand {
-  type: "setTowerTargetPriorityOrder";
-  towerId: EntityId;
-  enemyTypePriority: EnemyTypeId[];
-  commandId?: string;
-}
-
 /** All command shapes that the public run controller can enqueue. */
 export type GameCommand =
   | BuildTowerCommand
   | StartRunCommand
   | SellTowerCommand
   | UpgradeTowerCommand
-  | SetTowerTargetModeCommand
-  | SetTowerTargetPriorityOrderCommand;
+  | SetTowerTargetModeCommand;
 
 /** Copy-safe board tile view exposed in snapshots. */
 export interface BoardTileSnapshot {

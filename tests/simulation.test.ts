@@ -1312,8 +1312,7 @@ describe("tower targeting modes", () => {
 
     const towerId = run.getSnapshot().towers[0]?.id ?? "";
     expect(run.getSnapshot().towers[0]?.targeting).toEqual({
-      mode: "farthestAlongPath",
-      enemyTypePriority: ["drone", "fast", "support", "shielded", "boss"]
+      mode: "farthestAlongPath"
     });
 
     run.enqueueCommand({ type: "setTowerTargetMode", towerId, mode: "nearestToTower", commandId: "mode" });
@@ -1321,18 +1320,9 @@ describe("tower targeting modes", () => {
 
     expect(run.getSnapshot().towers[0]?.targeting?.mode).toBe("nearestToTower");
 
-    run.enqueueCommand({
-      type: "setTowerTargetPriorityOrder",
-      towerId,
-      enemyTypePriority: ["boss", "support", "shielded", "fast", "drone"],
-      commandId: "priority"
-    });
-    run.tick();
-
     expect(run.getSnapshot().notices).toEqual([]);
     expect(run.getSnapshot().towers[0]?.targeting).toEqual({
-      mode: "nearestToTower",
-      enemyTypePriority: ["boss", "support", "shielded", "fast", "drone"]
+      mode: "nearestToTower"
     });
   });
 
@@ -1384,21 +1374,6 @@ describe("tower targeting modes", () => {
       tick: 4
     });
 
-    run.enqueueCommand({
-      type: "setTowerTargetPriorityOrder",
-      towerId: basicTowerId,
-      enemyTypePriority: ["drone", "drone", "support", "shielded", "boss"],
-      commandId: "bad-order"
-    });
-    run.tick();
-
-    expect(run.getSnapshot().notices).toContainEqual({
-      code: "targetingRejectedInvalidPriority",
-      commandId: "bad-order",
-      towerId: basicTowerId,
-      tick: 5
-    });
-
     const wonRun = new RunController(createTerminalTowerState("won"));
     wonRun.enqueueCommand({ type: "setTowerTargetMode", towerId: "tower-terminal", mode: "weakest", commandId: "won" });
     wonRun.tick();
@@ -1441,16 +1416,6 @@ describe("tower targeting modes", () => {
     );
   });
 
-  it("uses each tower's enemy-type priority order", () => {
-    const fastEnemy = makeEnemy("fast", { x: 80, y: 0 }, "fast");
-    const bossEnemy = makeEnemy("boss", { x: 0, y: 80 }, "boss");
-
-    expectProjectileVelocity(fireTargetingShot("enemyTypePriority", [fastEnemy, bossEnemy]), { x: 260, y: 0 });
-    expectProjectileVelocity(
-      fireTargetingShot("enemyTypePriority", [fastEnemy, bossEnemy], ["boss", "support", "shielded", "fast", "drone"]),
-      { x: 0, y: 260 }
-    );
-  });
 });
 
 /** Verifies that identical command streams produce identical public snapshots. */
@@ -1488,8 +1453,7 @@ function runScenario(): string[] {
 /** Fires one basic tower at static enemies and returns the created projectile. */
 function fireTargetingShot(
   mode: TowerTargetMode,
-  enemies: EnemyState[],
-  enemyTypePriority: EnemyTypeId[] = ["drone", "fast", "support", "shielded", "boss"]
+  enemies: EnemyState[]
 ): ProjectileState {
   const state = createCollisionState(enemies);
   const tower = makeTower("tower-basic", "basic", { x: 0, y: 0 }, 145);
@@ -1499,8 +1463,7 @@ function fireTargetingShot(
   }
 
   tower.targeting = {
-    mode,
-    enemyTypePriority: [...enemyTypePriority]
+    mode
   };
   state.towers.push(tower);
 

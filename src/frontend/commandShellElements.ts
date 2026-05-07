@@ -5,9 +5,8 @@
  * this module owns the static element shapes, labels, and data attributes.
  */
 
-import type { EnemyTypeId, MapShape, TowerTargetMode, TowerTypeId } from "../index.js";
+import type { MapShape, TowerTargetMode, TowerTypeId } from "../index.js";
 import type {
-  CommandShellPriorityRow,
   CommandShellSection,
   CommandShellStat,
   CommandShellTargetModeRow,
@@ -17,7 +16,7 @@ import type {
   SetupMode
 } from "./types.js";
 
-export const COMMAND_SHELL_SECTIONS: CommandShellSection[] = ["setup", "build", "tower", "target", "intel", "upgrades", "walls"];
+export const COMMAND_SHELL_SECTIONS: CommandShellSection[] = ["setup", "build", "tower", "target", "intel"];
 export const SETUP_MODES: SetupMode[] = ["generated", "authored", "edit"];
 export const MAP_SHAPES: MapShape[] = ["spiral", "hexagon", "square"];
 export const EDITOR_TOOLS: EditorTool[] = ["add", "erase", "entrance", "goal", "buildable"];
@@ -26,17 +25,17 @@ export const EDITOR_TOOLS: EditorTool[] = ["add", "erase", "entrance", "goal", "
 export function createBrandLockup(): HTMLElement {
   return element("div", "brand-lockup", [
     element("span", "rail-marker"),
-    element("div", "", [createText("strong", "EDHB Command Shell"), createText("span", "Sector 04")])
+    element("div", "", [createText("strong", "HexagonsBestagons")])
   ]);
 }
 
 /** Creates desktop or mobile section tabs. */
-export function createSectionTabs(activeSection: CommandShellSection, className: string): HTMLElement {
+export function createSectionTabs(activeSection: CommandShellSection, className: string, setupUnlocked = true): HTMLElement {
   return element(
     "nav",
     className,
     COMMAND_SHELL_SECTIONS.map((section) =>
-      createButton(`tab${section === activeSection ? " is-active" : ""}`, labelSection(section), "section", true, false, { section })
+      createButton(`tab${section === activeSection ? " is-active" : ""}`, labelSection(section), "section", section !== "setup" || setupUnlocked, false, { section })
     )
   );
 }
@@ -51,13 +50,18 @@ export function createSelectedSection(viewModel: CommandShellViewModel): HTMLEle
   ]);
 }
 
-/** Creates target mode and priority controls. */
+/** Creates target-mode controls for the selected attacking tower. */
 export function createTargetSection(viewModel: CommandShellViewModel): HTMLElement {
+  if (viewModel.targetModes.length === 0) {
+    return element("section", "rail-section", [
+      createHeading("Target Mode", "No Tower"),
+      createPlaceholder("Select an attacking tower to choose how it picks enemies.")
+    ]);
+  }
+
   return element("section", "rail-section", [
     createHeading("Target Mode", viewModel.targetModes.find((row) => row.selected)?.label ?? "None"),
-    createTargetModeGrid(viewModel.targetModes),
-    createPriorityList(viewModel.priorityRows),
-    createPriorityStepRow()
+    createTargetModeGrid(viewModel.targetModes)
   ]);
 }
 
@@ -119,16 +123,6 @@ export function createSetupSection(viewModel: CommandShellViewModel, compact = f
   ]);
 }
 
-/** Creates restrained placeholders for future command sections. */
-export function createFutureSection(viewModel: CommandShellViewModel, compact = false): HTMLElement {
-  const text =
-    viewModel.selected.kind === "tower"
-      ? "Future upgrades, sidegrades, arsenal, and wall actions will attach to these command sections."
-      : "Select a tower to inspect upgrade, target, intel, and wall command placeholders.";
-
-  return element("section", compact ? "future-block" : "rail-section future-block", [createHeading("Future Tabs", "Planned"), createPlaceholder(text)]);
-}
-
 export function createStatsGrid(stats: readonly CommandShellStat[]): HTMLElement {
   return element("dl", "stat-grid", stats.map((stat) => element("div", "", [createText("dt", stat.label), createText("dd", stat.value)])));
 }
@@ -139,27 +133,6 @@ export function createTargetModeGrid(rows: readonly CommandShellTargetModeRow[])
     "segmented-control target-mode-grid",
     rows.map((row) => createButton(row.selected ? "is-active" : "", row.label, "target-mode", row.enabled, false, { targetMode: row.mode }))
   );
-}
-
-export function createPriorityList(rows: readonly CommandShellPriorityRow[]): HTMLElement {
-  return element(
-    "div",
-    "priority-list",
-    rows.map((row) =>
-      createButton(`priority-row${row.selected ? " is-selected" : ""}`, row.label, "priority", row.enabled, false, { enemyType: row.enemyType }, [
-        createText("span", row.rank.toString()),
-        createText("strong", row.label),
-        createText("em", row.selected ? "Selected" : "Move")
-      ])
-    )
-  );
-}
-
-export function createPriorityStepRow(): HTMLElement {
-  return element("div", "priority-step-row", [
-    createButton("secondary-action", "Move Up", "priority-up"),
-    createButton("secondary-action", "Move Down", "priority-down")
-  ]);
 }
 
 export function createTowerCard(tower: CommandShellTowerCard, className: string): HTMLElement {
@@ -179,6 +152,14 @@ export function createStatusGrid(viewModel: CommandShellViewModel): HTMLElement 
     { label: "Progress", value: viewModel.status.waveProgress },
     { label: "Next", value: viewModel.status.nextWave },
     { label: "Notice", value: viewModel.status.notice }
+  ]);
+}
+
+/** Creates the current wave and notice inspection section. */
+export function createIntelSection(viewModel: CommandShellViewModel): HTMLElement {
+  return element("section", "rail-section", [
+    createHeading("Intel", viewModel.status.wave),
+    createStatusGrid(viewModel)
   ]);
 }
 
@@ -203,10 +184,14 @@ export function createActionButton(action: { id: string; label: string; enabled:
 }
 
 export function createIconButton(label: string, action: string, iconClass: string, enabled: boolean, active = false): HTMLElement {
-  return createButton(`tray-button${active ? " is-active" : ""}`, label, action, enabled, false, {}, [
+  const button = createButton(`top-action-button${active ? " is-active" : ""}`, label, action, enabled, false, {}, [
     element("span", `button-icon ${iconClass}`),
     createText("strong", label)
   ]);
+
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  return button;
 }
 
 export function createButton(
@@ -254,10 +239,6 @@ export function parseTowerType(value: string | undefined): TowerTypeId | null {
   return value === "basic" || value === "laser" || value === "missile" || value === "boost" ? value : null;
 }
 
-export function parseEnemyType(value: string | undefined): EnemyTypeId | null {
-  return value === "drone" || value === "fast" || value === "shielded" || value === "support" || value === "boss" ? value : null;
-}
-
 export function parseTargetMode(value: string | undefined): TowerTargetMode | null {
   const modes: TowerTargetMode[] = [
     "farthestAlongPath",
@@ -265,8 +246,7 @@ export function parseTargetMode(value: string | undefined): TowerTargetMode | nu
     "nearestToTower",
     "farthestFromTower",
     "weakest",
-    "strongest",
-    "enemyTypePriority"
+    "strongest"
   ];
 
   return modes.includes(value as TowerTargetMode) ? (value as TowerTargetMode) : null;

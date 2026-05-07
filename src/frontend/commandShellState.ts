@@ -7,22 +7,19 @@
  * browser.
  */
 
-import { TOWER_TARGET_MODES, type EnemyTypeId, type TowerTargetMode } from "../index.js";
+import { TOWER_TARGET_MODES, type TowerTargetMode } from "../index.js";
 import {
   buildPlacedTowerStatRows,
   buildTowerStatRows,
-  formatEnemyType,
   formatMapShape,
   formatSetupSummary,
   formatTargetMode,
-  formatTileState,
   formatTowerType,
   formatWaveComposition
 } from "./commandShellFormatters.js";
 import { canBuildOnTile, canRetargetPlacedTower, canSellPlacedTower, canUpgradePlacedTower } from "./selection.js";
 import type {
   CommandShellAction,
-  CommandShellPriorityRow,
   CommandShellRenderState,
   CommandShellStat,
   CommandShellTargetModeRow,
@@ -49,9 +46,8 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       pauseEnabled: state.snapshot.status === "running" || state.paused
     },
     selected: buildSelectedModel(state),
-    towerCards: state.snapshot.towerCatalog.map((tower) => buildTowerCard(tower, state.selectedTowerType)),
+    towerCards: state.snapshot.towerCatalog.map((tower) => buildTowerCard(tower, state.selectedTowerType, state.snapshot.board.tileRadius)),
     targetModes: buildTargetModeRows(state),
-    priorityRows: buildPriorityRows(state),
     setup: {
       unlocked: state.setup.isUnlocked,
       activeMode: state.setup.setupMode,
@@ -73,7 +69,7 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
         eyebrow: "Selected Tower",
         title: `${formatTowerType(placedTower.towerType)} Tower`,
         meta: `Level ${placedTower.level}/${placedTower.maxLevel}`,
-        stats: rowsToStats(buildPlacedTowerStatRows(placedTower, false).slice(0, 6)),
+        stats: rowsToStats(buildPlacedTowerStatRows(placedTower, false, renderState.snapshot.board.tileRadius).slice(0, 6)),
         actions: buildTowerActions(renderState),
         tileBuildLabel: "Tile occupied",
         tileBuildEnabled: false
@@ -86,13 +82,12 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       return {
         kind: "tile",
         eyebrow: "Selected Tile",
-        title: selectedTile.id,
-        meta: formatTileState(selectedTile),
+        title: formatSelectedTileTitle(selectedTile),
+        meta: selectedTower ? `${formatTowerType(selectedTower.towerType)} preview` : "Choose tower",
         stats: [
-          { label: "Buildable", value: selectedTile.buildable ? "Yes" : "No" },
-          { label: "Blocked", value: selectedTile.blocked ? "Yes" : "No" },
           { label: "Tower", value: selectedTower ? formatTowerType(selectedTower.towerType) : "None" },
-          { label: "Cost", value: selectedTower?.cost.toString() ?? "-" }
+          { label: "Cost", value: selectedTower?.cost.toString() ?? "-" },
+          { label: "Range", value: selectedTower ? buildTowerStatRows(selectedTower, renderState.snapshot.board.tileRadius).find(([label]) => label === "Range")?.[1] ?? "-" : "-" }
         ],
         actions: [
           {
@@ -182,7 +177,8 @@ export function formatNextWave(state: CommandShellRenderState): string {
 /** Builds tower cards for desktop trays and mobile build sheets. */
 export function buildTowerCard(
   tower: CommandShellRenderState["snapshot"]["towerCatalog"][number],
-  selectedTowerType: CommandShellRenderState["selectedTowerType"]
+  selectedTowerType: CommandShellRenderState["selectedTowerType"],
+  boardTileRadius = 32
 ): CommandShellTowerCard {
   return {
     towerType: tower.towerType,
@@ -190,15 +186,19 @@ export function buildTowerCard(
     cost: tower.cost.toString(),
     selected: tower.towerType === selectedTowerType,
     canAfford: tower.canAfford,
-    stats: rowsToStats(buildTowerStatRows(tower).slice(0, 4))
+    stats: rowsToStats(buildTowerStatRows(tower, boardTileRadius).slice(0, 4))
   };
 }
 
 /** Builds target-mode rows from backend-supported mode ids. */
 export function buildTargetModeRows(state: CommandShellRenderState): CommandShellTargetModeRow[] {
   const tower = state.placedTower;
-  const canRetarget = tower ? canRetargetPlacedTower(state.snapshot, tower) : false;
+  const canRetarget = tower?.targeting ? canRetargetPlacedTower(state.snapshot, tower) : false;
   const activeMode = tower?.targeting?.mode ?? null;
+
+  if (!tower?.targeting) {
+    return [];
+  }
 
   return TOWER_TARGET_MODES.map((mode) => ({
     mode,
@@ -208,29 +208,26 @@ export function buildTargetModeRows(state: CommandShellRenderState): CommandShel
   }));
 }
 
-/** Builds enemy-priority rows in the selected tower's current order. */
-export function buildPriorityRows(state: CommandShellRenderState): CommandShellPriorityRow[] {
-  const tower = state.placedTower;
-  const canRetarget = tower ? canRetargetPlacedTower(state.snapshot, tower) : false;
-  const priorityOrder = tower?.targeting?.enemyTypePriority ?? defaultEnemyPriority();
-
-  return priorityOrder.map((enemyType, index) => ({
-    enemyType,
-    label: formatEnemyType(enemyType),
-    rank: index + 1,
-    selected: enemyType === state.selectedTargetPriorityEnemyType,
-    enabled: canRetarget && tower?.targeting?.mode === "enemyTypePriority"
-  }));
-}
-
 /** Converts formatter row tuples into command-shell stat objects. */
 function rowsToStats(rows: readonly [string, string][]): CommandShellStat[] {
   return rows.map(([label, value]) => ({ label, value }));
 }
 
-/** Mirrors backend default priority order for empty selected-tower states. */
-function defaultEnemyPriority(): EnemyTypeId[] {
-  return ["drone", "fast", "support", "shielded", "boss"];
+/** Describes a selected empty tile without exposing coordinates or obvious flags. */
+function formatSelectedTileTitle(tile: CommandShellRenderState["selectedTile"]): string {
+  if (!tile) {
+    return "No tile selected";
+  }
+
+  if (tile.blocked) {
+    return "Occupied tile";
+  }
+
+  if (!tile.buildable) {
+    return "Unavailable tile";
+  }
+
+  return "Open tile";
 }
 
 /** Returns a compact label for a backend target mode id. */

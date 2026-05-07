@@ -56,8 +56,7 @@ export const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   targetingRejectedInvalidTower: "Targeting rejected: tower does not exist.",
   targetingRejectedUnsupportedTower: "Targeting rejected: boost towers do not attack.",
   targetingRejectedRunTerminal: "Targeting rejected: run is already complete.",
-  targetingRejectedInvalidMode: "Targeting rejected: target mode is invalid.",
-  targetingRejectedInvalidPriority: "Targeting rejected: priority order is invalid."
+  targetingRejectedInvalidMode: "Targeting rejected: target mode is invalid."
 };
 
 /** Browser-loop catch-up cap that prevents one long frame from simulating too much time. */

@@ -9,7 +9,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Application } from "pixi.js";
-import type { EnemyTypeId, TileId, TowerTargetMode, TowerTypeId } from "../src/index.js";
+import type { TileId, TowerTargetMode, TowerTypeId } from "../src/index.js";
 import { FrontendGameApp } from "../src/frontend/gameApp.js";
 import type { CommandShellCallbacks, CommandShellRenderState } from "../src/frontend/types.js";
 
@@ -146,7 +146,7 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.shell.renders.length).toBeGreaterThan(secondRunRenderCount);
   });
 
-  it("selects tiles and routes tower build, upgrade, target, priority, and sell commands", async () => {
+  it("selects tiles and routes tower build, upgrade, target, and sell commands", async () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
@@ -160,15 +160,6 @@ describe("FrontendGameApp coordinator", () => {
     harness.shell.callbacks.upgradeSelectedTower();
     expect(harness.frontend.readTestState().snapshot.towers[0]?.level).toBe(2);
 
-    harness.shell.callbacks.chooseTowerTargetMode("enemyTypePriority");
-    expect(harness.frontend.readTestState().snapshot.towers[0]?.targeting?.mode).toBe("enemyTypePriority");
-
-    harness.shell.callbacks.chooseTargetPriorityEnemy("fast");
-    harness.shell.callbacks.moveTargetPriorityEnemy(-1);
-    expect(harness.frontend.readTestState().snapshot.towers[0]?.targeting?.enemyTypePriority[0]).toBe("fast");
-
-    harness.shell.callbacks.moveTargetPriorityEnemy(-1);
-    harness.shell.callbacks.chooseTowerTargetMode("enemyTypePriority");
     harness.shell.callbacks.chooseTowerTargetMode("not-a-mode" as TowerTargetMode);
 
     harness.shell.callbacks.sellSelectedTower();
@@ -183,7 +174,6 @@ describe("FrontendGameApp coordinator", () => {
     harness.shell.callbacks.upgradeSelectedTower();
     harness.shell.callbacks.sellSelectedTower();
     harness.shell.callbacks.chooseTowerTargetMode("weakest");
-    harness.shell.callbacks.moveTargetPriorityEnemy(1);
 
     expect(harness.frontend.readTestState().snapshot.towers).toHaveLength(0);
 

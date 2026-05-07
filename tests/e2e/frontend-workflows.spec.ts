@@ -51,9 +51,11 @@ test("mobile setup is reachable through a persistent setup tab", async ({ page }
 
   await clickAction(page, "start");
   await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
+  await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toBeDisabled();
+  await expect(page.locator('#mobile-command-panel button[data-action="setup-mode"]:visible')).toHaveCount(0);
   await clickAction(page, "pause");
   await expect.poll(async () => (await readState(page)).paused).toBe(true);
-  await expect(page.locator("#mobile-command-panel")).toContainText("Resume");
+  await expect(page.locator('button[data-action="pause"]:visible').first()).toHaveAttribute("title", "Resume");
 });
 
 test("start, pause, resume, and reset are observable active-run workflows", async ({ page }) => {
@@ -62,6 +64,10 @@ test("start, pause, resume, and reset are observable active-run workflows", asyn
   await clickAction(page, "start");
   await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
   await expect.poll(async () => (await readState(page)).snapshot.tick).toBeGreaterThan(0);
+  await expect(page.locator("#build-tray button[data-action='start']")).toHaveCount(0);
+  await expect(page.locator("#build-tray button[data-action='pause']")).toHaveCount(0);
+  await expect(page.locator("#build-tray button[data-action='reset']")).toHaveCount(0);
+  await expect(page.locator("#detail-rail button[data-action='setup-mode']:visible")).toHaveCount(0);
 
   await clickAction(page, "pause");
   await expect.poll(async () => (await readState(page)).paused).toBe(true);
@@ -103,21 +109,21 @@ test("valid builds work before and after start, and rejected builds show a visib
   }
 });
 
-test("selected tower controls upgrade, target, reorder priority, and sell through the UI", async ({ page }) => {
+test("selected tower controls upgrade, target mode, and sell through the UI", async ({ page }) => {
   await openTestApp(page);
 
   await buildSelectedBasicTower(page, "-1,0", 1);
   await clickTile(page, "-1,0");
+  await clickAction(page, "section", { section: "tower" });
   await clickAction(page, "upgrade");
   await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.level).toBe(2);
 
-  await clickAction(page, "target-mode", { targetMode: "enemyTypePriority" });
-  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.targeting?.mode).toBe("enemyTypePriority");
+  await clickAction(page, "section", { section: "target" });
+  await expect(page.locator('button[data-action="target-mode"][data-target-mode="enemyTypePriority"]')).toHaveCount(0);
+  await clickAction(page, "target-mode", { targetMode: "weakest" });
+  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.targeting?.mode).toBe("weakest");
 
-  await clickAction(page, "priority", { enemyType: "fast" });
-  await clickAction(page, "priority-up");
-  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.targeting?.enemyTypePriority[0]).toBe("fast");
-
+  await clickAction(page, "section", { section: "tower" });
   await clickAction(page, "sell");
   await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(0);
 });
