@@ -128,6 +128,24 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
   });
 
+  it("resets automatic shell render throttling when replacing the run controller", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.shell.callbacks.startRun();
+    advanceRunningFrames(harness, 70);
+    expect(harness.frontend.readTestState().snapshot.tick).toBeGreaterThanOrEqual(60);
+
+    harness.shell.callbacks.resetRun();
+    harness.shell.callbacks.startRun();
+    const secondRunRenderCount = harness.shell.renders.length;
+
+    advanceRunningFrames(harness, 70);
+
+    expect(harness.frontend.readTestState().snapshot.tick).toBeGreaterThanOrEqual(60);
+    expect(harness.shell.renders.length).toBeGreaterThan(secondRunRenderCount);
+  });
+
   it("selects tiles and routes tower build, upgrade, target, priority, and sell commands", async () => {
     const harness = createHarness();
 
@@ -292,6 +310,12 @@ function createHarness(): AppHarness {
       canvas.dispatchEvent(new PointerEvent("pointerdown", { clientX: point.x + 10, clientY: point.y + 20, bubbles: true }));
     }
   };
+}
+
+function advanceRunningFrames(harness: AppHarness, frameCount: number): void {
+  for (let frame = 0; frame < frameCount; frame += 1) {
+    harness.tick(17);
+  }
 }
 
 function mockProjectFetches(): void {

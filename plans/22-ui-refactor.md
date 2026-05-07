@@ -59,6 +59,7 @@ The desired visual target is a minimal sci-fi style influenced by geoDefense Swa
 - [x] (2026-05-06T23:37:14Z) Ran the after-regression screenshot UX review and saved it to `plans/22-ui-refactor/after-regression-fixes-ux-review.md`; no blocking or major issues remain.
 - [x] (2026-05-06T23:37:14Z) Ran `npm run validate`: typecheck, 89 Vitest tests, 10 tooling tests, 5 Playwright E2E tests, package build, and frontend build all passed.
 - [x] (2026-05-06T23:37:14Z) Ran the final line-count review. `src/frontend/styles.css` is 1064 lines under the 2000-line CSS threshold. The largest changed non-test TypeScript files are `src/frontend/gameApp.ts` at 546 lines, `src/frontend/setupController.ts` at 478 lines, `src/frontend/boardRenderer.ts` at 446 lines, `src/frontend/commandShell.ts` at 410 lines, and `src/frontend/commandShellElements.ts` at 331 lines. No file exceeds its threshold, but future `gameApp.ts` coordinator work should split responsibilities before adding much more code there.
+- [x] (2026-05-07T01:57:35Z) Addressed PR #57 review feedback for the Plan 22/23 command-shell throttle by resetting `lastAutoShellRenderTick` when `FrontendGameApp` replaces the `RunController`. The follow-up validation passed with `npm run validate`, `npm run coverage:check`, and `git diff --check`. `src/frontend/gameApp.ts` is now 550 lines, still under the 600-line source threshold.
 
 ## Surprises & Discoveries
 
@@ -207,7 +208,7 @@ Plan 22 is implemented after the regression-fix pass. EDHB now has the intended 
 
 The previous completion claim was based on insufficient evidence. `npm run validate`, `git diff --check`, clean browser page-error verification, screenshot review, and line-count review all passed, but those gates did not require end-to-end browser workflow assertions for start, pause, resume, map switching, valid build, invalid build rejection, or mobile setup discovery. Those omissions explain how Plan 22 was marked complete even though core user-facing interactions were broken.
 
-The corrected completion gate now includes Plan 23's Playwright workflow suite and happy-dom command-shell route tests. The final validation run passed with typecheck, 89 Vitest tests, 10 tooling tests, 5 Playwright E2E tests, package build, and frontend build. The after-regression screenshot review found no blocking or major visible issues. The only maintainability note is that `src/frontend/gameApp.ts` is 546 lines, still under the 600-line source threshold but close enough that future frontend coordinator work should split it before adding much more code.
+The corrected completion gate now includes Plan 23's Playwright workflow suite and happy-dom command-shell route tests. The final validation run passed with typecheck, 89 Vitest tests, 10 tooling tests, 5 Playwright E2E tests, package build, and frontend build. A later PR #57 review fix added a stale-shell throttle regression and passed `npm run validate`, `npm run coverage:check`, and `git diff --check`. The after-regression screenshot review found no blocking or major visible issues. The only maintainability note is that `src/frontend/gameApp.ts` is 550 lines, still under the 600-line source threshold but close enough that future frontend coordinator work should split it before adding much more code.
 
 ## Regression Findings And Review Escape Analysis
 

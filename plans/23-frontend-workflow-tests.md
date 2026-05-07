@@ -23,6 +23,7 @@ This plan creates two test layers. Fast Vitest DOM tests cover the command-shell
 - [x] (2026-05-06T23:37:14Z) Captured after-regression screenshots and workflow video under `plans/22-ui-refactor/screenshots/after-regression-fixes/` and `plans/22-ui-refactor/videos/after-regression-fixes/`.
 - [x] (2026-05-06T23:37:14Z) Ran the screenshot UX review and saved findings to `plans/22-ui-refactor/after-regression-fixes-ux-review.md`; no blocking or major issues remain.
 - [x] (2026-05-06T23:37:14Z) Ran the final line-count review. `src/frontend/styles.css` is 1064 lines, below the 2000-line CSS threshold. The largest changed non-test TypeScript files are `src/frontend/gameApp.ts` at 546 lines, `src/frontend/setupController.ts` at 478 lines, `src/frontend/boardRenderer.ts` at 446 lines, `src/frontend/commandShell.ts` at 410 lines, and `src/frontend/commandShellElements.ts` at 331 lines. No file exceeds its threshold, but `gameApp.ts` is close enough that future frontend-coordinator work should split responsibilities before adding much more code there.
+- [x] (2026-05-07T01:57:35Z) Addressed PR #57 review feedback by resetting the automatic command-shell render throttle whenever `FrontendGameApp` replaces its `RunController`. Added a happy-dom regression for the stale-shell reset sequence. Validation passed with `npm run test:unit -- tests/frontendGameApp.test.ts`, `npm run validate`, `npm run coverage:check`, and `git diff --check`. The touched source line count is `src/frontend/gameApp.ts` at 550 lines, still under the 600-line threshold.
 
 ## Surprises & Discoveries
 
@@ -37,6 +38,9 @@ This plan creates two test layers. Fast Vitest DOM tests cover the command-shell
 
 - Observation: The first Playwright run caught a click-stability issue that manual review missed.
   Evidence: While a wave was running, `FrontendGameApp` rerendered the DOM command shell on every simulation tick. Playwright repeatedly found the Pause button, then saw it detached before the click could complete. The fix keeps Pixi animating every tick but reduces automatic command-shell replacement during running ticks to about once per second; user actions still force immediate shell renders.
+
+- Observation: The command-shell render throttle must be reset when the backend controller timeline resets.
+  Evidence: PR #57 review found that after a long run, Reset replaced the `RunController` and returned `snapshot.tick` near zero while `lastAutoShellRenderTick` kept the prior run's larger tick. The next run could leave wave, lives, money, or notice text stale until the new tick caught up. `replaceControllerForSelection()` now resets the marker to the new snapshot tick, and `tests/frontendGameApp.test.ts` covers the reset/start sequence.
 
 - Observation: The after-regression screenshot review caught a mobile workflow gap after the automated tests were added.
   Evidence: The mobile setup tab exposed map selection, but the visible mobile command panel did not always keep Start/Pause/Reset close to the active tab. The final UI adds compact persistent mobile run controls, and the Playwright mobile workflow now proves Start and Pause through the mobile surface.
@@ -71,7 +75,7 @@ The new tests prove setup/map controls on desktop and mobile, Start/Pause/Resume
 
 The implementation also fixed Plan 22's known workflow regressions: setup is primary while setup is unlocked, mobile has an explicit Setup tab and compact run controls, pause now presents `Paused` as a first-class state, rejected build notices are prominent in the command shell, and the DOM command shell no longer replaces active buttons every simulation tick during running waves.
 
-Remaining test gaps are intentionally bounded. Playwright currently targets Chromium desktop plus responsive mobile viewport coverage, not a full browser matrix. Project-map file import/export/delete side effects are not driven end to end because this plan chose route-only coverage for those destructive or dialog-backed actions. `src/frontend/gameApp.ts` remains under the 600-line source threshold at 546 lines, but future coordinator work should split it before it becomes the next oversized frontend file.
+Remaining test gaps are intentionally bounded. Playwright currently targets Chromium desktop plus responsive mobile viewport coverage, not a full browser matrix. Project-map file import/export/delete side effects are not driven end to end because this plan chose route-only coverage for those destructive or dialog-backed actions. After the PR #57 review fix, `src/frontend/gameApp.ts` remains under the 600-line source threshold at 550 lines, but future coordinator work should split it before it becomes the next oversized frontend file.
 
 ## Context and Orientation
 

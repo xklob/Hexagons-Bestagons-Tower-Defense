@@ -38,7 +38,7 @@ import {
   shouldAutoAdvance
 } from "./selection.js";
 import { SetupController } from "./setupController.js";
-import type { EditorTool, SetupMode, SetupViewState } from "./types.js";
+import type { EditorTool, SetupMode, SetupSelection, SetupViewState } from "./types.js";
 
 /** Read-only browser state exposed through the test bridge during Playwright runs. */
 export interface FrontendGameAppTestState {
@@ -261,8 +261,7 @@ export class FrontendGameApp {
       }
 
       this.setupController.lockSelection(selection);
-      this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
-      this.snapshot = this.controller.getSnapshot();
+      this.replaceControllerForSelection(selection);
     }
 
     this.enqueueAndStep({ type: "startRun", commandId: `run-${this.snapshot.tick}` });
@@ -288,8 +287,7 @@ export class FrontendGameApp {
       return;
     }
 
-    this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
-    this.snapshot = this.controller.getSnapshot();
+    this.replaceControllerForSelection(selection);
     this.selectedTileId = null;
     this.paused = false;
     this.accumulator = 0;
@@ -306,13 +304,19 @@ export class FrontendGameApp {
       return;
     }
 
-    this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
-    this.snapshot = this.controller.getSnapshot();
+    this.replaceControllerForSelection(selection);
     this.selectedTileId = null;
     this.paused = false;
     this.accumulator = 0;
     this.latestNotice = "Ready";
     this.render();
+  }
+
+  /** Replaces the backend run and resets tick-based frontend throttles to the new timeline. */
+  private replaceControllerForSelection(selection: SetupSelection): void {
+    this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
+    this.snapshot = this.controller.getSnapshot();
+    this.lastAutoShellRenderTick = this.snapshot.tick;
   }
 
   /** Selects a generated map shape while setup controls are unlocked. */
