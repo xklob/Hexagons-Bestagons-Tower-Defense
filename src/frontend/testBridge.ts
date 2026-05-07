@@ -23,6 +23,10 @@ declare global {
   }
 }
 
+function cloneBridgeValue<T>(value: T): T {
+  return structuredClone(value);
+}
+
 /** Registers the bridge only for explicit local test requests. */
 export function registerFrontendTestBridge(frontendGameApp: FrontendGameApp): void {
   const isRequested = new URLSearchParams(window.location.search).get("edhbTest") === "1";
@@ -32,8 +36,8 @@ export function registerFrontendTestBridge(frontendGameApp: FrontendGameApp): vo
   }
 
   window.__EDHB_TEST__ = {
-    readState: () => frontendGameApp.readTestState(),
-    getSnapshot: () => frontendGameApp.readTestState().snapshot,
+    readState: () => cloneBridgeValue(frontendGameApp.readTestState()),
+    getSnapshot: () => cloneBridgeValue(frontendGameApp.readTestState().snapshot),
     getTileScreenPoint: (tileId) => frontendGameApp.getTestTileScreenPoint(tileId)
   };
 }

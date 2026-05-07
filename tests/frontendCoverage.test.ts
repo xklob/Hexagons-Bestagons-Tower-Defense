@@ -523,8 +523,9 @@ describe("frontend test bridge", () => {
   });
 
   it("registers only when the explicit query flag is present", () => {
+    const snapshot = new RunController().getSnapshot();
     const app = {
-      readTestState: vi.fn(() => ({ snapshot: new RunController().getSnapshot(), paused: false, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(new RunController().getSnapshot()) })),
+      readTestState: vi.fn(() => ({ snapshot, paused: false, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(snapshot) })),
       getTestTileScreenPoint: vi.fn(() => ({ x: 10, y: 20 }))
     };
 
@@ -537,6 +538,34 @@ describe("frontend test bridge", () => {
     expect(window.__EDHB_TEST__?.readState().latestNotice).toBe("Ready");
     expect(window.__EDHB_TEST__?.getSnapshot().status).toBe("ready");
     expect(window.__EDHB_TEST__?.getTileScreenPoint("-1,0")).toEqual({ x: 10, y: 20 });
+  });
+
+  it("returns cloned state so page scripts cannot mutate the live test snapshot", () => {
+    const snapshot = new RunController().getSnapshot();
+    const app = {
+      readTestState: vi.fn(() => ({ snapshot, paused: false, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(snapshot) })),
+      getTestTileScreenPoint: vi.fn(() => ({ x: 10, y: 20 }))
+    };
+
+    window.history.pushState({}, "", "/?edhbTest=1");
+    registerFrontendTestBridge(app as never);
+
+    const stateClone = window.__EDHB_TEST__?.readState();
+    const snapshotClone = window.__EDHB_TEST__?.getSnapshot();
+
+    if (!stateClone || !snapshotClone) {
+      throw new Error("Expected test bridge to be registered.");
+    }
+
+    stateClone.snapshot.status = "lost";
+    stateClone.snapshot.towers.length = 7;
+    snapshotClone.status = "won";
+
+    expect(window.__EDHB_TEST__?.readState().snapshot.status).toBe("ready");
+    expect(window.__EDHB_TEST__?.readState().snapshot.towers).toHaveLength(0);
+    expect(window.__EDHB_TEST__?.getSnapshot().status).toBe("ready");
+    expect(snapshot.status).toBe("ready");
+    expect(snapshot.towers).toHaveLength(0);
   });
 });
 
