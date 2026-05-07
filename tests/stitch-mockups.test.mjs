@@ -12,9 +12,10 @@ import path from "node:path";
 import test from "node:test";
 import { parseArgs, resolveWorkflowPaths } from "../scripts/stitch-mockups/args.mjs";
 import { buildStitchPrompt } from "../scripts/stitch-mockups/prompt.mjs";
+import { formatPreviewUrl } from "../scripts/stitch-mockups/preview-url.mjs";
 import { copyReferenceArtifacts, detectReference } from "../scripts/stitch-mockups/reference.mjs";
 import { extractReferenceStyle, writeReferenceStyle } from "../scripts/stitch-mockups/style.mjs";
-import { runCli } from "../scripts/stitch-mockups/workflow.mjs";
+import { renderHtmlIndex, runCli } from "../scripts/stitch-mockups/workflow.mjs";
 
 test("parseArgs validates required options and default values", () => {
   const options = parseArgs([
@@ -132,7 +133,7 @@ test("extractReferenceStyle reads linked CSS and writes summaries", async () => 
 
 test("buildStitchPrompt keeps reference influence style-only", () => {
   const prompt = buildStitchPrompt(
-    "Add a tower-comparison overlay to the Pixi HUD.",
+    "Add a tower-comparison overlay to the DOM command shell.",
     {
       colors: ["#123456"],
       fontFamilies: ["Inter,sans-serif"],
@@ -173,6 +174,43 @@ test("resolveWorkflowPaths keeps artifacts inside the plan folder", () => {
 
   assert.equal(paths.mockupsDir, "/repo/plans/19-settings-ui/mockups");
   assert.equal(paths.referenceDir, "/repo/plans/19-settings-ui/mockups/reference");
+  assert.equal(paths.htmlIndexPath, "/repo/plans/19-settings-ui/mockups/index.html");
+});
+
+test("renderHtmlIndex links generated screenshots, HTML, and notes", () => {
+  const html = renderHtmlIndex(
+    { plan: "19-settings-ui", device: "DESKTOP" },
+    { kind: "bundle" },
+    [
+      {
+        optionSlug: "option-01",
+        imagePath: "/repo/plans/19-settings-ui/mockups/option-01.png",
+        htmlPath: "/repo/plans/19-settings-ui/mockups/option-01.html",
+        notesPath: "/repo/plans/19-settings-ui/mockups/option-01-notes.md",
+      },
+    ],
+  );
+
+  assert.match(html, /19-settings-ui UI Mockup Preview/);
+  assert.match(html, /Device: DESKTOP/);
+  assert.match(html, /option-01\.png/);
+  assert.match(html, /option-01\.html/);
+  assert.match(html, /option-01-notes\.md/);
+});
+
+test("formatPreviewUrl uses wsl.localhost file URLs under WSL", () => {
+  assert.equal(
+    formatPreviewUrl("/home/caleb/EDHB/plans/22-ui-refactor/mockups/index.html", {
+      WSL_DISTRO_NAME: "Ubuntu-24.04",
+    }),
+    "file://wsl.localhost/Ubuntu-24.04/home/caleb/EDHB/plans/22-ui-refactor/mockups/index.html",
+  );
+  assert.equal(
+    formatPreviewUrl("/home/caleb/EDHB/plans/mock ups/index.html", {
+      WSL_DISTRO_NAME: "Ubuntu 24.04",
+    }),
+    "file://wsl.localhost/Ubuntu%2024.04/home/caleb/EDHB/plans/mock%20ups/index.html",
+  );
 });
 
 /**

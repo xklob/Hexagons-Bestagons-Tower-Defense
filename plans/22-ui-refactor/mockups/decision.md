@@ -32,11 +32,16 @@ Rationale: the user selected a controls-first redesign, and the near-term contro
 
 ## Selected Direction
 
-- Selected option:
+- Selected option: Hybrid DOM command shell plus Pixi board.
 - Constraints:
-- Changes requested before implementation:
-- Notes to record in the ExecPlan Decision Log:
+  - Pixi remains the top-down battlefield renderer for board cells, route, towers, ranges, enemies, projectiles, combat effects, and selection highlights.
+  - DOM owns dense command surfaces: top status, run controls, setup controls, selected tile and tower panels, tower picker, targeting controls, enemy-priority controls, notices, and future tabs for walls, upgrades, sidegrades, arsenal, and enemy intel.
+  - DOM controls may read snapshot-derived presentation state and call typed frontend callbacks, but they must not mutate backend `GameState` or duplicate gameplay constants that belong in snapshots.
+  - No new frontend framework, rendering stack, persistence layer, isometric board, or 3D presentation is part of this selection.
+  - The final visual style should stay minimal top-down sci-fi: dark battlefield, restrained command panels, geometric neon accents, compact controls, and strong board readability.
+- Changes requested before implementation: complete the round-two hybrid visual mockup gate before source changes.
+- Notes to record in the ExecPlan Decision Log: Caleb selected the recommended hybrid direction because it best supports the controls-first redesign and the expected growth in wall, upgrade, sidegrade, targeting, intel, and arsenal workflows. Caleb later completed the round-two visual gate by selecting desktop `option-03` plus `option-02` right-panel density and mobile `option-02` plus `option-04` build dialogs and `option-03` selected-tower detail density.
 
 ## Implementation May Begin?
 
-No. This file is still a decision template. Update `Selected Direction` first, then revise `plans/22-ui-refactor.md` with concrete implementation details before editing `src/frontend/`, `index.html`, or root control documents.
+Yes. This file clears the architecture direction, and `plans/22-ui-refactor/mockups/round-2-hybrid/decision.md` clears the concrete desktop/mobile layout direction. Source implementation may begin from `plans/22-ui-refactor.md`.

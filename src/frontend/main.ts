@@ -1,22 +1,21 @@
 /**
- * Browser entry point for EDHB's Pixi-only canvas surface.
+ * Browser entry point for EDHB's hybrid Pixi board and DOM command shell.
  *
- * This file owns startup only: it finds the DOM mount, initializes Pixi, attaches
- * the canvas, and hands the running `Application` to `FrontendGameApp`. Rendering,
- * setup state, HUD controls, project map loading, and backend command handling
- * live in focused modules under `src/frontend/`.
+ * Startup owns browser integration only: it finds the DOM hosts, initializes
+ * Pixi inside the battlefield region, then hands the canvas app and command
+ * shell root to `FrontendGameApp`.
  */
 
 import { Application } from "pixi.js";
 import { COLORS } from "./constants.js";
 import { getRequiredElement } from "./dom.js";
 import { FrontendGameApp } from "./gameApp.js";
+import { registerFrontendTestBridge } from "./testBridge.js";
 
 const stageHost = getRequiredElement<HTMLDivElement>("stage-host");
+const shell = getRequiredElement<HTMLDivElement>("edhb-shell");
 const app = new Application();
 
-// Pixi's async initialization owns renderer creation and keeps the canvas sized
-// to the single stage host element from `index.html`.
 await app.init({
   resizeTo: stageHost,
   backgroundColor: COLORS.field,
@@ -26,7 +25,8 @@ await app.init({
 });
 
 stageHost.appendChild(app.canvas);
-app.canvas.setAttribute("aria-label", "EDHB canvas game surface");
+app.canvas.setAttribute("aria-label", "EDHB tactical battlefield");
 
-const frontendGameApp = new FrontendGameApp(app);
+const frontendGameApp = new FrontendGameApp(app, shell);
 await frontendGameApp.initialize();
+registerFrontendTestBridge(frontendGameApp);

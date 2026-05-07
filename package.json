@@ -1,7 +1,7 @@
 {
   "name": "edhb",
   "version": "0.1.0",
-  "description": "TypeScript simulation core and Pixi starter for a 2D hex tower-defense game.",
+  "description": "TypeScript simulation core and hybrid browser frontend for a 2D hex tower-defense game.",
   "type": "module",
   "private": true,
   "main": "./dist/index.js",
@@ -16,23 +16,29 @@
     "build": "tsc -p tsconfig.build.json",
     "build:frontend": "vite build",
     "dev": "vite --host 127.0.0.1",
+    "dev:e2e": "vite --host 127.0.0.1 --port 4173 --strictPort",
     "stitch:mockups": "node scripts/stitch-mockups.mjs",
     "test": "npm run test:unit && npm run test:tooling",
+    "test:e2e": "playwright test",
     "test:tooling": "node --test tests/stitch-mockups.test.mjs",
     "test:unit": "vitest run",
+    "coverage": "vitest run --coverage",
+    "coverage:check": "npm run coverage && node scripts/check-coverage-gates.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "validate": "npm run typecheck && npm test && npm run build && npm run build:frontend"
+    "validate": "npm run typecheck && npm test && npm run test:e2e && npm run build && npm run build:frontend"
   },
   "devDependencies": {
     "@google/stitch-sdk": "^0.1.1",
+    "@playwright/test": "^1.59.1",
+    "@vitest/coverage-v8": "^4.1.5",
     "cheerio": "^1.2.0",
     "css-tree": "^3.2.1",
+    "happy-dom": "^20.9.0",
     "typescript": "^6.0.3",
     "vite": "^8.0.10",
     "vitest": "^4.1.5"
   },
   "dependencies": {
-    "@pixi/ui": "^2.3.2",
     "agent-browser": "^0.26.0",
     "pixi.js": "^8.18.1"
   },

@@ -1,5 +1,5 @@
 /**
- * Shared frontend-only types for the Pixi browser starter.
+ * Shared frontend-only types for the hybrid browser frontend.
  *
  * Backend types describe authoritative game state and snapshots. The types in
  * this file describe frontend presentation state, renderer contracts, setup
@@ -26,37 +26,6 @@ export interface Renderer<TState> {
   destroy?(): void;
 }
 
-/** Rectangular screen-space area that should consume pointer input before board selection. */
-export interface HudHitArea {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** HUD geometry mode that decides whether setup or selected gameplay panels reserve compact space. */
-export type HudLayoutMode = "setup" | "selected";
-
-/** Responsive HUD measurements shared by layout, drawing, and hit testing. */
-export interface HudMetrics {
-  width: number;
-  height: number;
-  isCompact: boolean;
-  isNarrowDesktop: boolean;
-  topPanel: HudHitArea;
-  setupPanel: HudHitArea;
-  selectedInfoPanel: HudHitArea;
-  selectedActionPanel: HudHitArea;
-  selectedPanel: HudHitArea;
-  noticePanel: HudHitArea;
-  boardViewport: HudHitArea;
-  controlsX: number;
-  controlsY: number;
-  progressX: number;
-  progressY: number;
-  progressWidth: number;
-}
-
 /** Pre-run setup screens that choose or author the board before Start locks it. */
 export type SetupMode = "generated" | "authored" | "edit";
 
@@ -74,7 +43,7 @@ export type SetupSelection =
       definition: AuthoredMapDefinition;
     };
 
-/** Read-only setup state needed by HUD rendering and button state calculation. */
+/** Read-only setup state needed by command-shell rendering and button state calculation. */
 export interface SetupViewState {
   setupMode: SetupMode;
   setupSettings: MapGenerationSettings;
@@ -87,8 +56,8 @@ export interface SetupViewState {
   isUnlocked: boolean;
 }
 
-/** Button callbacks that let the HUD submit user intent without owning gameplay state. */
-export interface HudCallbacks {
+/** DOM command-shell callbacks that submit user intent back to `FrontendGameApp`. */
+export interface CommandShellCallbacks {
   startRun(): void;
   togglePause(): void;
   resetRun(): void;
@@ -110,17 +79,11 @@ export interface HudCallbacks {
   deleteSelectedProjectMap(): void;
 }
 
-/** Complete state needed to redraw board, path, selection, and active entities. */
-export interface BoardRenderState {
-  snapshot: RunSnapshot;
-  selectedTile: BoardTileSnapshot | undefined;
-  selectedTower: TowerCatalogEntrySnapshot | undefined;
-  placedTower: RunSnapshot["towers"][number] | undefined;
-  setupUnlocked: boolean;
-}
+/** Command sections exposed by the hybrid DOM shell. */
+export type CommandShellSection = "setup" | "build" | "tower" | "target" | "intel" | "upgrades" | "walls";
 
-/** Complete state needed to redraw the Pixi HUD and synchronize controls. */
-export interface HudRenderState {
+/** Complete state needed to redraw the DOM command shell from one render pass. */
+export interface CommandShellRenderState {
   snapshot: RunSnapshot;
   paused: boolean;
   selectedTile: BoardTileSnapshot | undefined;
@@ -130,6 +93,99 @@ export interface HudRenderState {
   selectedTargetPriorityEnemyType: EnemyTypeId;
   latestNotice: string;
   setup: SetupViewState;
+}
+
+/** Simple label/value pair shown in dense command-shell panels. */
+export interface CommandShellStat {
+  label: string;
+  value: string;
+}
+
+/** Presentation-ready button state for command-shell actions. */
+export interface CommandShellAction {
+  id: string;
+  label: string;
+  enabled: boolean;
+  variant: "primary" | "secondary" | "danger";
+}
+
+/** Presentation-ready tower catalog entry for build trays and build dialogs. */
+export interface CommandShellTowerCard {
+  towerType: TowerTypeId;
+  label: string;
+  cost: string;
+  selected: boolean;
+  canAfford: boolean;
+  stats: CommandShellStat[];
+}
+
+/** Presentation-ready target-mode row for selected attacking towers. */
+export interface CommandShellTargetModeRow {
+  mode: TowerTargetMode;
+  label: string;
+  selected: boolean;
+  enabled: boolean;
+}
+
+/** Presentation-ready enemy-priority row for selected attacking towers. */
+export interface CommandShellPriorityRow {
+  enemyType: EnemyTypeId;
+  label: string;
+  rank: number;
+  selected: boolean;
+  enabled: boolean;
+}
+
+/** Presentation-ready setup state for generated, authored, and editor controls. */
+export interface CommandShellSetupModel {
+  unlocked: boolean;
+  activeMode: SetupMode;
+  summary: string;
+  shapeLabel: string;
+  radiusLabel: string;
+  authoredLabel: string;
+  authoredSourceLabel: string;
+  projectWriteAvailable: boolean;
+  activeEditorTool: EditorTool;
+  validationMessage: string | null;
+}
+
+/** Presentation-ready model consumed by the DOM renderer. */
+export interface CommandShellViewModel {
+  status: {
+    runStatus: string;
+    pausedLabel: string;
+    money: string;
+    lives: string;
+    wave: string;
+    waveProgress: string;
+    nextWave: string;
+    notice: string;
+    pauseEnabled: boolean;
+  };
+  selected: {
+    kind: "none" | "tile" | "tower";
+    eyebrow: string;
+    title: string;
+    meta: string;
+    stats: CommandShellStat[];
+    actions: CommandShellAction[];
+    tileBuildLabel: string;
+    tileBuildEnabled: boolean;
+  };
+  towerCards: CommandShellTowerCard[];
+  targetModes: CommandShellTargetModeRow[];
+  priorityRows: CommandShellPriorityRow[];
+  setup: CommandShellSetupModel;
+}
+
+/** Complete state needed to redraw board, path, selection, and active entities. */
+export interface BoardRenderState {
+  snapshot: RunSnapshot;
+  selectedTile: BoardTileSnapshot | undefined;
+  selectedTower: TowerCatalogEntrySnapshot | undefined;
+  placedTower: RunSnapshot["towers"][number] | undefined;
+  setupUnlocked: boolean;
 }
 
 /** The selected tile id value stored by frontend pointer interactions. */

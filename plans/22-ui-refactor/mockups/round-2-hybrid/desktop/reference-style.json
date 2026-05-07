@@ -1,0 +1,50 @@
+{
+  "colors": [
+    "#111225",
+    "#e1e0fb",
+    "rgba(255,0,255,0.4)",
+    "rgba(0,255,65,0.3)",
+    "#ff00ff",
+    "#00ff41"
+  ],
+  "fontFamilies": [],
+  "radii": [],
+  "shadows": [
+    "0 0 15px rgba(255,0,255,0.4)",
+    "0 0 20px rgba(0,255,65,0.3)",
+    "0 0 8px theme(\"colors.primary\")",
+    "0 0 8px theme(\"colors.tertiary\")",
+    "0 0 8px #00ff41"
+  ],
+  "spacing": [],
+  "declarations": {
+    "background-color": [
+      "#111225"
+    ],
+    "color": [
+      "#e1e0fb"
+    ],
+    "background-image": [
+      "url(data:image/svg+xml,%3Csvg\\ width=\\'60\\'\\ height=\\'104\\'\\ viewBox=\\'0\\ 0\\ 60\\ 104\\'\\ xmlns=\\'http://www.w3.org/2000/svg\\'%3E%3Cg\\ stroke=\\'%23323348\\'\\ stroke-width=\\'1\\'\\ fill=\\'none\\'\\ fill-rule=\\'evenodd\\'\\ opacity=\\'0.7\\'%3E%3Cpath\\ d=\\'M30\\ 0l30\\ 17.32v34.64L30\\ 69.28\\ 0\\ 51.96V17.32zM30\\ 103.92l30-17.32V51.96L30\\ 34.64\\ 0\\ 51.96v34.64z\\'/%3E%3C/g%3E%3C/svg%3E)"
+    ],
+    "box-shadow": [
+      "0 0 15px rgba(255,0,255,0.4)",
+      "0 0 20px rgba(0,255,65,0.3)"
+    ],
+    "text-shadow": [
+      "0 0 8px theme(\"colors.primary\")",
+      "0 0 8px theme(\"colors.tertiary\")",
+      "0 0 8px #00ff41"
+    ],
+    "border-color": [
+      "theme(\"colors.primary\")"
+    ]
+  },
+  "componentHints": [
+    "header: 1",
+    "nav: 1",
+    "aside: 1",
+    "button: 12"
+  ],
+  "warnings": []
+}

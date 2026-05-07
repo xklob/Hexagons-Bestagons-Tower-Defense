@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vector Command - Mobile Layout</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-low": "#1b1b25",
+                        "secondary-container": "#0266ff",
+                        "surface-container-lowest": "#0d0d17",
+                        "background": "#12121c",
+                        "on-primary-fixed": "#002022",
+                        "primary": "#e1fdff",
+                        "primary-fixed-dim": "#00dbe7",
+                        "on-secondary-fixed-variant": "#003fa4",
+                        "on-secondary": "#002b75",
+                        "tertiary-container": "#ffd761",
+                        "on-secondary-fixed": "#001849",
+                        "primary-container": "#00f2ff",
+                        "tertiary-fixed-dim": "#f1c100",
+                        "outline-variant": "#3a494b",
+                        "on-tertiary": "#3d2f00",
+                        "inverse-surface": "#e3e1ef",
+                        "secondary-fixed-dim": "#b3c5ff",
+                        "error": "#ffb4ab",
+                        "on-error": "#690005",
+                        "surface-variant": "#34343f",
+                        "surface-container": "#1f1f29",
+                        "primary-fixed": "#74f5ff",
+                        "inverse-on-surface": "#302f3a",
+                        "on-tertiary-container": "#755d00",
+                        "inverse-primary": "#00696f",
+                        "on-background": "#e3e1ef",
+                        "tertiary": "#fff6e9",
+                        "surface-tint": "#00dbe7",
+                        "on-primary": "#00363a",
+                        "surface-bright": "#383843",
+                        "surface-container-high": "#292934",
+                        "on-error-container": "#ffdad6",
+                        "secondary-fixed": "#dae1ff",
+                        "secondary": "#b3c5ff",
+                        "on-surface-variant": "#b9cacb",
+                        "on-tertiary-fixed-variant": "#584400",
+                        "on-secondary-container": "#f9f7ff",
+                        "on-primary-container": "#006a71",
+                        "error-container": "#93000a",
+                        "surface-container-highest": "#34343f",
+                        "outline": "#849495",
+                        "on-surface": "#e3e1ef",
+                        "tertiary-fixed": "#ffe08b",
+                        "surface-dim": "#12121c",
+                        "surface": "#12121c",
+                        "on-tertiary-fixed": "#241a00",
+                        "on-primary-fixed-variant": "#004f54"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "margin-edge": "16px",
+                        "touch-target-min": "44px",
+                        "hex-side": "32px",
+                        "unit": "4px",
+                        "gutter": "8px"
+                    },
+                    fontFamily: {
+                        "data-mono": ["Space Grotesk"],
+                        "h2-header": ["Space Grotesk"],
+                        "h1-display": ["Space Grotesk"],
+                        "body-md": ["Inter"],
+                        "label-caps": ["Space Grotesk"]
+                    },
+                    fontSize: {
+                        "data-mono": ["12px", { lineHeight: "1", letterSpacing: "0.02em", fontWeight: "500" }],
+                        "h2-header": ["18px", { lineHeight: "1.2", letterSpacing: "0.02em", fontWeight: "600" }],
+                        "h1-display": ["24px", { lineHeight: "1.2", letterSpacing: "0.05em", fontWeight: "700" }],
+                        "body-md": ["14px", { lineHeight: "1.4", letterSpacing: "0em", fontWeight: "400" }],
+                        "label-caps": ["11px", { lineHeight: "1", letterSpacing: "0.1em", fontWeight: "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: #0a0a0f; }
+        .hex-grid {
+            background-image:
+                linear-gradient(30deg, rgba(0, 219, 231, 0.1) 1px, transparent 1px),
+                linear-gradient(150deg, rgba(0, 219, 231, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 219, 231, 0.1) 1px, transparent 1px);
+            background-size: 40px 69.28px, 40px 69.28px, 20px 34.64px;
+            background-position: 0 0, 0 0, 0 0;
+        }
+        .outer-glow {
+            filter: drop-shadow(0 0 6px currentColor);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background h-screen w-screen overflow-hidden flex flex-col font-body-md">
+<!-- TopAppBar -->
+<header class="bg-surface/80 dark:bg-surface/80 backdrop-blur-md text-primary dark:text-primary-fixed-dim font-h2-header text-h2-header uppercase tracking-widest docked full-width top-0 border-b border-outline-variant/30 flat no shadows flex justify-between items-center w-full px-margin-edge py-2 z-50 absolute">
+<button class="flex items-center justify-center w-touch-target-min h-touch-target-min hover:bg-primary/10 transition-colors active:scale-95 duration-75 text-on-surface-variant">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">terminal</span>
+</button>
+<div class="font-h1-display text-h1-display font-bold text-primary-fixed-dim drop-shadow-[0_0_8px_rgba(0,219,231,0.6)]">
+            VECTOR COMMAND
+        </div>
+<button class="flex items-center justify-center h-touch-target-min px-2 hover:bg-primary/10 transition-colors active:scale-95 duration-75 text-on-surface-variant font-label-caps text-label-caps">
+            PAUSE
+        </button>
+</header>
+<!-- Main Battlefield Area -->
+<main class="flex-grow relative w-full h-full hex-grid pt-16">
+<!-- HUD Overlay -->
+<div class="absolute top-20 left-4 right-4 flex justify-between items-center pointer-events-none z-10">
+<div class="flex items-center gap-2 bg-surface-container/80 backdrop-blur-sm border border-outline-variant/50 px-3 py-1.5 rounded">
+<span class="material-symbols-outlined text-primary-fixed-dim text-[16px]">waves</span>
+<span class="font-data-mono text-data-mono text-on-surface">WAVE 14/50</span>
+</div>
+<div class="flex items-center gap-2 bg-surface-container/80 backdrop-blur-sm border border-outline-variant/50 px-3 py-1.5 rounded">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-[16px]">toll</span>
+<span class="font-data-mono text-data-mono text-tertiary-fixed-dim">1,250 CR</span>
+</div>
+</div>
+<!-- Battlefield Entities (Simulated) -->
+<div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+<div class="relative w-[32px] h-[32px] border border-primary-fixed-dim outer-glow text-primary-fixed-dim flex items-center justify-center bg-primary-container/20 rotate-45">
+<span class="material-symbols-outlined -rotate-45 text-[18px]">precision_manufacturing</span>
+</div>
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 w-12 h-1 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-primary-fixed-dim w-3/4"></div>
+</div>
+</div>
+<div class="absolute top-1/2 left-1/4 pointer-events-none">
+<div class="w-3 h-3 bg-error rotate-45 outer-glow text-error"></div>
+<div class="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-error w-1/2"></div>
+</div>
+</div>
+</main>
+<!-- Bottom Drawer (Custom implementation aligning with prompt request for bottom drawer, referencing NavigationDrawer JSON content) -->
+<section class="absolute bottom-16 left-0 w-full h-[40%] bg-surface-container-high/95 dark:bg-surface-container-high/95 backdrop-blur-md border-t border-outline-variant shadow-[0_-8px_15px_rgba(0,0,0,0.5)] z-40 flex flex-col transition-transform duration-300 ease-in-out rounded-t-xl">
+<!-- Drawer Handle / Header -->
+<div class="flex items-center justify-between p-4 border-b border-outline-variant/50">
+<h2 class="font-h2-header text-primary font-bold tracking-widest text-data-mono">TACTICAL OVERRIDE</h2>
+<button class="w-touch-target-min h-touch-target-min flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</div>
+<!-- Quick Build Options -->
+<div class="flex-grow p-4 overflow-y-auto">
+<div class="grid grid-cols-2 gap-4">
+<!-- Basic -->
+<button class="flex flex-col p-3 bg-surface-variant/30 border border-outline-variant hover:border-primary-fixed-dim/50 active:bg-secondary-container active:border-secondary active:text-on-secondary-container transition-all text-on-surface-variant group">
+<div class="flex justify-between items-center w-full mb-2">
+<span class="material-symbols-outlined group-active:text-on-secondary-container">layers</span>
+<span class="font-data-mono text-data-mono text-tertiary-fixed-dim group-active:text-on-secondary-container">150 CR</span>
+</div>
+<span class="font-label-caps text-label-caps tracking-widest group-active:font-bold self-start">BASIC</span>
+<div class="w-full h-1 bg-surface-container mt-2 overflow-hidden">
+<div class="h-full bg-primary-fixed-dim w-1/4 group-active:bg-on-secondary-container"></div>
+</div>
+</button>
+<!-- Laser -->
+<button class="flex flex-col p-3 bg-secondary-container border-2 border-secondary text-on-secondary-container font-bold transition-all shadow-[0_0_10px_rgba(2,102,255,0.3)]">
+<div class="flex justify-between items-center w-full mb-2">
+<span class="material-symbols-outlined">wb_iridescent</span>
+<span class="font-data-mono text-data-mono">300 CR</span>
+</div>
+<span class="font-label-caps text-label-caps tracking-widest self-start">LASER</span>
+<div class="w-full h-1 bg-secondary mt-2 overflow-hidden">
+<div class="h-full bg-primary w-1/2"></div>
+</div>
+</button>
+<!-- Missile -->
+<button class="flex flex-col p-3 bg-surface-variant/30 border border-outline-variant hover:border-primary-fixed-dim/50 active:bg-secondary-container active:border-secondary active:text-on-secondary-container transition-all text-on-surface-variant group">
+<div class="flex justify-between items-center w-full mb-2">
+<span class="material-symbols-outlined group-active:text-on-secondary-container">rocket_launch</span>
+<span class="font-data-mono text-data-mono text-tertiary-fixed-dim group-active:text-on-secondary-container">500 CR</span>
+</div>
+<span class="font-label-caps text-label-caps tracking-widest group-active:font-bold self-start">MISSILE</span>
+<div class="w-full h-1 bg-surface-container mt-2 overflow-hidden">
+<div class="h-full bg-primary-fixed-dim w-3/4 group-active:bg-on-secondary-container"></div>
+</div>
+</button>
+<!-- Boost -->
+<button class="flex flex-col p-3 bg-surface-variant/30 border border-outline-variant hover:border-primary-fixed-dim/50 active:bg-secondary-container active:border-secondary active:text-on-secondary-container transition-all text-on-surface-variant group">
+<div class="flex justify-between items-center w-full mb-2">
+<span class="material-symbols-outlined group-active:text-on-secondary-container text-tertiary-fixed-dim">bolt</span>
+<span class="font-data-mono text-data-mono text-tertiary-fixed-dim group-active:text-on-secondary-container">250 CR</span>
+</div>
+<span class="font-label-caps text-label-caps tracking-widest group-active:font-bold self-start">BOOST</span>
+<div class="w-full h-1 bg-surface-container mt-2 overflow-hidden">
+<div class="h-full bg-tertiary-fixed-dim w-full group-active:bg-on-secondary-container"></div>
+</div>
+</button>
+</div>
+</div>
+</section>
+<!-- BottomNavBar -->
+<nav class="bg-surface-container-lowest/90 dark:bg-surface-container-lowest/90 backdrop-blur-lg text-primary-fixed-dim font-label-caps text-label-caps font-h1-display docked full-width bottom-0 border-t border-primary/20 flat no shadows fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-2">
+<button class="flex flex-col items-center justify-center text-primary-fixed-dim border-t-2 border-primary-fixed-dim pt-2 w-touch-target-min hover:text-primary transition-all active:bg-primary-container/20">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">architecture</span>
+            BUILD
+        </button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 w-touch-target-min hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent">
+<span class="material-symbols-outlined mb-1">precision_manufacturing</span>
+            UNITS
+        </button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 w-touch-target-min hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent">
+<span class="material-symbols-outlined mb-1">target</span>
+            TARGET
+        </button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 w-touch-target-min hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent">
+<span class="material-symbols-outlined mb-1">analytics</span>
+            INTEL
+        </button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 w-touch-target-min hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent">
+<span class="material-symbols-outlined mb-1">memory</span>
+            TECH
+        </button>
+</nav>
+</body></html>

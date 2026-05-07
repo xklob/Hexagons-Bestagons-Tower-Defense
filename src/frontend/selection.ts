@@ -23,7 +23,7 @@ export function getSelectedTile(currentSnapshot: RunSnapshot, selectedTileId: Ti
   return selectedTileId ? currentSnapshot.board.tiles.find((tile) => tile.id === selectedTileId) : undefined;
 }
 
-/** Returns the catalog entry selected in the HUD tower picker. */
+/** Returns the catalog entry selected in the command-shell tower picker. */
 export function getSelectedTowerCatalogEntry(
   currentSnapshot: RunSnapshot,
   selectedTowerType: TowerTypeId
@@ -39,7 +39,7 @@ export function getSelectedPlacedTower(
   return selectedTileId ? currentSnapshot.towers.find((tower) => tower.tileId === selectedTileId) : undefined;
 }
 
-/** Returns whether a selected tile can request a build from the HUD. */
+/** Returns whether a selected tile can request a build from the command shell. */
 export function canBuildOnTile(
   tile: BoardTileSnapshot,
   tower: TowerCatalogEntrySnapshot | undefined

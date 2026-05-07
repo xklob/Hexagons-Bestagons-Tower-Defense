@@ -2,9 +2,9 @@
  * Browser app coordinator for EDHB's Pixi frontend.
  *
  * `FrontendGameApp` wires the public backend `RunController` to setup state,
- * board rendering, HUD rendering, pointer input, and the fixed-step browser
- * ticker. It coordinates modules but keeps gameplay mutation behind backend
- * commands and snapshots.
+ * board rendering, DOM command-shell rendering, pointer input, and the
+ * fixed-step browser ticker. It coordinates modules but keeps gameplay mutation
+ * behind backend commands and snapshots.
  */
 
 import type { Application } from "pixi.js";
@@ -22,11 +22,11 @@ import {
   type Vec2
 } from "../index.js";
 import { BoardRenderer } from "./boardRenderer.js";
+import { CommandShell } from "./commandShell.js";
 import { MAX_FRAME_CATCHUP_SECONDS } from "./constants.js";
-import { getCanvasPoint, isPointInsideHitAreas } from "./dom.js";
-import { formatNotice } from "./hudFormatters.js";
-import { HudRenderer } from "./hudRenderer.js";
-import { findNearestHexCoordAtPoint, findTileAtPoint, type BoardLayout } from "./lib.js";
+import { getCanvasPoint } from "./dom.js";
+import { formatNotice } from "./commandShellFormatters.js";
+import { findNearestHexCoordAtPoint, findTileAtPoint, toScreen, type BoardLayout } from "./lib.js";
 import {
   canBuildOnTile,
   canRetargetPlacedTower,
@@ -38,13 +38,22 @@ import {
   shouldAutoAdvance
 } from "./selection.js";
 import { SetupController } from "./setupController.js";
-import type { EditorTool, SetupMode } from "./types.js";
+import type { EditorTool, SetupMode, SetupSelection, SetupViewState } from "./types.js";
+
+/** Read-only browser state exposed through the test bridge during Playwright runs. */
+export interface FrontendGameAppTestState {
+  snapshot: ReturnType<RunController["getSnapshot"]>;
+  paused: boolean;
+  selectedTileId: TileId | null;
+  latestNotice: string;
+  setup: SetupViewState;
+}
 
 /** Coordinates browser input, frontend state, backend commands, and renderers. */
 export class FrontendGameApp {
   private readonly setupController = new SetupController();
   private readonly boardRenderer: BoardRenderer;
-  private readonly hudRenderer: HudRenderer;
+  private readonly commandShell: CommandShell;
   private controller = new RunController(createGameState({ ...DEFAULT_MAP_GENERATION_SETTINGS }));
   private snapshot = this.controller.getSnapshot();
   private selectedTileId: TileId | null = null;
@@ -54,14 +63,18 @@ export class FrontendGameApp {
   private latestLayout!: BoardLayout;
   private selectedTowerType: TowerTypeId = "basic";
   private selectedTargetPriorityEnemyType: EnemyTypeId = "drone";
+  private lastAutoShellRenderTick = -1;
   private readonly handlePointerDownBound = (event: PointerEvent) => this.handlePointerDown(event);
   private readonly handleResizeBound = () => this.render();
   private readonly handleTickBound = (ticker: { deltaMS: number }) => this.handleTick(ticker.deltaMS);
 
   /** Creates renderers, attaches browser listeners, and computes the first layout. */
-  constructor(private readonly app: Application) {
+  constructor(
+    private readonly app: Application,
+    commandShellRoot: HTMLElement
+  ) {
     this.boardRenderer = new BoardRenderer(app.stage, app.screen);
-    this.hudRenderer = new HudRenderer(app.stage, app.screen, {
+    this.commandShell = new CommandShell(commandShellRoot, {
       startRun: () => this.startRun(),
       togglePause: () => this.togglePause(),
       resetRun: () => this.resetRun(),
@@ -108,11 +121,39 @@ export class FrontendGameApp {
     window.removeEventListener("resize", this.handleResizeBound);
     this.app.ticker.remove(this.handleTickBound);
     this.boardRenderer.destroy();
-    this.hudRenderer.destroy();
+    this.commandShell.destroy();
   }
 
-  /** Redraws board and HUD from the latest snapshot and frontend selection state. */
-  private render(): BoardLayout {
+  /** Returns read-only state for browser workflow tests. */
+  readTestState(): FrontendGameAppTestState {
+    return {
+      snapshot: this.snapshot,
+      paused: this.paused,
+      selectedTileId: this.selectedTileId,
+      latestNotice: this.latestNotice,
+      setup: this.setupController.getViewState(this.snapshot)
+    };
+  }
+
+  /** Returns viewport-relative click coordinates for a rendered board tile. */
+  getTestTileScreenPoint(tileId: TileId): Vec2 | null {
+    const tile = this.snapshot.board.tiles.find((candidate) => candidate.id === tileId);
+
+    if (!tile) {
+      return null;
+    }
+
+    const point = toScreen(tile.center, this.latestLayout);
+    const bounds = this.app.canvas.getBoundingClientRect();
+
+    return {
+      x: bounds.left + point.x,
+      y: bounds.top + point.y
+    };
+  }
+
+  /** Redraws board and command shell from the latest snapshot and frontend selection state. */
+  private render(updateCommandShell = true): BoardLayout {
     const latestSnapshotNotice = this.snapshot.notices.at(-1);
 
     if (latestSnapshotNotice) {
@@ -132,29 +173,28 @@ export class FrontendGameApp {
       setupUnlocked
     });
 
-    this.hudRenderer.render({
-      snapshot: this.snapshot,
-      paused: this.paused,
-      selectedTile,
-      selectedTower,
-      placedTower,
-      selectedTowerType: this.selectedTowerType,
-      selectedTargetPriorityEnemyType,
-      latestNotice: this.latestNotice,
-      setup: this.setupController.getViewState(this.snapshot)
-    });
+    if (updateCommandShell) {
+      this.commandShell.render({
+        snapshot: this.snapshot,
+        paused: this.paused,
+        selectedTile,
+        selectedTower,
+        placedTower,
+        selectedTowerType: this.selectedTowerType,
+        selectedTargetPriorityEnemyType,
+        latestNotice: this.latestNotice,
+        setup: this.setupController.getViewState(this.snapshot)
+      });
+    }
+
     this.latestLayout = layout;
 
     return layout;
   }
 
-  /** Routes pointer input to HUD blocking, editor tools, or tile selection. */
+  /** Routes canvas pointer input to editor tools or tile selection. */
   private handlePointerDown(event: PointerEvent): void {
     const point = getCanvasPoint(this.app.canvas, event);
-
-    if (isPointInsideHitAreas(point, this.hudRenderer.getHitAreas())) {
-      return;
-    }
 
     if (this.setupController.isSetupUnlocked(this.snapshot) && this.setupController.getSetupMode() === "edit") {
       this.applyEditorToolAtPoint(point);
@@ -178,7 +218,22 @@ export class FrontendGameApp {
     }
 
     this.snapshot = this.controller.getSnapshot();
-    this.render();
+    this.render(this.shouldRenderShellAfterAutoTick());
+  }
+
+  /** Keeps clickable DOM controls stable while the Pixi board animates at 60 Hz. */
+  private shouldRenderShellAfterAutoTick(): boolean {
+    if (this.snapshot.status !== "running") {
+      this.lastAutoShellRenderTick = this.snapshot.tick;
+      return true;
+    }
+
+    if (this.snapshot.tick - this.lastAutoShellRenderTick >= 60) {
+      this.lastAutoShellRenderTick = this.snapshot.tick;
+      return true;
+    }
+
+    return false;
   }
 
   /** Applies one public command and advances a single deterministic tick. */
@@ -206,8 +261,7 @@ export class FrontendGameApp {
       }
 
       this.setupController.lockSelection(selection);
-      this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
-      this.snapshot = this.controller.getSnapshot();
+      this.replaceControllerForSelection(selection);
     }
 
     this.enqueueAndStep({ type: "startRun", commandId: `run-${this.snapshot.tick}` });
@@ -215,6 +269,10 @@ export class FrontendGameApp {
 
   /** Toggles browser-side pause without changing backend run status. */
   private togglePause(): void {
+    if (!this.paused && !shouldAutoAdvance(this.snapshot)) {
+      return;
+    }
+
     this.paused = !this.paused;
     this.render();
   }
@@ -229,8 +287,7 @@ export class FrontendGameApp {
       return;
     }
 
-    this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
-    this.snapshot = this.controller.getSnapshot();
+    this.replaceControllerForSelection(selection);
     this.selectedTileId = null;
     this.paused = false;
     this.accumulator = 0;
@@ -247,13 +304,19 @@ export class FrontendGameApp {
       return;
     }
 
-    this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
-    this.snapshot = this.controller.getSnapshot();
+    this.replaceControllerForSelection(selection);
     this.selectedTileId = null;
     this.paused = false;
     this.accumulator = 0;
     this.latestNotice = "Ready";
     this.render();
+  }
+
+  /** Replaces the backend run and resets tick-based frontend throttles to the new timeline. */
+  private replaceControllerForSelection(selection: SetupSelection): void {
+    this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
+    this.snapshot = this.controller.getSnapshot();
+    this.lastAutoShellRenderTick = this.snapshot.tick;
   }
 
   /** Selects a generated map shape while setup controls are unlocked. */
@@ -324,12 +387,16 @@ export class FrontendGameApp {
     this.render();
   }
 
-  /** Builds the selected tower type on the selected tile when the HUD allows it. */
+  /** Builds the selected tower type on the selected tile when the command shell allows it. */
   private buildSelectedTower(): void {
     const selectedTile = getSelectedTile(this.snapshot, this.selectedTileId);
     const tower = getSelectedTowerCatalogEntry(this.snapshot, this.selectedTowerType);
 
     if (!selectedTile || !tower || !canBuildOnTile(selectedTile, tower)) {
+      return;
+    }
+
+    if (!this.lockSetupSelectionForCommand()) {
       return;
     }
 
@@ -339,6 +406,24 @@ export class FrontendGameApp {
       towerType: tower.towerType,
       commandId: `build-${selectedTile.id}-${this.snapshot.tick}`
     });
+  }
+
+  /** Locks the selected setup source before a pre-run command mutates the preview run. */
+  private lockSetupSelectionForCommand(): boolean {
+    if (this.setupController.isSettingsLocked()) {
+      return true;
+    }
+
+    const selection = this.setupController.readCurrentSetupSelection();
+
+    if (!selection) {
+      this.latestNotice = this.setupController.getSetupValidationMessage() ?? this.latestNotice;
+      this.render();
+      return false;
+    }
+
+    this.setupController.lockSelection(selection);
+    return true;
   }
 
   /** Sells the selected placed tower when the occupied-tile panel allows it. */

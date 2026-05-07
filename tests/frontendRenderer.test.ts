@@ -1,0 +1,259 @@
+/**
+ * Coverage-focused tests for the Pixi board renderer.
+ *
+ * The renderer is tested with a fake Pixi `Graphics` implementation so Vitest
+ * can exercise draw decisions without requiring a WebGL or canvas runtime.
+ */
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FIXED_DT, RunController, type RunSnapshot } from "../src/index.js";
+import { COLORS } from "../src/frontend/constants.js";
+
+const pixi = vi.hoisted(() => {
+  class FakeGraphics {
+    readonly calls: Array<{ name: string; args: unknown[] }> = [];
+    destroyed = false;
+
+    clear(): this {
+      this.calls.push({ name: "clear", args: [] });
+      return this;
+    }
+
+    destroy(): void {
+      this.destroyed = true;
+      this.calls.push({ name: "destroy", args: [] });
+    }
+
+    poly(points: number[]): this {
+      this.calls.push({ name: "poly", args: [points] });
+      return this;
+    }
+
+    fill(options: unknown): this {
+      this.calls.push({ name: "fill", args: [options] });
+      return this;
+    }
+
+    stroke(options: unknown): this {
+      this.calls.push({ name: "stroke", args: [options] });
+      return this;
+    }
+
+    circle(x: number, y: number, radius: number): this {
+      this.calls.push({ name: "circle", args: [x, y, radius] });
+      return this;
+    }
+
+    roundRect(x: number, y: number, width: number, height: number, radius: number): this {
+      this.calls.push({ name: "roundRect", args: [x, y, width, height, radius] });
+      return this;
+    }
+
+    moveTo(x: number, y: number): this {
+      this.calls.push({ name: "moveTo", args: [x, y] });
+      return this;
+    }
+
+    lineTo(x: number, y: number): this {
+      this.calls.push({ name: "lineTo", args: [x, y] });
+      return this;
+    }
+
+    rect(x: number, y: number, width: number, height: number): this {
+      this.calls.push({ name: "rect", args: [x, y, width, height] });
+      return this;
+    }
+  }
+
+  return {
+    FakeGraphics,
+    instances: [] as FakeGraphics[]
+  };
+});
+
+vi.mock("pixi.js", () => ({
+  Container: class FakeContainer {},
+  Graphics: class extends pixi.FakeGraphics {
+    constructor() {
+      super();
+      pixi.instances.push(this);
+    }
+  }
+}));
+
+import {
+  BoardRenderer,
+  chooseTileFill,
+  drawCombatEffect,
+  drawEnemyBars,
+  drawEnemyBody,
+  drawSupportAura,
+  drawTowerBody
+} from "../src/frontend/boardRenderer.js";
+
+describe("board renderer", () => {
+  beforeEach(() => {
+    pixi.instances.length = 0;
+  });
+
+  it("renders board, path, selection, tower, projectile, combat, and enemy layers", () => {
+    const stage = { addChild: vi.fn() };
+    const renderer = new BoardRenderer(stage as never, { width: 900, height: 640 });
+    const snapshot = buildBusySnapshot();
+    const selectedTower = snapshot.towerCatalog.find((tower) => tower.towerType === "basic");
+    const selectedTile = snapshot.board.tiles.find((tile) => tile.id === "-1,0");
+    const placedTower = snapshot.towers.find((tower) => tower.tileId === "-1,0");
+
+    if (!selectedTower || !selectedTile || !placedTower) {
+      throw new Error("Expected renderer test fixtures.");
+    }
+
+    const layout = renderer.render({
+      snapshot,
+      selectedTile,
+      selectedTower,
+      placedTower,
+      setupUnlocked: false
+    });
+
+    expect(stage.addChild).toHaveBeenCalledWith(...pixi.instances);
+    expect(layout.scale).toBeGreaterThan(0);
+    expect(pixi.instances.flatMap((graphics) => graphics.calls.map((call) => call.name))).toEqual(
+      expect.arrayContaining(["clear", "poly", "fill", "stroke", "circle", "moveTo", "lineTo", "rect"])
+    );
+
+    renderer.render({
+      snapshot,
+      selectedTile: snapshot.board.tiles.find((tile) => tile.id === "-1,-1"),
+      selectedTower,
+      placedTower: undefined,
+      setupUnlocked: true
+    });
+
+    renderer.render({
+      snapshot: { ...snapshot, board: { ...snapshot.board, currentPath: [] } },
+      selectedTile: undefined,
+      selectedTower,
+      placedTower: undefined,
+      setupUnlocked: true
+    });
+
+    renderer.destroy();
+    expect(pixi.instances.every((graphics) => graphics.destroyed)).toBe(true);
+  });
+
+  it("draws all tower, enemy, support, meter, and combat variants", () => {
+    const graphics = new pixi.FakeGraphics();
+    const center = { x: 50, y: 60 };
+    const layout = { offsetX: 0, offsetY: 0, scale: 2, tileRadius: 28 };
+
+    for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
+      drawTowerBody(graphics as never, attackKind, center, 32);
+    }
+
+    for (const enemyType of ["drone", "fast", "shielded", "support", "boss"] as const) {
+      drawEnemyBody(graphics as never, makeEnemy(enemyType), center, 12);
+    }
+
+    drawSupportAura(graphics as never, makeEnemy("support", { supportShieldRadius: 30 }), layout);
+    drawSupportAura(graphics as never, makeEnemy("drone", { supportShieldRadius: null }), layout);
+    drawEnemyBars(graphics as never, makeEnemy("shielded", { baseShieldHp: 5, baseShieldMax: 10, bonusShieldHp: 3, bonusShieldMax: 6 }), center, 12, layout);
+    drawEnemyBars(graphics as never, makeEnemy("drone", { hp: -5, maxHp: 0 }), center, 12, layout);
+    drawCombatEffect(graphics as never, { id: "laser-effect", effectType: "laser", sourceTowerId: "tower", start: { x: 0, y: 0 }, end: { x: 10, y: 20 }, width: 3, progressRatio: 0.25 }, layout);
+    drawCombatEffect(graphics as never, { id: "explosion-effect", effectType: "explosion", sourceTowerId: "tower", position: { x: 1, y: 2 }, radius: 12, progressRatio: 0.8 }, layout);
+
+    expect(graphics.calls.map((call) => call.name)).toEqual(
+      expect.arrayContaining(["poly", "roundRect", "circle", "moveTo", "lineTo", "rect", "stroke", "fill"])
+    );
+  });
+
+  it("chooses semantic tile fills by board role", () => {
+    const tile = new RunController().getSnapshot().board.tiles[0];
+
+    if (!tile) {
+      throw new Error("Expected a board tile.");
+    }
+
+    expect(chooseTileFill(tile, true, false)).toBe(COLORS.entrance);
+    expect(chooseTileFill(tile, false, true)).toBe(COLORS.goal);
+    expect(chooseTileFill({ ...tile, blocked: true }, false, false)).toBe(COLORS.tileBlocked);
+    expect(chooseTileFill({ ...tile, buildable: true, blocked: false }, false, false)).toBe(COLORS.tileBuildable);
+    expect(chooseTileFill({ ...tile, buildable: false, blocked: false }, false, false)).toBe(COLORS.tile);
+  });
+});
+
+function buildBusySnapshot(): RunSnapshot {
+  const controller = new RunController();
+
+  for (const [tileId, towerType] of [
+    ["-1,0", "basic"],
+    ["-1,-1", "laser"],
+    ["-1,1", "missile"],
+    ["-2,1", "boost"]
+  ] as const) {
+    controller.enqueueCommand({ type: "buildTower", tileId, towerType, commandId: `build-${tileId}` });
+    controller.tick(FIXED_DT);
+  }
+
+  controller.enqueueCommand({ type: "startRun", commandId: "start" });
+  for (let tick = 0; tick < 100; tick += 1) {
+    controller.tick(FIXED_DT);
+  }
+
+  const snapshot = controller.getSnapshot();
+
+  return {
+    ...snapshot,
+    enemies: [
+      makeEnemy("drone"),
+      makeEnemy("fast"),
+      makeEnemy("shielded", { baseShieldHp: 10, baseShieldMax: 20 }),
+      makeEnemy("support", { supportShieldRadius: 48 }),
+      makeEnemy("boss", { bonusShieldHp: 12, bonusShieldMax: 30 })
+    ],
+    projectiles: [
+      {
+        id: "projectile-test",
+        projectileType: "missile",
+        previousPosition: { x: 0, y: 0 },
+        position: { x: 12, y: 8 },
+        radius: 2
+      }
+    ],
+    combatEffects: [
+      {
+        effectType: "laser",
+        start: { x: 0, y: 0 },
+        end: { x: 20, y: 10 },
+        width: 2,
+        progressRatio: 0.4
+      },
+      {
+        effectType: "explosion",
+        position: { x: 4, y: 8 },
+        radius: 12,
+        progressRatio: 0.2
+      }
+    ]
+  } as RunSnapshot;
+}
+
+function makeEnemy(
+  enemyType: RunSnapshot["enemies"][number]["enemyType"],
+  overrides: Partial<RunSnapshot["enemies"][number]> = {}
+): RunSnapshot["enemies"][number] {
+  return {
+    id: `${enemyType}-test`,
+    enemyType,
+    position: { x: 5, y: 10 },
+    radius: 5,
+    hp: 20,
+    maxHp: 30,
+    baseShieldHp: 0,
+    baseShieldMax: 0,
+    bonusShieldHp: 0,
+    bonusShieldMax: 0,
+    supportShieldRadius: null,
+    ...overrides
+  } as RunSnapshot["enemies"][number];
+}

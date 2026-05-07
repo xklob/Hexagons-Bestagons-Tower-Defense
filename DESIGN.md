@@ -1,6 +1,6 @@
 # Design System: EDHB
 
-EDHB now has a small Pixi.js starter interface. This document records durable design direction so frontend work can align with the simulation instead of inventing a visual language from scratch.
+EDHB now has a hybrid browser interface: Pixi.js renders the battlefield and the DOM renders the command shell. This document records durable design direction so frontend work can align with the simulation instead of inventing a visual language from scratch.
 
 ## 1. Visual Theme & Atmosphere
 
@@ -12,7 +12,7 @@ It should never feel like a marketing page, a toy dashboard, or a UI where effec
 
 ## 2. Color Palette & Roles
 
-The exact palette is still provisional. The Pixi starter should use these semantic roles and keep them easy to replace as the visual system matures:
+The exact palette is still provisional. The browser frontend should use these semantic roles and keep them easy to replace as the visual system matures:
 
 ### Foundation
 
@@ -52,7 +52,7 @@ Panels and controls should feel intentionally placed. Buttons must have visible 
 
 Text should fit its container without overlap, clipping, or awkward wrapping. Numeric readouts should align consistently enough that scanning values feels deliberate. Empty space is acceptable when it preserves hierarchy, but it should read as intentional composition rather than unbalanced leftover area.
 
-Before and after screenshots are review artifacts. For each UI change, compare the images directly and look for issues at the same level as a human product review: uneven padding, uncentered controls, cramped rows, inconsistent spacing between panels, weak disabled-state contrast, hidden affordances, or any interaction state that feels unfinished. Review the board, HUD panels, setup controls, tower/action panels, targeting controls, notices, and responsive rearrangements one region at a time. Fix issues of that caliber before final validation.
+Before and after screenshots are review artifacts. For each UI change, compare the images directly and look for issues at the same level as a human product review: uneven padding, uncentered controls, cramped rows, inconsistent spacing between panels, weak disabled-state contrast, hidden affordances, or any interaction state that feels unfinished. Review the board, command panels, setup controls, tower/action panels, targeting controls, notices, and responsive rearrangements one region at a time. Fix issues of that caliber before final validation.
 
 ### Pre-Implementation Mockups
 
@@ -66,19 +66,19 @@ Pre-implementation mockups are decision artifacts. They do not replace baseline 
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.
 
-The current Pixi starter should remain board-first: the canvas gets the full visible application surface, and compact HUD panels sit inside that canvas. The starter should not become a marketing page or a decorative dashboard.
+The current browser frontend should remain board-first and top-down. Pixi owns the battlefield canvas, while the DOM command shell frames the board with restrained controls. Desktop should use a board-first layout with a right detail rail and bottom build tray. Mobile should keep the board visible above a persistent bottom command panel and tab bar. The game surface should not become a marketing page, decorative dashboard, isometric view, or 3D scene.
 
 ### Buttons
 
-Controls should use compact canvas buttons for build, pause, wave, reset, and debug commands. Disabled and invalid states must be visually distinct. The current starter uses `@pixi/ui` controls backed by simple generated Pixi graphics rather than bitmap art assets.
+Controls should use compact DOM buttons for build, pause, wave, reset, setup, targeting, and editor commands. Disabled and invalid states must be visually distinct. The current shell favors minimal sci-fi styling: thin borders, dark glassy panels, teal command accents, red danger states, compact uppercase metadata, and restrained motion.
 
 Button groups must have enough internal padding from their containing panel to read as intentionally placed. On compact layouts, primary control groups should be centered horizontally unless a stronger layout rail exists. Footer actions such as Build Tower should be centered within the footer area, not merely pushed to the nearest edge. Label text must remain centered inside the button in every state.
 
 ### Selectors and Dense Controls
 
-Use selectors, ranked lists, or similarly compact controls when a panel needs to expose several mutually exclusive choices. Do not fill a dense gameplay panel with many always-visible buttons when one current value plus an intentional menu or list communicates the choice more clearly.
+Use segmented controls, ranked lists, or similarly compact controls when a panel needs to expose several mutually exclusive choices. Do not fill a dense gameplay panel with many unrelated always-visible buttons when one focused group, current value, or intentional list communicates the choice more clearly.
 
-Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, and stat readouts belong in the selected info panel; targeting controls, priority reordering, build, upgrade, and sell actions belong in the selected action panel.
+Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, sell refund, and stat readouts belong in the selected info area; targeting controls, priority reordering, build, upgrade, and sell actions belong in focused command groups. Mobile selected-tower dialogs should put primary actions before dense stats.
 
 ### Cards / Containers
 
@@ -86,13 +86,13 @@ Use cards only for repeated items, modals, or focused tools. Avoid card-in-card 
 
 ### Data Display
 
-Snapshot/debug views should show current tick when needed, health, money, wave state, wave percentage, selected tile, tower catalog stats, notices, and pathing status in restrained canvas panels.
+Snapshot/debug views should show current tick when needed, health, money, wave state, wave percentage, selected tile, tower catalog stats, notices, and pathing status in restrained command panels.
 
 ## 5. Layout Principles
 
 The default gameplay layout should be board-first. Supporting panels should preserve board visibility and avoid hiding active routes or enemies. Desktop can use side panels; smaller layouts should collapse controls around the board without turning the board into a tiny preview.
 
-Use a consistent spacing rhythm. Adjacent HUD panels should have a deliberate gap. Internal panel padding should be large enough that text and controls do not feel attached to the border. When the layout changes at a breakpoint, verify that the new arrangement still respects the same visual rhythm instead of only avoiding hard overlap.
+Use a consistent spacing rhythm. Adjacent command panels should have a deliberate gap. Internal panel padding should be large enough that text and controls do not feel attached to the border. When the layout changes at a breakpoint, verify that the new arrangement still respects the same visual rhythm instead of only avoiding hard overlap.
 
 ## 6. Motion & Interaction Notes
 
@@ -114,6 +114,6 @@ Motion should be crisp and readable. Projectile and enemy movement should commun
 
 ## 8. Open Questions
 
-- How much debug UI should ship with the first frontend beyond the starter readout?
-- Which board interactions should become durable controls rather than temporary starter shortcuts?
+- How much debug UI should ship with the first frontend beyond the current command shell?
+- Which board interactions should become durable controls rather than temporary shortcuts?
 - What final product name should replace the working title if EDHB is expanded?

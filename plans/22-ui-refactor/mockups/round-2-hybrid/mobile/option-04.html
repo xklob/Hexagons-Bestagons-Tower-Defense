@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vector Command - Mobile Tactical Overlay</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-low": "#1b1b25",
+                    "secondary-container": "#0266ff",
+                    "surface-container-lowest": "#0d0d17",
+                    "background": "#12121c",
+                    "on-primary-fixed": "#002022",
+                    "primary": "#e1fdff",
+                    "primary-fixed-dim": "#00dbe7",
+                    "on-secondary-fixed-variant": "#003fa4",
+                    "on-secondary": "#002b75",
+                    "tertiary-container": "#ffd761",
+                    "on-secondary-fixed": "#001849",
+                    "primary-container": "#00f2ff",
+                    "tertiary-fixed-dim": "#f1c100",
+                    "outline-variant": "#3a494b",
+                    "on-tertiary": "#3d2f00",
+                    "inverse-surface": "#e3e1ef",
+                    "secondary-fixed-dim": "#b3c5ff",
+                    "error": "#ffb4ab",
+                    "on-error": "#690005",
+                    "surface-variant": "#34343f",
+                    "surface-container": "#1f1f29",
+                    "primary-fixed": "#74f5ff",
+                    "inverse-on-surface": "#302f3a",
+                    "on-tertiary-container": "#755d00",
+                    "inverse-primary": "#00696f",
+                    "on-background": "#e3e1ef",
+                    "tertiary": "#fff6e9",
+                    "surface-tint": "#00dbe7",
+                    "on-primary": "#00363a",
+                    "surface-bright": "#383843",
+                    "surface-container-high": "#292934",
+                    "on-error-container": "#ffdad6",
+                    "secondary-fixed": "#dae1ff",
+                    "secondary": "#b3c5ff",
+                    "on-surface-variant": "#b9cacb",
+                    "on-tertiary-fixed-variant": "#584400",
+                    "on-secondary-container": "#f9f7ff",
+                    "on-primary-container": "#006a71",
+                    "error-container": "#93000a",
+                    "surface-container-highest": "#34343f",
+                    "outline": "#849495",
+                    "on-surface": "#e3e1ef",
+                    "tertiary-fixed": "#ffe08b",
+                    "surface-dim": "#12121c",
+                    "surface": "#12121c",
+                    "on-tertiary-fixed": "#241a00",
+                    "on-primary-fixed-variant": "#004f54"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "margin-edge": "16px",
+                    "touch-target-min": "44px",
+                    "hex-side": "32px",
+                    "unit": "4px",
+                    "gutter": "8px"
+            },
+            "fontFamily": {
+                    "data-mono": [
+                            "Space Grotesk"
+                    ],
+                    "h2-header": [
+                            "Space Grotesk"
+                    ],
+                    "h1-display": [
+                            "Space Grotesk"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "label-caps": [
+                            "Space Grotesk"
+                    ]
+            },
+            "fontSize": {
+                    "data-mono": [
+                            "12px",
+                            {
+                                    "lineHeight": "1",
+                                    "letterSpacing": "0.02em",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "h2-header": [
+                            "18px",
+                            {
+                                    "lineHeight": "1.2",
+                                    "letterSpacing": "0.02em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "h1-display": [
+                            "24px",
+                            {
+                                    "lineHeight": "1.2",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "1.4",
+                                    "letterSpacing": "0em",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "label-caps": [
+                            "11px",
+                            {
+                                    "lineHeight": "1",
+                                    "letterSpacing": "0.1em",
+                                    "fontWeight": "700"
+                            }
+                    ]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #12121c; /* background color from theme */
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Prevent scrolling, act like an app */
+            color: #e3e1ef; /* on-background */
+        }
+
+        /* Tactical Grid Background */
+        .hex-grid-bg {
+            background-size: 64px 110.85125168440814px;
+            background-image:
+                linear-gradient(90deg, rgba(0, 219, 231, 0.05) 1px, transparent 1px),
+                linear-gradient(0deg, rgba(0, 219, 231, 0.05) 1px, transparent 1px);
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0;
+        }
+
+        /* Scanline effect */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.1) 50%,
+                rgba(0,0,0,0.1)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .neon-glow {
+            filter: drop-shadow(0 0 8px rgba(0, 219, 231, 0.6));
+        }
+
+        .neon-text-glow {
+            text-shadow: 0 0 8px rgba(0, 219, 231, 0.6);
+        }
+
+        .hex-cell {
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="relative h-screen w-screen font-body-md text-on-background selection:bg-primary-fixed-dim selection:text-background flex flex-col md:hidden">
+<!-- The Void & Grid Layer -->
+<div class="hex-grid-bg"></div>
+<div class="scanlines"></div>
+<!-- Active Battlefield Area (Simulated) -->
+<div class="absolute inset-0 z-0 overflow-hidden flex items-center justify-center pointer-events-none">
+<!-- Abstract visual representation of units on map -->
+<div class="relative w-full h-full">
+<!-- Route Indicator -->
+<svg class="absolute top-1/4 left-0 w-full h-1/2 opacity-40" preserveaspectratio="none" viewbox="0 0 100 100">
+<path d="M 0 50 Q 25 20 50 50 T 100 50" fill="none" stroke="#b3c5ff" stroke-dasharray="2,2" stroke-width="0.5"></path>
+</svg>
+<!-- Enemy Marker -->
+<div class="absolute top-[45%] left-[30%] flex flex-col items-center">
+<div class="w-2 h-2 bg-error rotate-45 shadow-[0_0_8px_rgba(255,180,171,0.8)]"></div>
+<div class="w-6 h-1 mt-1 bg-surface-variant flex border border-outline-variant/50">
+<div class="h-full bg-error w-3/4"></div>
+</div>
+</div>
+<!-- Placed Tower -->
+<div class="absolute top-[60%] left-[60%] hex-cell w-16 h-16 border border-primary-fixed-dim/30 bg-primary/10 flex items-center justify-center neon-glow">
+<span class="material-symbols-outlined text-primary-fixed-dim text-2xl" style="font-variation-settings: 'FILL' 1;">precision_manufacturing</span>
+</div>
+<!-- Range Indicator -->
+<div class="absolute top-[60%] left-[60%] w-32 h-32 -mt-8 -ml-8 rounded-full border border-primary-fixed-dim/20 bg-primary/5 pointer-events-none"></div>
+</div>
+</div>
+<!-- TopAppBar JSON Component -->
+<header class="bg-surface/80 dark:bg-surface/80 backdrop-blur-md docked full-width top-0 border-b border-outline-variant/30 flex justify-between items-center w-full px-margin-edge py-2 z-40 relative shadow-none">
+<div class="flex items-center gap-gutter">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed-dim text-xl" style="font-variation-settings: 'FILL' 1;">terminal</span>
+<h1 class="font-h1-display text-h1-display font-bold text-primary-fixed-dim drop-shadow-[0_0_8px_rgba(0,219,231,0.6)]">VECTOR COMMAND</h1>
+</div>
+<button class="font-h2-header text-h2-header uppercase tracking-widest text-on-surface-variant hover:bg-primary/10 transition-colors active:scale-95 duration-75 px-2 py-1 rounded border border-outline-variant/50 flex items-center h-touch-target-min">
+            PAUSE
+        </button>
+</header>
+<!-- Ultra-minimal Status Bar (Custom Component) -->
+<div class="w-full bg-surface-container-high/60 backdrop-blur-sm border-b border-outline-variant/20 py-1 px-4 flex justify-between items-center z-30 relative font-data-mono text-data-mono text-secondary">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]">bolt</span>
+<span>ENG: 4200</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]">memory</span>
+<span>CPU: 85%</span>
+</div>
+<div class="flex items-center gap-2 text-error">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+<span>WAVE 12</span>
+</div>
+</div>
+<!-- Main Canvas Area (Pushes footer down) -->
+<main class="flex-1 relative w-full h-full z-10 flex flex-col justify-end pointer-events-none">
+<!-- Tabbed Overlay Panel (Currently 'BUILD' menu) -->
+<div class="pointer-events-auto mx-4 mb-24 bg-surface-container-high/90 backdrop-blur-lg border border-primary-fixed-dim/30 rounded-t-lg rounded-br-lg rounded-bl-none shadow-[0_-4px_20px_rgba(0,0,0,0.5)] p-4 relative overflow-hidden">
+<!-- decorative corner clip top right (simulated with border) -->
+<div class="absolute top-0 right-0 w-8 h-8 border-t border-r border-primary-fixed-dim/50 rounded-tr-lg opacity-50"></div>
+<div class="flex justify-between items-center border-b border-primary-fixed-dim/20 pb-2 mb-4">
+<h2 class="font-h2-header text-h2-header text-primary neon-text-glow">CONSTRUCT TOWER</h2>
+<span class="font-data-mono text-data-mono text-on-surface-variant">SELECT UNIT</span>
+</div>
+<!-- Bento Grid for Build Options -->
+<div class="grid grid-cols-4 gap-2">
+<!-- Option 1: Basic Laser (Selected) -->
+<button class="relative aspect-square flex flex-col items-center justify-center border border-primary-fixed-dim bg-primary-fixed-dim/20 text-primary-fixed-dim hover:bg-primary/30 active:bg-primary/40 transition-colors">
+<!-- decorative corners -->
+<div class="absolute top-0 left-0 w-1 h-1 border-t border-l border-primary-fixed-dim"></div>
+<div class="absolute bottom-0 right-0 w-1 h-1 border-b border-r border-primary-fixed-dim"></div>
+<span class="material-symbols-outlined mb-1 text-2xl" style="font-variation-settings: 'FILL' 1;">wb_iridescent</span>
+<span class="font-data-mono text-data-mono text-[9px]">LASER</span>
+<div class="absolute bottom-1 right-1 font-data-mono text-[8px] text-primary">150</div>
+</button>
+<!-- Option 2: Missile -->
+<button class="relative aspect-square flex flex-col items-center justify-center border border-outline-variant bg-surface-container hover:border-primary-fixed-dim/50 hover:text-primary-fixed-dim transition-colors text-on-surface-variant group">
+<span class="material-symbols-outlined mb-1 text-2xl group-hover:neon-text-glow">rocket_launch</span>
+<span class="font-data-mono text-data-mono text-[9px]">MISSILE</span>
+<div class="absolute bottom-1 right-1 font-data-mono text-[8px] text-on-surface-variant">300</div>
+</button>
+<!-- Option 3: EMP / Boost -->
+<button class="relative aspect-square flex flex-col items-center justify-center border border-outline-variant bg-surface-container hover:border-primary-fixed-dim/50 hover:text-primary-fixed-dim transition-colors text-on-surface-variant group">
+<span class="material-symbols-outlined mb-1 text-2xl group-hover:neon-text-glow">radar</span>
+<span class="font-data-mono text-data-mono text-[9px]">EMP</span>
+<div class="absolute bottom-1 right-1 font-data-mono text-[8px] text-on-surface-variant">250</div>
+</button>
+<!-- Option 4: Blocked/Insufficient Funds -->
+<button class="relative aspect-square flex flex-col items-center justify-center border border-error/30 bg-surface-container text-on-surface-variant/40 opacity-60 cursor-not-allowed">
+<span class="material-symbols-outlined mb-1 text-2xl">lock</span>
+<span class="font-data-mono text-data-mono text-[9px]">PLASMA</span>
+<div class="absolute bottom-1 right-1 font-data-mono text-[8px] text-error">800</div>
+</button>
+</div>
+<!-- Quick Actions within overlay -->
+<div class="mt-4 flex gap-2">
+<button class="flex-1 border border-primary-fixed-dim/50 py-2 font-label-caps text-label-caps text-primary-fixed-dim hover:bg-primary-fixed-dim/10 flex items-center justify-center h-touch-target-min">
+                    CONFIRM
+                </button>
+<button class="w-12 border border-outline-variant text-on-surface-variant hover:bg-surface-variant/50 flex items-center justify-center h-touch-target-min">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar JSON Component -->
+<nav class="bg-surface-container-lowest/90 dark:bg-surface-container-lowest/90 backdrop-blur-lg docked full-width bottom-0 border-t border-primary/20 fixed left-0 w-full z-50 flex justify-around items-center px-4 pb-2 shadow-none font-label-caps text-label-caps h-[60px]">
+<!-- BUILD (Active) -->
+<button class="flex flex-col items-center justify-center text-primary-fixed-dim border-t-2 border-primary-fixed-dim pt-2 h-full flex-1 hover:text-primary transition-all active:bg-primary-container/20 group">
+<span class="material-symbols-outlined mb-1 neon-text-glow" style="font-variation-settings: 'FILL' 1;">architecture</span>
+<span class="font-h1-display text-[10px] text-primary">BUILD</span>
+</button>
+<!-- UNITS -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 h-full flex-1 hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent hover:border-primary/30">
+<span class="material-symbols-outlined mb-1">precision_manufacturing</span>
+<span class="font-h1-display text-[10px]">UNITS</span>
+</button>
+<!-- TARGET -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 h-full flex-1 hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent hover:border-primary/30">
+<span class="material-symbols-outlined mb-1">target</span>
+<span class="font-h1-display text-[10px]">TARGET</span>
+</button>
+<!-- INTEL -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 h-full flex-1 hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent hover:border-primary/30">
+<span class="material-symbols-outlined mb-1">analytics</span>
+<span class="font-h1-display text-[10px]">INTEL</span>
+</button>
+<!-- TECH -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant/60 pt-2 h-full flex-1 hover:text-primary transition-all active:bg-primary-container/20 border-t-2 border-transparent hover:border-primary/30">
+<span class="material-symbols-outlined mb-1">memory</span>
+<span class="font-h1-display text-[10px]">TECH</span>
+</button>
+</nav>
+</body></html>

@@ -7,18 +7,36 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { RunController } from "../src/index.js";
+import { FIXED_DT, RunController } from "../src/index.js";
 import type { AuthoredMapDefinition } from "../src/index.js";
-import { getAuthoredMapSourceLabel, makeSessionMapIdUnique, upsertAuthoredMap } from "../src/frontend/authoredCatalog.js";
-import { applyEditorToolToDraft, createEditableMapDraft, formatCoordId } from "../src/frontend/editorDraft.js";
+import { buildBoardLayout } from "../src/frontend/boardRenderer.js";
+import { buildCommandShellViewModel } from "../src/frontend/commandShellState.js";
+import {
+  getAuthoredCatalog,
+  getAuthoredMapSourceLabel,
+  getSelectedAuthoredMap,
+  isProjectAuthoredMap,
+  makeSessionMapIdUnique,
+  selectFirstAvailableAuthoredMapId,
+  upsertAuthoredMap
+} from "../src/frontend/authoredCatalog.js";
+import {
+  applyEditorToolToDraft,
+  createEditableMapDraft,
+  createFallbackAuthoredMap,
+  formatCoordId,
+  isEditorEndpoint,
+  toggleEditorTileBuildable,
+  upsertEditorTile
+} from "../src/frontend/editorDraft.js";
 import {
   formatBoostUpgrade,
   formatFireRate,
   formatTargetMode,
   formatUpgradeNumber,
   formatWaveComposition
-} from "../src/frontend/hudFormatters.js";
-import { buildHudMetrics } from "../src/frontend/hudMetrics.js";
+} from "../src/frontend/commandShellFormatters.js";
+import { toScreen } from "../src/frontend/lib.js";
 import {
   ProjectMapClient,
   parseProjectAuthoredMapDeleteResponse,
@@ -26,67 +44,37 @@ import {
   parseProjectAuthoredMapSaveResponse
 } from "../src/frontend/projectMapClient.js";
 import { SetupController } from "../src/frontend/setupController.js";
-import {
-  TARGET_MODE_SELECT_ITEMS,
-  getTargetModeBySelectIndex,
-  getTargetModeSelectIndex
-} from "../src/frontend/targetModeSelect.js";
+import type { CommandShellRenderState } from "../src/frontend/types.js";
 import {
   PROJECT_AUTHORED_MAPS_API_BASE,
   PROJECT_AUTHORED_MAPS_INDEX_URL,
   PROJECT_AUTHORED_MAPS_ROUTE
 } from "../src/projectAuthoredMapRoutes.js";
 
-describe("frontend HUD metrics", () => {
-  it("reserves board and HUD regions across desktop, narrow, and compact sizes", () => {
-    const desktop = buildHudMetrics(1440, 900, "selected");
-    const narrow = buildHudMetrics(900, 760, "selected");
-    const compact = buildHudMetrics(390, 844, "selected");
+describe("frontend board layout", () => {
+  it("fits generated boards inside the Pixi canvas across desktop, narrow, and mobile sizes", () => {
+    const snapshot = new RunController().getSnapshot();
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 900, height: 760 },
+      { width: 390, height: 844 },
+      { width: 320, height: 720 }
+    ];
 
-    expect(desktop.isCompact).toBe(false);
-    expect(desktop.isNarrowDesktop).toBe(false);
-    expect(desktop.boardViewport.x + desktop.boardViewport.width).toBeLessThanOrEqual(desktop.selectedInfoPanel.x);
-    expect(desktop.selectedInfoPanel.y + desktop.selectedInfoPanel.height).toBeLessThanOrEqual(desktop.selectedActionPanel.y);
-    expect(desktop.selectedActionPanel.y + desktop.selectedActionPanel.height).toBeLessThanOrEqual(desktop.noticePanel.y);
-    expect(narrow.isNarrowDesktop).toBe(true);
-    expect(narrow.controlsY).toBeGreaterThan(narrow.topPanel.y);
-    expect(narrow.selectedInfoPanel.y + narrow.selectedInfoPanel.height).toBeLessThanOrEqual(narrow.selectedActionPanel.y);
-    expect(narrow.selectedActionPanel.y + narrow.selectedActionPanel.height).toBeLessThanOrEqual(narrow.noticePanel.y);
-    expect(compact.isCompact).toBe(true);
-    expect(compact.boardViewport.y).toBeGreaterThan(compact.topPanel.y + compact.topPanel.height);
-    expect(compact.noticePanel.y + compact.noticePanel.height).toBeLessThanOrEqual(compact.selectedInfoPanel.y);
-    expect(compact.selectedInfoPanel.y + compact.selectedInfoPanel.height).toBeLessThanOrEqual(compact.selectedActionPanel.y);
-  });
+    for (const viewport of viewports) {
+      const layout = buildBoardLayout(snapshot, viewport.width, viewport.height);
+      const centers = snapshot.board.tiles.map((tile) => toScreen(tile.center, layout));
+      const minX = Math.min(...centers.map((center) => center.x)) - layout.tileRadius;
+      const maxX = Math.max(...centers.map((center) => center.x)) + layout.tileRadius;
+      const minY = Math.min(...centers.map((center) => center.y)) - layout.tileRadius;
+      const maxY = Math.max(...centers.map((center) => center.y)) + layout.tileRadius;
 
-  it("keeps setup geometry separate from selected gameplay geometry", () => {
-    const setupCompact = buildHudMetrics(390, 844, "setup");
-    const selectedCompact = buildHudMetrics(390, 844, "selected");
-
-    expect(setupCompact.selectedPanel).toEqual(setupCompact.setupPanel);
-    expect(selectedCompact.selectedPanel).toEqual(selectedCompact.selectedInfoPanel);
-    expect(setupCompact.noticePanel.y + setupCompact.noticePanel.height).toBeLessThanOrEqual(setupCompact.setupPanel.y);
-    expect(setupCompact.boardViewport.height).toBeGreaterThan(selectedCompact.boardViewport.height);
-  });
-});
-
-describe("frontend target-mode select mapping", () => {
-  it("maps dropdown rows to backend target modes safely", () => {
-    expect(TARGET_MODE_SELECT_ITEMS.map((item) => item.label)).toEqual([
-      "Goal first",
-      "Spawn first",
-      "Nearest",
-      "Farthest",
-      "Weakest",
-      "Strongest",
-      "Enemy type"
-    ]);
-
-    TARGET_MODE_SELECT_ITEMS.forEach((item, index) => {
-      expect(getTargetModeSelectIndex(item.mode)).toBe(index);
-      expect(getTargetModeBySelectIndex(index)).toBe(item.mode);
-    });
-    expect(getTargetModeBySelectIndex(-1)).toBe(TARGET_MODE_SELECT_ITEMS[0]?.mode);
-    expect(getTargetModeBySelectIndex(999)).toBe(TARGET_MODE_SELECT_ITEMS[0]?.mode);
+      expect(layout.scale).toBeGreaterThan(0);
+      expect(minX).toBeGreaterThanOrEqual(0);
+      expect(maxX).toBeLessThanOrEqual(viewport.width);
+      expect(minY).toBeGreaterThanOrEqual(0);
+      expect(maxY).toBeLessThanOrEqual(viewport.height);
+    }
   });
 });
 
@@ -107,22 +95,84 @@ describe("frontend stat formatting", () => {
   });
 });
 
+describe("command shell view model", () => {
+  it("describes setup, selected empty tiles, and disabled build states", () => {
+    const controller = new RunController();
+    const snapshot = controller.getSnapshot();
+    const buildableTile = snapshot.board.tiles.find((tile) => tile.buildable && !tile.blocked);
+    const unavailableTile = snapshot.board.tiles.find((tile) => !tile.buildable);
+
+    if (!buildableTile || !unavailableTile) {
+      throw new Error("Expected default map to expose buildable and unavailable tiles.");
+    }
+
+    const buildableModel = buildCommandShellViewModel(makeCommandShellState(controller, buildableTile.id));
+    const unavailableModel = buildCommandShellViewModel(makeCommandShellState(controller, unavailableTile.id));
+
+    expect(buildableModel.setup.unlocked).toBe(true);
+    expect(buildableModel.setup.activeMode).toBe("generated");
+    expect(buildableModel.selected.kind).toBe("tile");
+    expect(buildableModel.selected.tileBuildEnabled).toBe(true);
+    expect(buildableModel.selected.tileBuildLabel).toMatch(/Build Basic/);
+    expect(unavailableModel.selected.tileBuildEnabled).toBe(false);
+    expect(unavailableModel.selected.meta).toBe("Not buildable");
+  });
+
+  it("describes selected tower actions, target modes, and priority ordering", () => {
+    const controller = new RunController();
+    const initialSnapshot = controller.getSnapshot();
+    const tile = initialSnapshot.board.tiles.find((candidate) => candidate.buildable && !candidate.blocked);
+
+    if (!tile) {
+      throw new Error("Expected default map to expose a buildable tile.");
+    }
+
+    controller.enqueueCommand({ type: "buildTower", tileId: tile.id, towerType: "laser", commandId: "test-build-laser" });
+    controller.tick(FIXED_DT);
+
+    const model = buildCommandShellViewModel(makeCommandShellState(controller, tile.id, "laser"));
+
+    expect(model.selected.kind).toBe("tower");
+    expect(model.selected.title).toBe("Laser Tower");
+    expect(model.selected.actions.map((action) => action.id)).toEqual(["upgrade", "sell"]);
+    expect(model.targetModes.map((row) => row.label)).toEqual(["Goal", "Spawn", "Near", "Far", "Weakest", "Strongest", "Type"]);
+    expect(model.targetModes.map((row) => row.label)).toContain("Type");
+    expect(model.targetModes.some((row) => row.selected && row.label === "Goal")).toBe(true);
+    expect(model.priorityRows.map((row) => row.enemyType)).toEqual(["drone", "fast", "support", "shielded", "boss"]);
+    expect(model.priorityRows[0]?.selected).toBe(true);
+  });
+});
+
 describe("frontend editor draft helpers", () => {
   it("adds, protects, moves, and toggles authored-map editor tiles", () => {
     const baseDraft = createEditableMapDraft(playableLineMap());
     const added = applyEditorToolToDraft(baseDraft, "add", { q: 0, r: 1 });
     const protectedErase = applyEditorToolToDraft(added.draft, "erase", added.draft.entrance);
+    const erased = applyEditorToolToDraft(added.draft, "erase", { q: 0, r: 1 });
+    const movedEntrance = applyEditorToolToDraft(added.draft, "entrance", { q: -3, r: 0 });
     const movedGoal = applyEditorToolToDraft(added.draft, "goal", { q: 0, r: 1 });
     const toggled = applyEditorToolToDraft(movedGoal.draft, "buildable", { q: -1, r: 0 });
+    const toggledBack = toggleEditorTileBuildable(toggled.draft, { q: -1, r: 0 });
+    const missingToggle = toggleEditorTileBuildable(baseDraft, { q: 9, r: 9 });
+    const endpointToggle = toggleEditorTileBuildable(baseDraft, baseDraft.entrance);
+    const upsertedNonBuildable = upsertEditorTile(baseDraft, { q: 4, r: 0 }, false);
 
     expect(formatCoordId({ q: 0, r: 1 })).toBe("0,1");
+    expect(createFallbackAuthoredMap().id).toBe("fallback-map");
     expect(added.notice).toBe("Added 0,1");
     expect(added.shouldRebuild).toBe(true);
     expect(protectedErase.shouldRebuild).toBe(false);
     expect(protectedErase.notice).toMatch(/move entrance or goal/);
+    expect(erased.draft.tiles.some((tile) => formatCoordId(tile) === "0,1")).toBe(false);
+    expect(movedEntrance.draft.entrance).toEqual({ q: -3, r: 0 });
     expect(movedGoal.draft.goal).toEqual({ q: 0, r: 1 });
     expect(movedGoal.draft.tiles.find((tile) => tile.q === 0 && tile.r === 1)?.buildable).toBe(false);
     expect(toggled.draft.tiles.find((tile) => tile.q === -1 && tile.r === 0)?.buildable).toBe(false);
+    expect(toggledBack.draft.tiles.find((tile) => tile.q === -1 && tile.r === 0)?.buildable).toBeUndefined();
+    expect(missingToggle.shouldRebuild).toBe(false);
+    expect(endpointToggle.shouldRebuild).toBe(false);
+    expect(upsertedNonBuildable.tiles.find((tile) => tile.q === 4 && tile.r === 0)?.buildable).toBe(false);
+    expect(isEditorEndpoint(baseDraft, baseDraft.goal)).toBe(true);
   });
 });
 
@@ -130,13 +180,30 @@ describe("frontend authored catalog helpers", () => {
   it("labels sources, makes imported ids unique, and keeps upserts sorted", () => {
     const project = playableLineMap();
     const session = { ...playableLineMap(), id: "session-map", label: "Session Map" };
+    const catalog = getAuthoredCatalog([project], [session]);
     const duplicate = makeSessionMapIdUnique(project, [project, session]);
+    const unique = makeSessionMapIdUnique({ ...project, id: "unique-map" }, [project, session]);
+    const crowdedCatalog = Array.from({ length: 1000 }, (_, index) => ({
+      ...project,
+      id: index === 0 ? project.id : `${project.id}-${index}`,
+      label: `Map ${index}`
+    }));
     const sorted = upsertAuthoredMap([session], { ...project, label: "Alpha Map" });
 
+    expect(catalog.map((map) => map.id)).toEqual(["line-test", "session-map"]);
+    expect(getSelectedAuthoredMap(catalog, "session-map")).toBe(session);
+    expect(getSelectedAuthoredMap(catalog, "missing")).toBe(project);
+    expect(isProjectAuthoredMap(null, project)).toBe(false);
+    expect(isProjectAuthoredMap([project], project)).toBe(true);
     expect(getAuthoredMapSourceLabel([project], [session], true, project)).toBe("Project map");
     expect(getAuthoredMapSourceLabel([project], [session], false, project)).toBe("Project map read-only");
     expect(getAuthoredMapSourceLabel([project], [session], true, session)).toBe("Session import");
+    expect(getAuthoredMapSourceLabel([project], [], true, { ...project, id: "other" })).toBe("Authored map");
+    expect(selectFirstAvailableAuthoredMapId(catalog, "session-map")).toBe("session-map");
+    expect(selectFirstAvailableAuthoredMapId([], "missing")).toBe("");
     expect(duplicate).toMatchObject({ id: "line-test-1", label: "Line Test 1" });
+    expect(unique.id).toBe("unique-map");
+    expect(() => makeSessionMapIdUnique(project, crowdedCatalog)).toThrow("too many session duplicates");
     expect(sorted.map((map) => map.id)).toEqual(["line-test", "session-map"]);
   });
 });
@@ -194,6 +261,30 @@ class CatalogFailureProjectMapClient extends ProjectMapClient {
     this.loadedCapabilities = true;
     return this.writable;
   }
+}
+
+function makeCommandShellState(
+  controller: RunController,
+  selectedTileId: string | null,
+  selectedTowerType: CommandShellRenderState["selectedTowerType"] = "basic"
+): CommandShellRenderState {
+  const snapshot = controller.getSnapshot();
+  const setupController = new SetupController();
+  const selectedTile = selectedTileId ? snapshot.board.tiles.find((tile) => tile.id === selectedTileId) : undefined;
+  const placedTower = selectedTileId ? snapshot.towers.find((tower) => tower.tileId === selectedTileId) : undefined;
+  const selectedTower = snapshot.towerCatalog.find((tower) => tower.towerType === selectedTowerType);
+
+  return {
+    snapshot,
+    paused: false,
+    selectedTile,
+    selectedTower,
+    placedTower,
+    selectedTowerType,
+    selectedTargetPriorityEnemyType: "drone",
+    latestNotice: "Ready",
+    setup: setupController.getViewState(snapshot)
+  };
 }
 
 /** Small valid custom map whose middle tiles form the only entrance-to-goal route. */

@@ -27,9 +27,9 @@ Files whose format does not support comments, such as JSON and lockfiles, must s
 
 ## Code File Size
 
-Strongly prefer keeping each hand-written non-test code file below 600 lines, counting comments and blank lines. This is a maintainability guide, not a mechanical rewrite trigger. Test files are allowed to exceed 600 lines when that keeps related behavior coverage readable in one place. Generated files, lockfiles, package metadata, and other machine-owned artifacts are exempt.
+Strongly prefer keeping each hand-written non-test TypeScript, JavaScript, and similar source file below 600 lines, counting comments and blank lines. Hand-written HTML and CSS files may grow larger when a cohesive screen or responsive layout is clearer in one file, but should stay below 2000 lines. This is a maintainability guide, not a mechanical rewrite trigger. Test files are allowed to exceed 600 lines when that keeps related behavior coverage readable in one place. Generated files, lockfiles, package metadata, and other machine-owned artifacts are exempt.
 
-When a non-test code file is over 600 lines, or when a change would move a non-test file close enough to the limit that future work is likely to push it over, first look for a clearer ownership boundary. Good responses include splitting a module by responsibility, extracting pure helpers, or adding a well-supported library when the file is carrying framework or algorithm code that the project should not own. Do not perform such refactors or dependency additions automatically. Present the recommendation, explain the tradeoff, and wait for explicit user approval before implementing it.
+When a non-test code file is over its threshold, or when a change would move a non-test file close enough to its threshold that future work is likely to push it over, first look for a clearer ownership boundary. Good responses include splitting a module by responsibility, extracting pure helpers, splitting a large stylesheet by durable surface, or adding a well-supported library when the file is carrying framework or algorithm code that the project should not own. Do not perform such refactors or dependency additions automatically. Present the recommendation, explain the tradeoff, and wait for explicit user approval before implementing it.
 
 ## Naming
 
@@ -118,6 +118,7 @@ Do not comment completely trivial statements, such as assigning a plainly named 
 - Prefer tests that drive the simulation through `RunController`.
 - Direct helper tests are appropriate for pathfinding, collision, math, or other algorithms where the helper itself is the behavior under test.
 - Contributor tooling may use focused Node-based tests when the behavior lives in `.mjs` scripts outside the TypeScript build boundary.
+- Browser workflow tests should use Playwright when behavior depends on real DOM controls, canvas clicks, responsive layout, or frontend/backend command routing that pure helpers cannot prove.
 - Tests should cover deterministic replay when changes affect tick order, command handling, pathing, projectiles, damage, cleanup, rewards, waves, snapshots, or frontend-visible state.
 - Test files follow the same file-header, function-comment, and inline-comment expectations as source files.
 
@@ -137,13 +138,29 @@ Before calling code changes complete, run:
 npm run validate
 ```
 
-For code changes, include a line-count review of hand-written non-test code files before calling work complete. Test files may be counted for visibility, but they do not trigger the 600-line refactor recommendation by line count alone. One useful inventory command for the current layout is:
+For ExecPlan-driven code changes, run Vitest coverage before implementation and again near the end:
+
+```sh
+npm run coverage
+```
+
+Record the headline line, function, branch, and statement percentages in the ExecPlan both times. The coverage report measures TypeScript files under `src/` that are exercised by Vitest; it complements, but does not replace, Playwright workflow tests for browser interactions. If any headline metric drops by 2 percentage points or more without a clear explanation, or if coverage drops in the files or behavior changed by the plan, add or strengthen tests before marking the ExecPlan complete.
+
+Coverage-sensitive ExecPlans should also run:
+
+```sh
+npm run coverage:check
+```
+
+That command regenerates coverage and verifies that `src/frontend/**`, `src/backend/**`, and aggregate `src/**` each have at least 90% line coverage, 90% function coverage, and 90% branch coverage. If any grouped gate fails, add targeted behavior tests before calling the plan complete.
+
+For code changes, include a line-count review of hand-written non-test code files before calling work complete. Test files may be counted for visibility, but they do not trigger the 600-line refactor recommendation by line count alone. Hand-written HTML and CSS files use the 2000-line threshold. One useful inventory command for the current layout is:
 
 ```sh
 { rg --files src dev scripts -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.mjs' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
 ```
 
-If any hand-written non-test code file exceeds 600 lines, or if a changed non-test file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, helper extraction, or library addition. Do not implement that follow-up without explicit user approval.
+If any hand-written non-test code file exceeds its threshold, or if a changed non-test file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, helper extraction, stylesheet split, or library addition. Do not implement that follow-up without explicit user approval.
 
 For frontend-visible code changes, also run a browser smoke pass with the local `agent-browser` skill. Capture and inspect screenshots across desktop, narrow desktop or tablet, and mobile viewports, and record videos when changed behavior involves animation or a multi-step visible workflow. Apply the UX quality bar in `DESIGN.md`, including alignment, spacing, internal padding, button placement, text fit, disabled states, and responsive composition.
 

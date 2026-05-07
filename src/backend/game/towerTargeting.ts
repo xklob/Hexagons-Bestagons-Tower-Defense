@@ -9,7 +9,7 @@
 
 import type { EnemyTypeId, TowerTargetMode, TowerTargetingState } from "./types.js";
 
-/** Stable target-mode order used by the HUD cycle button and command validation. */
+/** Stable target-mode order used by command-shell controls and command validation. */
 export const TOWER_TARGET_MODES = [
   "farthestAlongPath",
   "earliestAlongPath",

@@ -3,8 +3,8 @@
  *
  * Tower costs come from backend content definitions, while commands and
  * renderers both need the same derived upgrade costs and sell refunds. Keeping
- * those calculations here prevents the simulation and Pixi HUD from drifting
- * on economy rules.
+ * those calculations here prevents the simulation and command shell from
+ * drifting on economy rules.
  */
 
 import { getTowerDefinition } from "./content.js";
@@ -16,7 +16,7 @@ export const TOWER_SELL_REFUND_RATIO = 0.5;
 /** Upgrade purchase cost multipliers for levels 2 through 5. */
 const TOWER_UPGRADE_COST_MULTIPLIERS = [1.5, 2.5, 4, 6] as const;
 
-/** Upgrade prices are rounded up to this money increment so HUD values stay readable. */
+/** Upgrade prices are rounded up to this money increment so UI values stay readable. */
 const TOWER_UPGRADE_COST_INCREMENT = 5;
 
 /** Calculates the integer money returned when selling a tower with the given total investment. */

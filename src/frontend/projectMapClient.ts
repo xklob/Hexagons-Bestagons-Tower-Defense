@@ -60,7 +60,7 @@ export class ProjectMapClient {
    * Loads the static project-authored map JSON catalog served from `assets/`.
    *
    * A missing index returns null so the frontend can continue with session-only
-   * editing. Malformed indexes or map files throw clear errors for the notice HUD.
+   * editing. Malformed indexes or map files throw clear errors for the command shell.
    */
   async loadProjectAuthoredMaps(): Promise<readonly AuthoredMapDefinition[] | null> {
     const indexResponse = await fetch(PROJECT_AUTHORED_MAPS_INDEX_URL, { cache: "no-store" });
