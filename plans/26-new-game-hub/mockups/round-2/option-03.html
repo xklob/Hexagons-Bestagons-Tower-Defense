@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+                  "on-tertiary-container": "#7e5900",
+                  "secondary-fixed-dim": "#7ad5db",
+                  "surface-dim": "#0d1515",
+                  "on-surface": "#dce4e4",
+                  "tertiary": "#fff6ed",
+                  "on-secondary-fixed-variant": "#004f53",
+                  "surface-container-low": "#151d1e",
+                  "surface-container-high": "#232b2c",
+                  "primary-fixed": "#74f5ff",
+                  "tertiary-fixed": "#ffdea8",
+                  "on-tertiary": "#412d00",
+                  "on-error-container": "#ffdad6",
+                  "surface-container-highest": "#2e3637",
+                  "outline": "#849495",
+                  "surface-tint": "#00dbe7",
+                  "primary": "#e1fdff",
+                  "surface-bright": "#333b3b",
+                  "error": "#ffb4ab",
+                  "on-error": "#690005",
+                  "tertiary-container": "#ffd58c",
+                  "inverse-primary": "#00696f",
+                  "outline-variant": "#3a494b",
+                  "surface-variant": "#2e3637",
+                  "surface": "#0d1515",
+                  "error-container": "#93000a",
+                  "secondary-container": "#00797f",
+                  "on-surface-variant": "#b9cacb",
+                  "on-primary": "#00363a",
+                  "primary-fixed-dim": "#00dbe7",
+                  "background": "#0d1515",
+                  "tertiary-fixed-dim": "#ffba20",
+                  "on-secondary-container": "#bffbff",
+                  "on-secondary": "#00373a",
+                  "on-primary-fixed": "#002022",
+                  "inverse-on-surface": "#2a3232",
+                  "secondary-fixed": "#97f1f7",
+                  "surface-container": "#192122",
+                  "secondary": "#7ad5db",
+                  "on-tertiary-fixed-variant": "#5e4200",
+                  "on-background": "#dce4e4",
+                  "on-secondary-fixed": "#002022",
+                  "primary-container": "#00f2ff",
+                  "inverse-surface": "#dce4e4",
+                  "surface-container-lowest": "#080f10",
+                  "on-tertiary-fixed": "#271900",
+                  "on-primary-container": "#006a71",
+                  "on-primary-fixed-variant": "#004f54"
+          },
+          "borderRadius": {
+                  "DEFAULT": "0.25rem",
+                  "lg": "0.5rem",
+                  "xl": "0.75rem",
+                  "full": "9999px"
+          },
+          "spacing": {
+                  "rail-width": "64px",
+                  "gutter": "12px",
+                  "control-gap": "8px",
+                  "panel-padding": "16px",
+                  "unit": "4px"
+          },
+          "fontFamily": {
+                  "header-sub": ["Inter"],
+                  "body-compact": ["Inter"],
+                  "header-primary": ["Inter"],
+                  "mono-label": ["JetBrains Mono"],
+                  "mono-data": ["JetBrains Mono"],
+                  "meta-tag": ["Inter"]
+          },
+          "fontSize": {
+                  "header-sub": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                  "body-compact": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                  "header-primary": ["18px", {"lineHeight": "24px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                  "mono-label": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                  "mono-data": ["11px", {"lineHeight": "14px", "fontWeight": "400"}],
+                  "meta-tag": ["10px", {"lineHeight": "12px", "letterSpacing": "0.1em", "fontWeight": "800"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #0d1515;
+      background-image: radial-gradient(#3a494b 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    .luminescent-border {
+      box-shadow: inset 0 0 4px #00dbe7;
+    }
+  </style>
+</head>
+<body class="text-on-surface antialiased overflow-hidden h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-gutter h-rail-width w-full bg-surface dark:bg-surface border-b border-outline-variant docked full-width top-0 z-50">
+<div class="flex items-center gap-6">
+<div class="font-header-primary text-header-primary tracking-tighter text-primary dark:text-primary-container">STRAT_OS_HEX_CORE</div>
+<nav class="hidden md:flex gap-gutter h-full items-center">
+<a class="font-header-primary text-header-primary text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors px-3 py-1" href="#">GENERATED</a>
+<a class="font-header-primary text-header-primary text-primary dark:text-primary-fixed border-b-2 border-primary pb-1 px-3 py-1" href="#">AUTHORED</a>
+<a class="font-header-primary text-header-primary text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors px-3 py-1" href="#">EDITOR</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-primary hover:bg-surface-variant p-2 transition-colors">settings</button>
+<button class="material-symbols-outlined text-primary hover:bg-surface-variant p-2 transition-colors">terminal</button>
+<button class="material-symbols-outlined text-primary hover:bg-surface-variant p-2 transition-colors">power_settings_new</button>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar (Left Rail) -->
+<aside class="fixed top-rail-width left-0 h-[calc(100vh-64px)] z-40 flex flex-col items-center py-panel-padding bg-surface-container dark:bg-surface-container-lowest border-r border-outline-variant w-rail-width">
+<div class="flex flex-col items-center mb-8 gap-1">
+<img alt="Tactical Officer" class="w-10 h-10 rounded-none border border-primary-fixed-dim p-1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeaPA0USO16CKRFKKcmseAlAjIXnRms9oLp_TZyJ5nIm_GImM9IjN5PKe_1LByvaDgzUA_oxOdE5xwpdkEdD75Axm3AGqqZDi1BrNtLa_Dd6rUKFbrSFETqcu2_SNq2fs33fAkwjqQKM9ykCooKDCf6tQEoZ8eRF4f-dzIS61apD40Zj7HQI46Uru1whUK3tJ8X8ZLtOvEz9bhmOzxGCZiXuJ-3iroSCnmKhXhKROoVosk887jbRfxn_x54sIkLh8MfQiqHMF3oARm"/>
+<span class="font-mono-label text-[10px] text-primary">SECTOR_01</span>
+</div>
+<nav class="flex flex-col gap-unit w-full">
+<button class="w-full flex flex-col items-center py-4 bg-secondary-container dark:bg-secondary-container text-on-secondary-container rounded-none border-l-2 border-primary-fixed scale-95 transition-transform duration-75">
+<span class="material-symbols-outlined">grid_view</span>
+<span class="font-mono-label text-[9px] mt-1">COORD</span>
+</button>
+<button class="w-full flex flex-col items-center py-4 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">tune</span>
+<span class="font-mono-label text-[9px] mt-1">PARAM</span>
+</button>
+<button class="w-full flex flex-col items-center py-4 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">code</span>
+<span class="font-mono-label text-[9px] mt-1">JSON</span>
+</button>
+<button class="w-full flex flex-col items-center py-4 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">rule</span>
+<span class="font-mono-label text-[9px] mt-1">VALID</span>
+</button>
+</nav>
+<div class="mt-auto flex flex-col gap-unit w-full border-t border-outline-variant pt-4">
+<button class="w-full flex flex-col items-center py-3 text-on-surface-variant hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined">upload_file</span>
+<span class="font-mono-label text-[9px] mt-1">IMPORT</span>
+</button>
+<button class="w-full flex flex-col items-center py-3 text-on-surface-variant hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined">save</span>
+<span class="font-mono-label text-[9px] mt-1">SAVE</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-rail-width flex-1 grid grid-cols-12 overflow-hidden bg-background">
+<!-- Left Column: Settings & Mode -->
+<section class="col-span-3 border-r border-outline-variant flex flex-col bg-surface-container-lowest">
+<div class="p-panel-padding border-b border-outline-variant flex justify-between items-center">
+<h2 class="font-header-sub text-header-sub text-on-surface uppercase">Authored_Maps</h2>
+<span class="font-meta-tag text-meta-tag bg-secondary-container px-2 py-0.5 text-on-secondary-container">CATALOG_ACTIVE</span>
+</div>
+<div class="flex-1 overflow-y-auto p-panel-padding space-y-gutter">
+<!-- Map Catalog Item -->
+<div class="border border-outline-variant p-unit space-y-2 group cursor-pointer hover:border-primary-fixed-dim transition-colors bg-surface-container">
+<div class="relative aspect-video bg-surface-dim overflow-hidden">
+<img class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" data-alt="A tactical top-down hex grid map showing a rugged volcanic terrain with dark basalt ground, glowing orange lava rivers, and metallic bunker structures. The aesthetic is sharp, high-contrast, and digital with a cold cyan technical interface overlay. The scene is lit by the intense inner glow of the magma and the cold neon of the command nodes." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCf6QEdRSeyM5HfseCEQ7YgVqkdcsXGbuJxa-cZIrZu8Jrfvq0NHWuXd33T3XQbmy5RGKMB-5WDjaMixKoaivhJnTSmKzzt5PME-HQICDxlPnBCT9rbhfcgD0kcXNaTUAiP4xiEavGqq87OPCSHyoh0-QW7lcTGkrKmJhlezKRgcYbPihzk6-WuwDDVxPl7C4Sec7lBXHE9ZWwDyNrjLhaiFiIbkrsri_p8QRk3tM9fTTdU_VedAFdtnb5FsSIcX2ZyC57FHp0y8qzA"/>
+<div class="absolute inset-0 border border-primary/20 luminescent-border"></div>
+</div>
+<div class="flex justify-between items-start px-1">
+<div>
+<div class="font-mono-label text-mono-label text-primary">MAP_ID: OBSIDIAN_09</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant">SECTOR: VOLCANIC_RIM</div>
+</div>
+<span class="font-meta-tag text-meta-tag border border-outline px-1">STABLE</span>
+</div>
+</div>
+<div class="border border-outline-variant p-unit space-y-2 group cursor-pointer hover:border-primary-fixed-dim transition-colors opacity-60 hover:opacity-100">
+<div class="relative aspect-video bg-surface-dim overflow-hidden">
+<img class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" data-alt="An orbital view of a frozen tundra tactical map featuring vast white ice plains, deep blue crevasses, and crystalline formations. The map is divided by a subtle 1px white hex grid. High-tech sensor dishes and fortified encampments are visible across the landscape. The lighting is harsh and bright, evoking an arctic desert atmosphere with cold blue tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAeg0i8-f0Tk4guOMVQb3c2DgksIX31zIB8n3ej_lO1uXip7ING_3ePAuwbxQ9PN0XQCGoAplg3MEHSmPMbv9fTlD-57iPLar01Gs-VNOrxz_m3F_n9lyEz9k6mvlJWm0H7qXlztMe_0y5bBQ6JsNWarB8qWrSrA54b_RDaKFZRfMDKpgH7mI3Bog4Elao6HoJsIz9ATktO4d70aXWZ-6Pg5lwIQ6UNJI3JHlVRGY6kSzg_6A7J2CEeMgJA6dRll7XkH2VgRtua8NBR"/>
+</div>
+<div class="flex justify-between items-start px-1">
+<div>
+<div class="font-mono-label text-mono-label text-primary">MAP_ID: FROST_GATE_01</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant">SECTOR: POLAR_VALLEY</div>
+</div>
+<span class="font-meta-tag text-meta-tag border border-outline px-1">PENDING</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-unit">
+<button class="border border-outline-variant py-2 flex items-center justify-center gap-2 font-mono-label text-mono-label hover:bg-surface-variant active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span> PREV
+            </button>
+<button class="border border-outline-variant py-2 flex items-center justify-center gap-2 font-mono-label text-mono-label hover:bg-surface-variant active:scale-95 transition-all">
+              NEXT <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+<div class="p-panel-padding bg-surface-container border-t border-outline-variant">
+<div class="font-mono-label text-[10px] text-on-surface-variant mb-2">SYSTEM_MODE:</div>
+<div class="flex gap-unit">
+<button class="flex-1 border border-primary-fixed-dim bg-primary-container/10 text-primary-fixed-dim py-1 font-mono-label text-mono-label">STRATEGY</button>
+<button class="flex-1 border border-outline-variant text-on-surface-variant py-1 font-mono-label text-mono-label hover:border-outline">ADMIN</button>
+</div>
+</div>
+</section>
+<!-- Center Column: Map Preview & Editor -->
+<section class="col-span-6 flex flex-col relative">
+<!-- Editor Mode Overlay -->
+<div class="absolute top-gutter left-1/2 -translate-x-1/2 z-30 flex gap-1 p-1 bg-surface-container-highest/90 border border-primary-fixed-dim luminescent-border backdrop-blur-md">
+<button class="w-10 h-10 flex items-center justify-center border border-primary text-primary hover:bg-primary/20">
+<span class="material-symbols-outlined">add_box</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center border border-outline-variant text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined">backspace</span>
+</button>
+<div class="w-px bg-outline-variant mx-1 my-2"></div>
+<button class="w-10 h-10 flex items-center justify-center border border-outline-variant text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined">polyline</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center border border-outline-variant text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined">token</span>
+</button>
+<button class="w-10 h-10 flex items-center justify-center border border-outline-variant text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined">layers</span>
+</button>
+</div>
+<!-- Main Map Viewport -->
+<div class="flex-1 relative bg-surface-dim overflow-hidden flex items-center justify-center">
+<img class="absolute inset-0 w-full h-full object-cover" data-alt="Ultra-detailed overhead view of a tactical sci-fi hex map. Glowing blue energy conduits weave between obsidian-black hexagonal tiles. Some tiles are raised platforms, others are molten pits. The lighting is cinematic with volumetric smoke and intense cyan and amber highlights. Strategic icons and coordinate markers are subtly layered over the terrain." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFrRcLxsSlsXufTH1pG3Hp_P1XnWfJyl8g0f6FM0SI51B7kdnckp1xlEaMM_BSs2Nkn9vknPs-FVrEFlBlCgwNkSIFUf6Wnc-JuiLz183SitInMyJT7-75xaUyPgGGB7selqsuvUQL0joN036Z8T8lflJpEywjez21bugmP1P7rHn3sUSRisyqmSRnGZmZPOgGoAxS4L5y_URcSppkE5_fQ47Pw9gIuyuGNG3icIMpickk2E5qJLCRiZyl6E4t0LZEDCSWSjfpVkbr"/>
+<!-- Hex Grid Overlay (CSS Implementation) -->
+<div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(30deg, #00dbe7 1px, transparent 1px), linear-gradient(-30deg, #00dbe7 1px, transparent 1px); background-size: 50px 86px;"></div>
+<!-- Active Hover Hex -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 border-2 border-primary-fixed-dim luminescent-border opacity-50 flex items-center justify-center" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);">
+<span class="font-mono-data text-primary text-[10px] bg-surface-container/80 px-1">XY:40.82</span>
+</div>
+<!-- Zoom Controls -->
+<div class="absolute bottom-gutter right-gutter flex flex-col gap-unit">
+<button class="w-8 h-8 bg-surface-container-highest border border-outline-variant hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+<button class="w-8 h-8 bg-surface-container-highest border border-outline-variant hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<button class="w-8 h-8 bg-surface-container-highest border border-outline-variant hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">center_focus_strong</span>
+</button>
+</div>
+</div>
+<!-- Data Strip Footer -->
+<div class="h-12 border-t border-outline-variant bg-surface-container-low px-panel-padding flex items-center justify-between">
+<div class="flex gap-6">
+<div class="flex items-center gap-2">
+<span class="font-mono-label text-mono-label text-on-surface-variant">LOC:</span>
+<span class="font-mono-data text-mono-data text-primary">040-X / 082-Y</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-mono-label text-mono-label text-on-surface-variant">TERRAIN:</span>
+<span class="font-mono-data text-mono-data text-primary">BASALT_CRUST</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-mono-label text-mono-label text-on-surface-variant">ALTITUDE:</span>
+<span class="font-mono-data text-mono-data text-primary">12.4m</span>
+</div>
+</div>
+<div class="font-meta-tag text-meta-tag text-on-secondary-fixed-variant uppercase">Cursor_Tracking_Live</div>
+</div>
+</section>
+<!-- Right Column: Status & Start -->
+<section class="col-span-3 border-l border-outline-variant flex flex-col bg-surface-container-lowest">
+<div class="p-panel-padding border-b border-outline-variant">
+<h2 class="font-header-sub text-header-sub text-on-surface uppercase mb-4">System_Status</h2>
+<div class="space-y-unit">
+<!-- Validation Messages -->
+<div class="bg-primary/5 border-l-2 border-primary p-2 flex gap-3">
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+<div>
+<div class="font-mono-label text-mono-label text-primary">SYMMETRY_VALID</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant">Map geometry passes hex-parity test.</div>
+</div>
+</div>
+<div class="bg-error-container/10 border-l-2 border-error p-2 flex gap-3">
+<span class="material-symbols-outlined text-error text-[18px]">warning</span>
+<div>
+<div class="font-mono-label text-mono-label text-error">NODE_COLLISION</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant">2 objects overlap at Sector C-4.</div>
+</div>
+</div>
+<div class="bg-surface-container-high border-l-2 border-outline-variant p-2 flex gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">info</span>
+<div>
+<div class="font-mono-label text-mono-label text-on-surface-variant">RESOURCE_LOAD</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant">Memory at 42% capacity.</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex-1 p-panel-padding flex flex-col gap-gutter">
+<div class="flex flex-col gap-unit">
+<span class="font-mono-label text-[10px] text-on-surface-variant">UTILITIES:</span>
+<button class="w-full border border-outline-variant p-2 flex items-center justify-between font-mono-label text-mono-label hover:bg-surface-variant text-on-surface">
+<span>COPY_JSON</span>
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+</button>
+<button class="w-full border border-outline-variant p-2 flex items-center justify-between font-mono-label text-mono-label hover:bg-surface-variant text-on-surface">
+<span>EXPORT_CONFIG</span>
+<span class="material-symbols-outlined text-[16px]">download</span>
+</button>
+</div>
+<div class="mt-auto">
+<div class="font-mono-label text-[10px] text-on-surface-variant mb-2 uppercase">Resource_Gauges:</div>
+<div class="space-y-4 mb-8">
+<div class="space-y-1">
+<div class="flex justify-between font-mono-data text-mono-data">
+<span>ENERGY_GRID</span>
+<span>88%</span>
+</div>
+<div class="h-2 flex gap-0.5">
+<div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-secondary"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div>
+</div>
+</div>
+<div class="space-y-1">
+<div class="flex justify-between font-mono-data text-mono-data">
+<span>CPU_LOAD</span>
+<span>14%</span>
+</div>
+<div class="h-2 flex gap-0.5">
+<div class="flex-1 bg-primary"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div><div class="flex-1 bg-surface-variant"></div>
+</div>
+</div>
+</div>
+<!-- Dedicated Vertical CTA -->
+<button class="w-full py-6 border-2 border-primary-fixed-dim bg-secondary-container text-on-secondary-container hover:bg-primary-container hover:text-on-primary-container transition-all flex flex-col items-center justify-center gap-2 group relative overflow-hidden">
+<div class="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-primary"></div>
+<div class="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-primary"></div>
+<div class="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-primary"></div>
+<div class="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-primary"></div>
+<span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span class="font-header-primary text-header-primary tracking-widest uppercase">START_GAME</span>
+<span class="font-meta-tag text-meta-tag opacity-60">MISSION_READY_001</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Command Shell Input (Bottom Bar) -->
+<footer class="h-8 bg-surface-container-highest border-t border-outline-variant flex items-center px-4 gap-4">
+<span class="font-mono-label text-primary">ADMIN:</span>
+<div class="flex-1 flex items-center gap-2">
+<span class="font-mono-data text-primary">&gt;</span>
+<span class="font-mono-data text-on-surface-variant">INITIALIZING_HEX_GRID_ASSETS... SUCCESS.</span>
+<div class="w-2 h-4 bg-primary animate-pulse"></div>
+</div>
+<div class="flex gap-4 font-mono-data text-mono-data text-on-surface-variant">
+<span>T-MINUS: 00:45:12</span>
+<span>LAT: 42.1N</span>
+<span>LNG: 12.8E</span>
+</div>
+</footer>
+</body></html>

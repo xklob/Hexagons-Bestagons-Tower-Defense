@@ -31,6 +31,20 @@ export async function clickAction(page: Page, action: string, data: Record<strin
   await page.locator(selector).first().click();
 }
 
+/** Opens the generated-map settings panel from the main setup menu when needed. */
+export async function openSettingsPanel(page: Page): Promise<void> {
+  if ((await page.locator('button[data-action="shape"][data-shape="square"]:visible').count()) === 0) {
+    await clickAction(page, "hub-panel", { panel: "settings" });
+  }
+}
+
+/** Starts gameplay from whatever setup-hub panel currently exposes Start Game. */
+export async function startGame(page: Page): Promise<void> {
+  await clickAction(page, "start");
+  await expect.poll(async () => (await readState(page)).snapshot.status).toBe("running");
+  await expect.poll(async () => (await readState(page)).screen).toBe("gameplay");
+}
+
 export async function clickTile(page: Page, tileId: string): Promise<void> {
   const point = await page.evaluate((id) => window.__EDHB_TEST__!.getTileScreenPoint(id), tileId);
 
@@ -47,6 +61,7 @@ export async function doubleClickTile(page: Page, tileId: string): Promise<void>
 }
 
 export async function chooseSquareRadiusTwo(page: Page): Promise<void> {
+  await openSettingsPanel(page);
   await clickAction(page, "shape", { shape: "square" });
   await expect.poll(async () => (await readState(page)).snapshot.board.mapSettings?.shape).toBe("square");
 

@@ -109,6 +109,11 @@ export class SetupController {
     return this.settingsLocked;
   }
 
+  /** Unlocks setup so a new game can be configured from the main menu again. */
+  unlockSelection(): void {
+    this.settingsLocked = false;
+  }
+
   /** Selects a generated map shape while setup controls are still unlocked. */
   chooseMapShape(shape: MapShape, currentSnapshot: RunSnapshot): boolean {
     if (!this.isSetupUnlocked(currentSnapshot)) {

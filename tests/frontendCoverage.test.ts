@@ -228,9 +228,10 @@ describe("command-shell formatter and element branches", () => {
     expect(createActionButton({ id: "danger-test", label: "Danger", enabled: false, variant: "danger" }).className).toBe("danger-action");
     expect(createActionButton({ id: "primary-test", label: "Primary", enabled: true, variant: "primary" }).className).toBe("primary-action");
     expect(createActionButton({ id: "secondary-test", label: "Secondary", enabled: true, variant: "secondary", targetTowerType: "basic" }).dataset.targetTowerType).toBe("basic");
-    expect(createIconButton("Setup", "section", "setup", true, true).classList.contains("is-active")).toBe(true);
+    expect(createIconButton("Build", "section", "build", true, true).classList.contains("is-active")).toBe(true);
     expect(createButton("classy", "Label", "action", true, true, { towerType: "basic" }, [document.createElement("span")]).dataset.towerType).toBe("basic");
-    expect(parseSection("setup")).toBe("setup");
+    expect(parseSection("build")).toBe("build");
+    expect(parseSection("setup")).toBeNull();
     expect(parseSection("missing")).toBeNull();
     expect(parseSetupMode("edit")).toBe("edit");
     expect(parseSetupMode(undefined)).toBeNull();

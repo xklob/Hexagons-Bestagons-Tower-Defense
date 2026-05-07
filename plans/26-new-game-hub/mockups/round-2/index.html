@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>26-new-game-hub UI Mockup Preview</title>
+    <style>
+      :root {
+        color: #e5f9ff;
+        background: #071011;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        background:
+          linear-gradient(180deg, rgba(45, 212, 191, 0.08), transparent 320px),
+          #071011;
+      }
+
+      main {
+        width: min(1440px, 100%);
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      header {
+        display: grid;
+        gap: 8px;
+        padding-block: 0 20px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.35rem, 2.2vw, 2rem);
+        font-weight: 700;
+        letter-spacing: 0;
+      }
+
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: #9fb6c4;
+        font-size: 0.875rem;
+      }
+
+      .pill {
+        border: 1px solid rgba(45, 212, 191, 0.28);
+        background: rgba(10, 24, 27, 0.88);
+        padding: 5px 8px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+        gap: 18px;
+        padding-block: 22px;
+      }
+
+      .option {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        border: 1px solid rgba(45, 212, 191, 0.24);
+        background: rgba(8, 18, 21, 0.92);
+        padding: 12px;
+      }
+
+      .option h2 {
+        font-size: 0.95rem;
+        letter-spacing: 0;
+      }
+
+      .preview {
+        display: grid;
+        place-items: center;
+        min-height: 220px;
+        overflow: auto;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: #020708;
+      }
+
+      .preview img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      a {
+        color: #6ff7e8;
+        text-decoration: none;
+      }
+
+      a:hover,
+      a:focus-visible {
+        color: #f8fafc;
+        text-decoration: underline;
+      }
+
+      .links a {
+        border: 1px solid rgba(111, 247, 232, 0.34);
+        padding: 6px 8px;
+        font-size: 0.875rem;
+      }
+
+      footer {
+        color: #9fb6c4;
+        font-size: 0.8125rem;
+        padding-top: 10px;
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>26-new-game-hub UI Mockup Preview</h1>
+        <div class="meta">
+          <span class="pill">Device: AGNOSTIC</span>
+          <span class="pill">Reference: image</span>
+          <span class="pill">Options: 4</span>
+        </div>
+      </header>
+      <section class="grid" aria-label="Generated mockup options">
+        <article class="option">
+          <h2>option-01</h2>
+          <a class="preview" href="option-01.png">
+            <img src="option-01.png" alt="option-01 screenshot" loading="lazy" />
+          </a>
+          <nav class="links" aria-label="option-01 files">
+            <a href="option-01.png">Screenshot</a>
+            <a href="option-01.html">Generated HTML</a>
+            <a href="option-01-notes.md">Notes</a>
+          </nav>
+        </article>
+        <article class="option">
+          <h2>option-02</h2>
+          <a class="preview" href="option-02.png">
+            <img src="option-02.png" alt="option-02 screenshot" loading="lazy" />
+          </a>
+          <nav class="links" aria-label="option-02 files">
+            <a href="option-02.png">Screenshot</a>
+            <a href="option-02.html">Generated HTML</a>
+            <a href="option-02-notes.md">Notes</a>
+          </nav>
+        </article>
+        <article class="option">
+          <h2>option-03</h2>
+          <a class="preview" href="option-03.png">
+            <img src="option-03.png" alt="option-03 screenshot" loading="lazy" />
+          </a>
+          <nav class="links" aria-label="option-03 files">
+            <a href="option-03.png">Screenshot</a>
+            <a href="option-03.html">Generated HTML</a>
+            <a href="option-03-notes.md">Notes</a>
+          </nav>
+        </article>
+        <article class="option">
+          <h2>option-04</h2>
+          <a class="preview" href="option-04.png">
+            <img src="option-04.png" alt="option-04 screenshot" loading="lazy" />
+          </a>
+          <nav class="links" aria-label="option-04 files">
+            <a href="option-04.png">Screenshot</a>
+            <a href="option-04.html">Generated HTML</a>
+            <a href="option-04-notes.md">Notes</a>
+          </nav>
+        </article>
+      </section>
+      <footer>Generated 2026-05-07T17:45:14.896Z. Open each HTML link to inspect the generated layout details.</footer>
+    </main>
+  </body>
+</html>

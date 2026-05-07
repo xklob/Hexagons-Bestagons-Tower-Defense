@@ -66,11 +66,11 @@ Pre-implementation mockups are decision artifacts. They do not replace baseline 
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.
 
-The current browser frontend should remain board-first and top-down. Pixi owns the battlefield canvas, while the DOM command shell frames the board with restrained controls. Desktop should use a board-first layout with a right detail rail and bottom build tray. Mobile should keep the board visible above a persistent bottom command panel and tab bar. The game surface should not become a marketing page, decorative dashboard, isometric view, or 3D scene.
+The current browser frontend should remain board-first and top-down. Pixi owns the battlefield canvas, while DOM controls frame or overlay that board. The pre-run screen should feel like a main menu: no top bar, sidebar, or bottom command chrome, just a centered stack of large rectangular setup buttons over a subdued map preview. Gameplay should use a board-first layout with a right detail rail and bottom build tray on desktop. Mobile should keep the board visible above a persistent bottom command panel and tab bar after the run starts. The game surface should not become a marketing page, decorative dashboard, isometric view, or 3D scene.
 
 ### Buttons
 
-Controls should use compact DOM buttons for build, pause, wave, reset, setup, targeting, and editor commands. Disabled and invalid states must be visually distinct. The current shell favors minimal sci-fi styling: thin borders, dark glassy panels, teal command accents, red danger states, compact uppercase metadata, and restrained motion.
+Controls should use large rectangular DOM buttons for first-screen start/settings/editor/authored-map choices, then compact DOM buttons for gameplay build, pause, wave, reset, targeting, and editor utility commands. Disabled and invalid states must be visually distinct. The current shell favors minimal sci-fi styling: thin borders, dark glassy panels, teal command accents, red danger states, compact uppercase metadata, and restrained motion.
 
 Button groups must have enough internal padding from their containing panel to read as intentionally placed. On compact layouts, primary control groups should be centered horizontally unless a stronger layout rail exists. Footer actions such as Build Tower should be centered within the footer area, not merely pushed to the nearest edge. Label text must remain centered inside the button in every state.
 
@@ -92,7 +92,7 @@ Player-facing tower distance and speed readouts should be expressed in board-rel
 
 ## 5. Layout Principles
 
-The default gameplay layout should be board-first. Supporting panels should preserve board visibility and avoid hiding active routes or enemies. Desktop can use side panels; smaller layouts should collapse controls around the board without turning the board into a tiny preview.
+The default setup layout should be simple and centered, with secondary setup panels appearing only after the user asks for settings, authored maps, or the editor. The default gameplay layout should be board-first. Supporting panels should preserve board visibility and avoid hiding active routes or enemies. Desktop can use side panels; smaller layouts should collapse controls around the board without turning the board into a tiny preview.
 
 Use a consistent spacing rhythm. Adjacent command panels should have a deliberate gap. Internal panel padding should be large enough that text and controls do not feel attached to the border. When the layout changes at a breakpoint, verify that the new arrangement still respects the same visual rhythm instead of only avoiding hard overlap.
 

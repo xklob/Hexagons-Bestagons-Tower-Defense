@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-tertiary-container": "#7e5900",
+                    "secondary-fixed-dim": "#7ad5db",
+                    "surface-dim": "#0d1515",
+                    "on-surface": "#dce4e4",
+                    "tertiary": "#fff6ed",
+                    "on-secondary-fixed-variant": "#004f53",
+                    "surface-container-low": "#151d1e",
+                    "surface-container-high": "#232b2c",
+                    "primary-fixed": "#74f5ff",
+                    "tertiary-fixed": "#ffdea8",
+                    "on-tertiary": "#412d00",
+                    "on-error-container": "#ffdad6",
+                    "surface-container-highest": "#2e3637",
+                    "outline": "#849495",
+                    "surface-tint": "#00dbe7",
+                    "primary": "#e1fdff",
+                    "surface-bright": "#333b3b",
+                    "error": "#ffb4ab",
+                    "on-error": "#690005",
+                    "tertiary-container": "#ffd58c",
+                    "inverse-primary": "#00696f",
+                    "outline-variant": "#3a494b",
+                    "surface-variant": "#2e3637",
+                    "surface": "#0d1515",
+                    "error-container": "#93000a",
+                    "secondary-container": "#00797f",
+                    "on-surface-variant": "#b9cacb",
+                    "on-primary": "#00363a",
+                    "primary-fixed-dim": "#00dbe7",
+                    "background": "#0d1515",
+                    "tertiary-fixed-dim": "#ffba20",
+                    "on-secondary-container": "#bffbff",
+                    "on-secondary": "#00373a",
+                    "on-primary-fixed": "#002022",
+                    "inverse-on-surface": "#2a3232",
+                    "secondary-fixed": "#97f1f7",
+                    "surface-container": "#192122",
+                    "secondary": "#7ad5db",
+                    "on-tertiary-fixed-variant": "#5e4200",
+                    "on-background": "#dce4e4",
+                    "on-secondary-fixed": "#002022",
+                    "primary-container": "#00f2ff",
+                    "inverse-surface": "#dce4e4",
+                    "surface-container-lowest": "#080f10",
+                    "on-tertiary-fixed": "#271900",
+                    "on-primary-container": "#006a71",
+                    "on-primary-fixed-variant": "#004f54"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "rail-width": "64px",
+                    "gutter": "12px",
+                    "control-gap": "8px",
+                    "panel-padding": "16px",
+                    "unit": "4px"
+            },
+            "fontFamily": {
+                    "header-sub": ["Inter"],
+                    "body-compact": ["Inter"],
+                    "header-primary": ["Inter"],
+                    "mono-label": ["JetBrains Mono"],
+                    "mono-data": ["JetBrains Mono"],
+                    "meta-tag": ["Inter"]
+            },
+            "fontSize": {
+                    "header-sub": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600"}],
+                    "body-compact": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+                    "header-primary": ["18px", {"lineHeight": "24px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "mono-label": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                    "mono-data": ["11px", {"lineHeight": "14px", "fontWeight": "400"}],
+                    "meta-tag": ["10px", {"lineHeight": "12px", "letterSpacing": "0.1em", "fontWeight": "800"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .hex-grid {
+            background-image: radial-gradient(circle, #3a494b 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .inner-glow-cyan {
+            box-shadow: inset 0 0 10px rgba(0, 242, 255, 0.2);
+        }
+        .scanline {
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 242, 255, 0.05) 50%);
+            background-size: 100% 4px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-compact selection:bg-primary-container selection:text-on-primary-container overflow-hidden">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center px-gutter h-rail-width w-full fixed top-0 bg-surface dark:bg-surface border-b border-outline-variant z-50">
+<div class="flex items-center gap-4">
+<span class="font-header-primary text-header-primary tracking-tighter text-primary dark:text-primary-container">STRAT_OS_HEX_CORE</span>
+</div>
+<nav class="hidden md:flex items-center gap-8 h-full">
+<a class="text-on-surface-variant dark:text-on-surface-variant font-mono-label text-mono-label hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors px-4 py-2" href="#">GENERATED</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant font-mono-label text-mono-label hover:bg-surface-variant dark:hover:bg-surface-container-highest transition-colors px-4 py-2" href="#">AUTHORED</a>
+<a class="text-primary dark:text-primary-fixed border-b-2 border-primary pb-1 font-mono-label text-mono-label px-4 py-2" href="#">EDITOR</a>
+</nav>
+<div class="flex items-center gap-2">
+<button class="material-symbols-outlined p-2 text-on-surface-variant hover:bg-surface-variant transition-colors" data-icon="settings">settings</button>
+<button class="material-symbols-outlined p-2 text-on-surface-variant hover:bg-surface-variant transition-colors" data-icon="terminal">terminal</button>
+<button class="material-symbols-outlined p-2 text-error hover:bg-error-container transition-colors" data-icon="power_settings_new">power_settings_new</button>
+</div>
+</header>
+<!-- SideNavBar (Tactical Rail) -->
+<aside class="fixed top-rail-width left-0 h-[calc(100vh-64px)] z-40 flex flex-col items-center py-panel-padding bg-surface-container dark:bg-surface-container-lowest border-r border-outline-variant w-rail-width">
+<div class="flex flex-col items-center gap-6 w-full">
+<div class="flex flex-col items-center gap-1 mb-4">
+<div class="w-10 h-10 border border-primary flex items-center justify-center bg-surface-container-high overflow-hidden">
+<img alt="Tactical Officer" class="grayscale contrast-125" data-alt="A gritty, high-contrast black and white portrait of a tactical officer wearing futuristic neural-link headset. The lighting is harsh and dramatic, casting deep shadows across their face, evoking a sense of intense focus and cold military precision. The background is a dark, blurred command center with faint blue holographic glows." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfExWnjwsxvIFN5rrcBJoYIaJoNWkdL9NTZYfGb96LGIUAIaBQlVIt5cn0pM6naVcAu_Ih9crIbmayoOON4mvz1aejep5Ll022S3AHxc4neZjlfsJL9Lx1iQwYkogrF-DKxBgqIW2ljglT0XTCp_ds2rjjAAct6SR1bdQ5QhhFT-K4cCcVtAS392K1WEWzFVVLIto-BQGhZwkJhZ_ZC7-RFDRm8mOuFLVmK-uynyvocTG9eHa6SeS__J3CtYIL7mcljhr1x7TjSskR"/>
+</div>
+<span class="font-meta-tag text-meta-tag text-primary">OFFICER</span>
+</div>
+<div class="flex flex-col gap-2 w-full px-2">
+<button class="w-full aspect-square flex flex-col items-center justify-center gap-1 bg-secondary-container dark:bg-secondary-container text-on-secondary-container rounded-none border-l-2 border-primary-fixed active:scale-95 transition-transform duration-75">
+<span class="material-symbols-outlined" data-icon="grid_view">grid_view</span>
+<span class="font-mono-label text-[8px]">COORD</span>
+</button>
+<button class="w-full aspect-square flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-75">
+<span class="material-symbols-outlined" data-icon="tune">tune</span>
+<span class="font-mono-label text-[8px]">PARAMS</span>
+</button>
+<button class="w-full aspect-square flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-75">
+<span class="material-symbols-outlined" data-icon="code">code</span>
+<span class="font-mono-label text-[8px]">JSON</span>
+</button>
+<button class="w-full aspect-square flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-75">
+<span class="material-symbols-outlined" data-icon="rule">rule</span>
+<span class="font-mono-label text-[8px]">VALID</span>
+</button>
+</div>
+</div>
+<div class="mt-auto flex flex-col gap-4 w-full px-2">
+<button class="w-full aspect-square flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined" data-icon="upload_file">upload_file</span>
+</button>
+<button class="w-full aspect-square flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined" data-icon="save" style="font-variation-settings: 'FILL' 1;">save</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="pl-rail-width pt-rail-width h-screen flex flex-col">
+<!-- Top 70%: Hex Map Preview -->
+<section class="h-[70%] relative overflow-hidden bg-surface-container-lowest hex-grid border-b border-outline-variant">
+<div class="absolute inset-0 scanline opacity-20 pointer-events-none"></div>
+<div class="absolute top-panel-padding left-panel-padding z-10 flex flex-col gap-2">
+<div class="bg-surface-container/80 backdrop-blur-sm border border-outline-variant p-3 inner-glow-cyan">
+<div class="flex items-center justify-between mb-2">
+<span class="font-mono-label text-mono-label text-secondary">SECTOR_01_FEED</span>
+<span class="font-meta-tag text-meta-tag bg-primary-container text-on-primary-container px-1 py-0.5">LIVE</span>
+</div>
+<div class="font-mono-data text-mono-data text-on-surface-variant flex flex-col gap-1">
+<p>LAT: 45.3229.01</p>
+<p>LONG: -122.6739.42</p>
+<p>SIGNAL: STABLE [98%]</p>
+</div>
+</div>
+</div>
+<!-- Hex Map Elements (Visual Placeholder) -->
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="relative w-full h-full max-w-4xl max-h-[600px] opacity-40">
+<img alt="Tactical Grid View" class="w-full h-full object-cover filter contrast-150 saturate-50 mix-blend-screen" data-alt="A complex tactical digital map overlaying a dark terrain. The map is filled with glowing cyan hex-grids, pulsing waypoint markers, and sharp vector telemetry data. High-tech schematics and data-dense readouts are rendered in a cold, electric blue glow. The aesthetic is extremely utilitarian, suggesting a high-stakes orbital command system interface during a strategic operation." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYg60P8XqTaUH6Cl32Y4k_6dFUI7bXHMsuK8-6SPAsA9L-ahza2KxmbrpNywiUH1cVzv7XstczfGIC2ZAvZDTTnfMv_3U1sYwMtHmEbOZAHKGXaTyWXMom1CEKbM7gQsWrT9x2JbuBy4BK1LeZ_XE6Q9zOw_hMvWcZAC7HWv9sOeMtlk5rcbEz91XQm7Z-BFii6za3sIq7DjZJLPmg5-BwNgLOIJqVpNbGbtOv-6SXK3Ka-KG752YoOR7C7l3clvP4wI-rieSxaIJX"/>
+</div>
+</div>
+<!-- Contextual Floating Controls -->
+<div class="absolute bottom-panel-padding right-panel-padding flex gap-2">
+<button class="bg-surface-container-high border border-outline-variant p-2 text-primary hover:bg-primary-container hover:text-on-primary-container transition-all">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+</button>
+<button class="bg-surface-container-high border border-outline-variant p-2 text-primary hover:bg-primary-container hover:text-on-primary-container transition-all">
+<span class="material-symbols-outlined" data-icon="remove">remove</span>
+</button>
+<button class="bg-surface-container-high border border-outline-variant p-2 text-primary hover:bg-primary-container hover:text-on-primary-container transition-all">
+<span class="material-symbols-outlined" data-icon="my_location">my_location</span>
+</button>
+</div>
+</section>
+<!-- Bottom 30%: Command Dashboard -->
+<section class="h-[30%] bg-surface flex divide-x divide-outline-variant">
+<!-- Zone 1: Mode Selection (Left) -->
+<div class="w-1/4 p-panel-padding flex flex-col gap-4 overflow-y-auto">
+<div class="flex items-center gap-2 border-b border-outline-variant pb-2">
+<span class="material-symbols-outlined text-secondary" data-icon="psychology">psychology</span>
+<span class="font-header-sub text-header-sub text-on-surface">COGNITIVE_MODES</span>
+</div>
+<div class="grid grid-cols-1 gap-2">
+<div class="bg-secondary-container/20 border border-primary-fixed/30 p-2 flex items-center justify-between group cursor-pointer hover:bg-secondary-container/40">
+<div class="flex flex-col">
+<span class="font-mono-label text-mono-label text-primary">STRATEGIC_VIEW</span>
+<span class="font-mono-data text-[9px] text-on-surface-variant">FULL_MAP_OVERVIEW</span>
+</div>
+<span class="material-symbols-outlined text-primary-container" data-icon="radio_button_checked">radio_button_checked</span>
+</div>
+<div class="border border-outline-variant p-2 flex items-center justify-between group cursor-pointer hover:bg-surface-variant">
+<div class="flex flex-col">
+<span class="font-mono-label text-mono-label text-on-surface-variant">LOGISTIC_CORE</span>
+<span class="font-mono-data text-[9px] text-on-surface-variant">RESOURCE_CHAIN_NODES</span>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+</div>
+</div>
+</div>
+<!-- Zone 2: Logic/Settings (Center) -->
+<div class="flex-1 p-panel-padding flex flex-col gap-4">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="settings_input_component">settings_input_component</span>
+<span class="font-header-sub text-header-sub text-on-surface">SYSTEM_PARAMETERS</span>
+</div>
+<span class="font-meta-tag text-meta-tag text-secondary">AUTO_SYNC: ON</span>
+</div>
+<div class="grid grid-cols-2 gap-x-gutter gap-y-4">
+<div class="flex flex-col gap-1">
+<label class="font-mono-label text-mono-label text-on-surface-variant flex justify-between">
+<span>GRID_RESOLUTION</span>
+<span class="text-primary">128px</span>
+</label>
+<div class="h-1 bg-surface-container-highest flex">
+<div class="w-3/4 bg-primary-container shadow-[0_0_8px_rgba(0,242,255,0.5)]"></div>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-mono-label text-mono-label text-on-surface-variant flex justify-between">
+<span>SENSITIVITY</span>
+<span class="text-primary">0.85</span>
+</label>
+<div class="h-1 bg-surface-container-highest flex">
+<div class="w-1/2 bg-primary-container shadow-[0_0_8px_rgba(0,242,255,0.5)]"></div>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-mono-label text-mono-label text-on-surface-variant">RENDER_ENGINE</label>
+<select class="bg-surface-container border-b border-outline-variant border-t-0 border-l-0 border-r-0 text-primary font-mono-data focus:ring-0 p-1">
+<option>VULKAN_CORE_04</option>
+<option>OPENGL_LEGACY</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-mono-label text-mono-label text-on-surface-variant">DATA_PROTOCOL</label>
+<select class="bg-surface-container border-b border-outline-variant border-t-0 border-l-0 border-r-0 text-primary font-mono-data focus:ring-0 p-1">
+<option>ENCRYPTED_TCP</option>
+<option>RAW_UDP</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Zone 3: Launch/Utilities (Right) -->
+<div class="w-1/4 p-panel-padding flex flex-col gap-4">
+<div class="flex items-center gap-2 border-b border-outline-variant pb-2">
+<span class="material-symbols-outlined text-secondary" data-icon="rocket_launch">rocket_launch</span>
+<span class="font-header-sub text-header-sub text-on-surface">EXECUTION_CORE</span>
+</div>
+<div class="flex flex-col gap-3 h-full">
+<div class="flex items-center justify-between font-mono-data text-mono-data p-2 bg-surface-container-low border border-outline-variant">
+<span class="text-on-surface-variant">QUEUE_STATUS</span>
+<span class="text-secondary animate-pulse">STANDBY</span>
+</div>
+<button class="w-full py-4 border border-primary text-primary-container font-header-primary tracking-widest relative overflow-hidden group active:scale-95 transition-all">
+<div class="absolute inset-0 bg-primary/10 -translate-x-full group-hover:translate-x-0 transition-transform duration-500"></div>
+<span class="relative z-10 flex items-center justify-center gap-2">
+                            INITIALIZE_DEPLOYMENT
+                            <span class="material-symbols-outlined text-[20px]" data-icon="chevron_right">chevron_right</span>
+</span>
+<div class="absolute top-0 right-0 w-4 h-4 bg-primary transform rotate-45 translate-x-2 -translate-y-2"></div>
+</button>
+<div class="mt-auto grid grid-cols-2 gap-2">
+<button class="border border-outline-variant py-2 flex items-center justify-center gap-2 font-mono-label text-mono-label text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined text-[16px]" data-icon="refresh">refresh</span>
+                            RESET
+                        </button>
+<button class="border border-outline-variant py-2 flex items-center justify-center gap-2 font-mono-label text-mono-label text-on-surface-variant hover:bg-surface-variant">
+<span class="material-symbols-outlined text-[16px]" data-icon="analytics">analytics</span>
+                            LOGS
+                        </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Global Layout Overlays -->
+<div class="fixed top-0 left-0 w-full h-full pointer-events-none border-[1px] border-primary/5 z-[60]"></div>
+<div class="fixed top-rail-width left-rail-width p-1 font-meta-tag text-[8px] text-outline z-[60] tracking-widest">
+        SYSTEM_VER: 0.9.84-BETA // USER: TACTICAL_CMD_01
+    </div>
+</body></html>

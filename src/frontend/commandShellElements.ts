@@ -16,8 +16,8 @@ import type {
   SetupMode
 } from "./types.js";
 
-export const COMMAND_SHELL_SECTIONS: CommandShellSection[] = ["setup", "build", "target", "intel"];
-export const SETUP_MODES: SetupMode[] = ["generated", "authored", "edit"];
+export const COMMAND_SHELL_SECTIONS: CommandShellSection[] = ["build", "target", "intel"];
+const SETUP_MODES: SetupMode[] = ["generated", "authored", "edit"];
 export const MAP_SHAPES: MapShape[] = ["spiral", "hexagon", "square"];
 export const EDITOR_TOOLS: EditorTool[] = ["add", "erase", "entrance", "goal", "buildable"];
 
@@ -30,12 +30,12 @@ export function createBrandLockup(): HTMLElement {
 }
 
 /** Creates desktop or mobile section tabs. */
-export function createSectionTabs(activeSection: CommandShellSection, className: string, setupUnlocked = true): HTMLElement {
+export function createSectionTabs(activeSection: CommandShellSection, className: string): HTMLElement {
   const nav = element(
     "nav",
     className,
     COMMAND_SHELL_SECTIONS.map((section) =>
-      createButton(`tab${section === activeSection ? " is-active" : ""}`, labelSection(section), "section", section !== "setup" || setupUnlocked, false, { section })
+      createButton(`tab${section === activeSection ? " is-active" : ""}`, labelSection(section), "section", true, false, { section })
     )
   );
 
@@ -73,56 +73,6 @@ export function createNoticeStrip(viewModel: CommandShellViewModel, compact = fa
   return element(compact ? "div" : "section", compact ? "notice-strip is-compact" : "rail-section notice-strip", [
     createHeading("Notice", viewModel.status.runStatus),
     createText("p", viewModel.status.notice)
-  ]);
-}
-
-/** Creates setup controls for desktop or mobile surfaces. */
-export function createSetupSection(viewModel: CommandShellViewModel, compact = false): HTMLElement {
-  const setup = viewModel.setup;
-  const disabled = !setup.unlocked;
-
-  return element("section", compact ? "mobile-setup-block" : "rail-section setup-preview", [
-    createHeading("Setup", setup.activeMode),
-    createText("p", setup.validationMessage ?? setup.summary, "setup-summary"),
-    element(
-      "div",
-      "segmented-control",
-      SETUP_MODES.map((mode) =>
-        createButton(setup.activeMode === mode ? "is-active" : "", labelSetupMode(mode), "setup-mode", !disabled, false, { setupMode: mode })
-      )
-    ),
-    element("div", "setup-grid", [
-      createText("span", "Shape"),
-      createText("strong", setup.shapeLabel),
-      createText("span", "Radius"),
-      createText("strong", setup.radiusLabel),
-      createText("span", "Authored"),
-      createText("strong", setup.authoredLabel),
-      createText("span", "Source"),
-      createText("strong", setup.authoredSourceLabel)
-    ]),
-    element("div", "setup-action-row", [
-      ...MAP_SHAPES.map((shape) => createButton("secondary-action", labelShape(shape), "shape", !disabled, false, { shape })),
-      createButton("secondary-action", "- Radius", "radius-minus", !disabled),
-      createButton("secondary-action", "+ Radius", "radius-plus", !disabled),
-      createButton("secondary-action", "Prev Map", "authored-prev", !disabled),
-      createButton("secondary-action", "Next Map", "authored-next", !disabled)
-    ]),
-    element(
-      "div",
-      "setup-action-row editor-row",
-      EDITOR_TOOLS.map((tool) =>
-        createButton(setup.activeEditorTool === tool ? "secondary-action is-active" : "secondary-action", labelEditorTool(tool), "editor-tool", !disabled, false, {
-          editorTool: tool
-        })
-      )
-    ),
-    element("div", "setup-action-row", [
-      createButton("secondary-action", "Copy JSON", "copy-json", !disabled),
-      createButton("secondary-action", "Import JSON", "import-json", !disabled),
-      createButton("secondary-action", "Save Project", "save-map", !disabled && setup.projectWriteAvailable),
-      createButton("danger-action", "Delete", "delete-map", !disabled && setup.projectWriteAvailable)
-    ])
   ]);
 }
 
@@ -290,33 +240,4 @@ export function createText(tagName: string, text: string, className = ""): HTMLE
 
 function labelSection(section: CommandShellSection): string {
   return section.charAt(0).toUpperCase() + section.slice(1);
-}
-
-function labelSetupMode(mode: SetupMode): string {
-  if (mode === "edit") {
-    return "Editor";
-  }
-
-  return mode.charAt(0).toUpperCase() + mode.slice(1);
-}
-
-function labelShape(shape: MapShape): string {
-  return shape.charAt(0).toUpperCase() + shape.slice(1);
-}
-
-function labelEditorTool(tool: EditorTool): string {
-  if (tool === "add") {
-    return "Add";
-  }
-  if (tool === "erase") {
-    return "Erase";
-  }
-  if (tool === "entrance") {
-    return "Entrance";
-  }
-  if (tool === "goal") {
-    return "Goal";
-  }
-
-  return "Buildable";
 }

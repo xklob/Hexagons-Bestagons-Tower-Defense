@@ -1,10 +1,9 @@
 /*
  * Static command-shell styling for the HexagonsBestagons browser frontend.
  *
- * This file mirrors the selected round-two mockups: desktop option 03's
- * board-first layout and bottom tray, desktop option 02's restrained right
- * rail density, mobile option 02's persistent tabs, and mobile option 04's
- * focused build panel.
+ * Gameplay mirrors the selected command-shell layout, while the pre-run setup
+ * hub follows plan 26's round-three main-menu direction: a simple centered menu
+ * on desktop and large stacked buttons on mobile.
  */
 
 :root {
@@ -81,6 +80,7 @@ button:disabled {
 }
 
 .edhb-shell {
+  position: relative;
   width: 100vw;
   height: 100dvh;
   min-height: 560px;
@@ -204,6 +204,291 @@ button:disabled {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.edhb-shell.is-setup-screen {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.edhb-shell.is-setup-screen .top-rail,
+.edhb-shell.is-setup-screen .mobile-status-row,
+.edhb-shell.is-setup-screen .detail-rail,
+.edhb-shell.is-setup-screen .build-tray,
+.edhb-shell.is-setup-screen .mobile-command-panel,
+.edhb-shell.is-setup-screen .mobile-tabs {
+  display: none;
+}
+
+.edhb-shell.is-setup-screen .shell-main {
+  grid-row: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.edhb-shell.is-setup-screen .battlefield {
+  border-right: 0;
+}
+
+.edhb-shell.is-setup-screen .battlefield canvas {
+  opacity: 0.32;
+  filter: saturate(0.72) brightness(0.64);
+}
+
+.setup-hub {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: clamp(24px, 5vw, 72px);
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(0, 219, 233, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 219, 233, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 50% 45%, rgba(0, 219, 233, 0.12), transparent 34%),
+    rgba(3, 8, 9, 0.74);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+
+.edhb-shell.is-setup-screen .setup-hub {
+  display: grid;
+}
+
+.setup-hub.is-editor {
+  align-items: end;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(3, 8, 9, 0.42), rgba(3, 8, 9, 0.12) 48%, rgba(3, 8, 9, 0.58)),
+    rgba(3, 8, 9, 0.2);
+}
+
+.setup-hub::before,
+.setup-hub::after {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  pointer-events: none;
+  content: "";
+  opacity: 0.52;
+}
+
+.setup-hub::before {
+  top: 24px;
+  left: 24px;
+  border-top: 1px solid rgba(0, 219, 233, 0.48);
+  border-left: 1px solid rgba(0, 219, 233, 0.48);
+}
+
+.setup-hub::after {
+  right: 24px;
+  bottom: 24px;
+  border-right: 1px solid rgba(0, 219, 233, 0.48);
+  border-bottom: 1px solid rgba(0, 219, 233, 0.48);
+}
+
+.setup-menu-shell {
+  width: min(440px, 100%);
+  pointer-events: auto;
+}
+
+.setup-hub.is-editor .setup-menu-shell {
+  width: min(620px, 100%);
+}
+
+.setup-menu,
+.setup-panel {
+  display: grid;
+  gap: var(--gap-4);
+  padding: clamp(20px, 4vw, 34px);
+  border: 1px solid rgba(0, 219, 233, 0.42);
+  background: rgba(8, 17, 17, 0.88);
+  box-shadow:
+    0 22px 80px rgba(0, 0, 0, 0.52),
+    inset 0 0 34px rgba(0, 219, 233, 0.045);
+}
+
+.setup-menu h1,
+.setup-panel h1 {
+  margin: 0;
+  color: var(--cyan-strong);
+  font-family:
+    "Space Grotesk",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(0, 219, 233, 0.28);
+}
+
+.setup-menu-subtitle,
+.setup-menu-notice,
+.setup-panel-kicker {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.setup-menu-actions {
+  display: grid;
+  gap: var(--gap-3);
+}
+
+.setup-menu-button {
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-3);
+  padding: 0 var(--gap-4);
+  border: 1px solid var(--border);
+  background: rgba(18, 29, 30, 0.78);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.setup-menu-button:first-child {
+  border-color: var(--cyan);
+  background: rgba(0, 219, 233, 0.1);
+  color: var(--text);
+  box-shadow: inset 0 0 22px rgba(0, 219, 233, 0.07);
+}
+
+.setup-menu-button:hover,
+.setup-menu-button:focus-visible {
+  border-color: var(--cyan-strong);
+  color: var(--cyan-strong);
+}
+
+.setup-menu-button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-menu-icon {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+  color: var(--cyan-strong);
+}
+
+.setup-menu-icon.icon-play::before {
+  position: absolute;
+  inset: 3px 4px;
+  content: "";
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 11px solid currentColor;
+}
+
+.setup-menu-icon.icon-settings,
+.setup-menu-icon.icon-editor,
+.setup-menu-icon.icon-map {
+  border: 1px solid currentColor;
+}
+
+.setup-menu-icon.icon-settings::before,
+.setup-menu-icon.icon-editor::before,
+.setup-menu-icon.icon-map::before {
+  position: absolute;
+  inset: 5px;
+  content: "";
+  border: 1px solid currentColor;
+}
+
+.setup-menu-notice {
+  min-height: 18px;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.setup-panel {
+  gap: var(--gap-4);
+}
+
+.setup-panel .segmented-control {
+  margin-top: 0;
+}
+
+.setup-panel-shapes,
+.setup-editor-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.setup-editor-tools {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.setup-radius-control,
+.setup-panel-footer,
+.setup-utility-grid {
+  display: grid;
+  gap: var(--gap-2);
+}
+
+.setup-radius-control {
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.setup-radius-value,
+.setup-map-summary {
+  border: 1px solid var(--border-soft);
+  background: var(--panel-soft);
+}
+
+.setup-radius-value {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+}
+
+.setup-radius-value span,
+.setup-map-summary span {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.setup-radius-value strong,
+.setup-map-summary strong {
+  color: var(--cyan-strong);
+  font-size: 14px;
+}
+
+.setup-map-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 12px;
+  padding: var(--gap-3);
+}
+
+.setup-map-summary strong {
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-utility-grid,
+.setup-panel-footer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .resource-strip span {
@@ -377,8 +662,7 @@ button:disabled {
   text-transform: uppercase;
 }
 
-.stat-grid,
-.setup-grid {
+.stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
@@ -386,16 +670,13 @@ button:disabled {
   background: var(--border-soft);
 }
 
-.stat-grid div,
-.setup-grid span,
-.setup-grid strong {
+.stat-grid div {
   min-width: 0;
   padding: 10px;
   background: var(--panel-soft);
 }
 
-.stat-grid dt,
-.setup-grid span {
+.stat-grid dt {
   margin: 0 0 4px;
   color: var(--text-muted);
   font-size: 10px;
@@ -404,8 +685,7 @@ button:disabled {
   text-transform: uppercase;
 }
 
-.stat-grid dd,
-.setup-grid strong {
+.stat-grid dd {
   margin: 0;
   color: var(--cyan-strong);
   font-size: 13px;
@@ -492,7 +772,6 @@ button:disabled {
   background: rgba(0, 219, 233, 0.08);
 }
 
-.setup-summary,
 .placeholder-copy {
   margin: var(--gap-3) 0;
   color: var(--text-muted);
@@ -505,10 +784,6 @@ button:disabled {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap-2);
   margin-top: var(--gap-3);
-}
-
-.editor-row {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .status-chip {
@@ -936,7 +1211,7 @@ button:disabled {
 
   .mobile-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
     border-top: 1px solid var(--border-soft);
     background: rgba(8, 17, 17, 0.98);
@@ -955,18 +1230,35 @@ button:disabled {
     font-weight: 800;
   }
 
-  .mobile-setup-block {
-    border-top: 1px solid var(--border-soft);
-    padding-top: var(--gap-3);
-  }
-
-  .mobile-setup-block .setup-action-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .mobile-tabs button.is-active {
     border-top-color: var(--cyan);
     color: var(--cyan-strong);
+  }
+
+  .setup-hub {
+    padding: var(--gap-4);
+  }
+
+  .setup-menu-shell {
+    width: min(100%, 370px);
+  }
+
+  .setup-menu,
+  .setup-panel {
+    padding: var(--gap-5);
+  }
+
+  .setup-menu-button {
+    min-height: 64px;
+    font-size: 12px;
+  }
+
+  .setup-panel-shapes,
+  .setup-editor-tools,
+  .setup-radius-control,
+  .setup-utility-grid,
+  .setup-panel-footer {
+    grid-template-columns: 1fr;
   }
 
   .tab-icon {

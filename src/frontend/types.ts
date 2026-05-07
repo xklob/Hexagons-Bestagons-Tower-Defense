@@ -58,7 +58,6 @@ export interface SetupViewState {
 
 /** DOM command-shell callbacks that submit user intent back to `FrontendGameApp`. */
 export interface CommandShellCallbacks {
-  startRun(): void;
   togglePause(): void;
   resetRun(): void;
   buildSelectedTower(): void;
@@ -67,6 +66,11 @@ export interface CommandShellCallbacks {
   convertSelectedWall(targetTowerType: RegularTowerTypeId): void;
   chooseTowerTargetMode(mode: TowerTargetMode): void;
   chooseTowerType(towerType: TowerTypeId): void;
+}
+
+/** DOM setup-hub callbacks that submit pre-run intent back to `FrontendGameApp`. */
+export interface SetupHubCallbacks {
+  startRun(): void;
   chooseMapShape(shape: MapGenerationSettings["shape"]): void;
   changeSetupRadius(delta: number): void;
   chooseSetupMode(mode: SetupMode): void;
@@ -78,8 +82,11 @@ export interface CommandShellCallbacks {
   deleteSelectedProjectMap(): void;
 }
 
-/** Command sections exposed by the hybrid DOM shell. */
-export type CommandShellSection = "setup" | "build" | "target" | "intel";
+/** Command sections exposed by the gameplay DOM shell. */
+export type CommandShellSection = "build" | "target" | "intel";
+
+/** Coarse frontend screen used to separate pre-run setup from gameplay UI. */
+export type FrontendScreen = "setup" | "gameplay";
 
 /** Complete state needed to redraw the DOM command shell from one render pass. */
 export interface CommandShellRenderState {
