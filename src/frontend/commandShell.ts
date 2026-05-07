@@ -221,11 +221,10 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
   }
 
-  /** Renders the desktop header and section tabs. */
+  /** Renders the desktop header and run controls. */
   private renderTopRail(viewModel: CommandShellViewModel): void {
     this.topRail.replaceChildren(
       createBrandLockup(),
-      createSectionTabs(this.activeSection, "desktop-tabs", viewModel.setup.unlocked),
       element("div", "top-actions", [
         createStatusChip("Status", viewModel.status.runStatus),
         createIconButton("Start", "start", "icon-play", viewModel.status.runStatus === "Ready"),
@@ -252,22 +251,24 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
   /** Renders the desktop selected details, targeting, setup, and placeholders. */
   private renderDetailRail(viewModel: CommandShellViewModel): void {
+    const sectionTabs = createSectionTabs(this.activeSection, "sidebar-tabs", viewModel.setup.unlocked);
+
     if (this.activeSection === "setup" && viewModel.setup.unlocked) {
-      this.detailRail.replaceChildren(createSetupSection(viewModel), createNoticeStrip(viewModel));
+      this.detailRail.replaceChildren(sectionTabs, createSetupSection(viewModel), createNoticeStrip(viewModel));
       return;
     }
 
     if (this.activeSection === "target") {
-      this.detailRail.replaceChildren(createNoticeStrip(viewModel), createTargetSection(viewModel));
+      this.detailRail.replaceChildren(sectionTabs, createNoticeStrip(viewModel), createTargetSection(viewModel));
       return;
     }
 
     if (this.activeSection === "intel") {
-      this.detailRail.replaceChildren(createNoticeStrip(viewModel), createIntelSection(viewModel));
+      this.detailRail.replaceChildren(sectionTabs, createNoticeStrip(viewModel), createIntelSection(viewModel));
       return;
     }
 
-    this.detailRail.replaceChildren(createNoticeStrip(viewModel), createSelectedSection(viewModel));
+    this.detailRail.replaceChildren(sectionTabs, createNoticeStrip(viewModel), createSelectedSection(viewModel));
   }
 
   /** Renders desktop run controls, status chips, and tower picker. */
@@ -298,23 +299,15 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
 
     if (this.activeSection === "build") {
-      this.mobilePanel.replaceChildren(
-        createMobileHeader("Build", "Construct Tower", viewModel.selected.title),
-        createNoticeStrip(viewModel, true),
-        element("div", "mobile-tower-grid", viewModel.towerCards.map((tower) => createTowerCard(tower, "mobile-tower-card"))),
-        element("div", "mobile-focus-row", [
-          createButton("primary-action", viewModel.selected.tileBuildLabel, "build", viewModel.selected.tileBuildEnabled),
-          createButton("secondary-action", "Details", "section", true, false, { section: "tower" })
-        ])
-      );
-      return;
-    }
+      const buildHeaderTitle = viewModel.selected.kind === "none" ? "Construct Tower" : viewModel.selected.title;
+      const buildHeaderMeta = viewModel.selected.kind === "none" ? "Choose Tile" : viewModel.selected.meta;
+      const selectedActions = viewModel.selected.actions.map((action) => createActionButton(action));
 
-    if (this.activeSection === "tower") {
       this.mobilePanel.replaceChildren(
-        createMobileHeader("Tower", viewModel.selected.title, viewModel.selected.meta),
+        createMobileHeader("Build", buildHeaderTitle, buildHeaderMeta),
         createNoticeStrip(viewModel, true),
-        element("div", "mobile-focus-row", viewModel.selected.actions.map((action) => createActionButton(action))),
+        element("div", "mobile-build-actions", selectedActions),
+        element("div", "mobile-tower-grid", viewModel.towerCards.map((tower) => createTowerCard(tower, "mobile-tower-card"))),
         createStatsGrid(viewModel.selected.stats)
       );
       return;

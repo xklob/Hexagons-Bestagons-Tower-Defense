@@ -114,7 +114,7 @@ test("selected tower controls upgrade, target mode, and sell through the UI", as
 
   await buildSelectedBasicTower(page, "-1,0", 1);
   await clickTile(page, "-1,0");
-  await clickAction(page, "section", { section: "tower" });
+  await clickAction(page, "section", { section: "build" });
   await clickAction(page, "upgrade");
   await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.level).toBe(2);
 
@@ -123,7 +123,7 @@ test("selected tower controls upgrade, target mode, and sell through the UI", as
   await clickAction(page, "target-mode", { targetMode: "weakest" });
   await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.targeting?.mode).toBe("weakest");
 
-  await clickAction(page, "section", { section: "tower" });
+  await clickAction(page, "section", { section: "build" });
   await clickAction(page, "sell");
   await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(0);
 });
