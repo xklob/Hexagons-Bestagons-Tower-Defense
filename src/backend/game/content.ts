@@ -7,7 +7,14 @@
  * snapshots instead of being copied into frontend constants.
  */
 
-import type { EnemySupportShieldState, EnemyTypeId, TowerAttackDefinition, TowerTypeId, WaveId } from "./types.js";
+import type {
+  EnemySupportShieldState,
+  EnemyTypeId,
+  RegularTowerTypeId,
+  TowerAttackDefinition,
+  TowerTypeId,
+  WaveId
+} from "./types.js";
 
 /** Static board content shared by generated maps. */
 export interface BoardContentDefinition {
@@ -55,6 +62,9 @@ export interface EnemyContentDefinition {
   baseShield: number;
   supportShield: EnemySupportShieldState | null;
 }
+
+/** Regular tower ids that walls can convert into, in stable UI order. */
+export const REGULAR_TOWER_TYPES = ["basic", "laser", "missile", "boost"] as const satisfies readonly RegularTowerTypeId[];
 
 /** All static content needed to build and run the current default scenario. */
 export interface GameContentDefinition {
@@ -165,6 +175,15 @@ export const DEFAULT_GAME_CONTENT = {
       attack: {
         kind: "boost",
         fireRateMultiplier: 1.35
+      }
+    },
+    wall: {
+      towerType: "wall",
+      cost: 3,
+      range: 0,
+      fireRate: 0,
+      attack: {
+        kind: "wall"
       }
     }
   },

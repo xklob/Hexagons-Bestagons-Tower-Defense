@@ -28,6 +28,14 @@ export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot, boardTileRa
     ["Range", formatBoardDistance(tower.range, boardTileRadius)]
   ];
 
+  if (tower.attackKind === "wall") {
+    return [
+      ["Cost", tower.cost.toString()],
+      ["Role", "Blocker"],
+      ["Can Afford", tower.canAfford ? "yes" : "no"]
+    ];
+  }
+
   if (tower.damage !== null) {
     rows.push(["Damage", tower.damage.toString()]);
   }
@@ -66,6 +74,15 @@ export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot, boardTileRa
 /** Builds stat rows for a placed tower selected on the board. */
 export function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], compact: boolean, boardTileRadius: number): StatRow[] {
   const preview = tower.nextUpgradePreview;
+
+  if (tower.attackKind === "wall") {
+    return [
+      ["Role", "Blocker"],
+      ["Refund", `+${tower.sellRefund}`],
+      ["Convert", tower.conversionOptions.length > 0 ? "Ready" : "-"]
+    ];
+  }
+
   const rows: StatRow[] = [
     ["Range", formatDistanceUpgrade(tower.range, preview?.range, compact, boardTileRadius)],
     ["Fire Rate", formatFireRateUpgrade(tower.effectiveFireRate, preview?.effectiveFireRate, compact)],

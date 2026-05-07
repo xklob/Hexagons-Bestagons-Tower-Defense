@@ -78,7 +78,7 @@ Button groups must have enough internal padding from their containing panel to r
 
 Use segmented controls, ranked lists, or similarly compact controls when a panel needs to expose several mutually exclusive choices. Do not fill a dense gameplay panel with many unrelated always-visible buttons when one focused group, current value, or intentional list communicates the choice more clearly.
 
-Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, sell refund, and stat readouts belong in the selected info area; targeting controls, build, upgrade, and sell actions belong in focused command groups. Mobile selected-tower dialogs should put primary actions before dense stats.
+Selected-tower UI should separate inspection from action when both cannot remain readable in one panel. Tower identity, level, upgrade preview, conversion choices, sell refund, and stat readouts belong in the selected info area; targeting controls, build, wall conversion, upgrade, and sell actions belong in focused command groups. Walls should read as blockers rather than attacking towers: no range ring, no target-mode controls, no fire-rate copy, and conversion buttons labeled with snapshot-backed costs. Mobile selected-tower dialogs should put primary actions before dense stats.
 
 ### Cards / Containers
 
@@ -99,6 +99,8 @@ Use a consistent spacing rhythm. Adjacent command panels should have a deliberat
 ## 6. Motion & Interaction Notes
 
 Motion should be crisp and readable. Projectile and enemy movement should communicate simulation state, not hide it. Invalid builds should produce immediate feedback based on `SimulationNotice` codes from the simulation.
+
+Double-clicking a valid empty board tile is a durable shortcut for auto-building a wall through the same backend command boundary as the Build button. Single-click selection must remain stable, editor-mode clicks must remain editor tools, and wall conversion controls should appear only after selecting a placed wall.
 
 ## 7. Prompting Notes
 

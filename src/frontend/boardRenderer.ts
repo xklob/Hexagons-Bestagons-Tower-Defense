@@ -127,15 +127,20 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     const center = toScreen(selectedTile.center, layout);
 
     if (placedTower) {
-      const rangeColor = placedTower.attackKind === "boost" ? COLORS.path : COLORS.command;
+      if (placedTower.attackKind !== "wall") {
+        const rangeColor = placedTower.attackKind === "boost" ? COLORS.path : COLORS.command;
 
-      this.selectionLayer
-        .circle(center.x, center.y, placedTower.range * layout.scale)
-        .stroke({ color: rangeColor, alpha: 0.2, width: Math.max(1, layout.scale * 1.25) });
+        this.selectionLayer
+          .circle(center.x, center.y, placedTower.range * layout.scale)
+          .stroke({ color: rangeColor, alpha: 0.2, width: Math.max(1, layout.scale * 1.25) });
+      }
     } else if (selectedTower && selectedTile.buildable && !selectedTile.blocked) {
-      this.selectionLayer
-        .circle(center.x, center.y, selectedTower.range * layout.scale)
-        .stroke({ color: COLORS.command, alpha: 0.14, width: Math.max(1, layout.scale) });
+      if (selectedTower.attackKind !== "wall") {
+        this.selectionLayer
+          .circle(center.x, center.y, selectedTower.range * layout.scale)
+          .stroke({ color: COLORS.command, alpha: 0.14, width: Math.max(1, layout.scale) });
+      }
+
       drawTowerGhost(this.selectionLayer, selectedTower.attackKind, center, layout.tileRadius);
     }
 
@@ -151,9 +156,11 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
       const center = toScreen(tower.position, layout);
       const rangeColor = tower.attackKind === "boost" ? COLORS.path : COLORS.command;
 
-      this.rangeLayer
-        .circle(center.x, center.y, tower.range * layout.scale)
-        .stroke({ color: rangeColor, alpha: tower.attackKind === "boost" ? 0.24 : 0.18, width: Math.max(1, layout.scale * 1.25) });
+      if (tower.attackKind !== "wall") {
+        this.rangeLayer
+          .circle(center.x, center.y, tower.range * layout.scale)
+          .stroke({ color: rangeColor, alpha: tower.attackKind === "boost" ? 0.24 : 0.18, width: Math.max(1, layout.scale * 1.25) });
+      }
 
       drawTowerBody(this.entityLayer, tower.attackKind, center, layout.tileRadius);
     }
@@ -232,6 +239,17 @@ export function drawTowerBody(
   const innerRadius = Math.max(6, tileRadius * 0.28);
   const outerRadius = Math.max(10, tileRadius * 0.42);
 
+  if (attackKind === "wall") {
+    drawHex(graphics, center, outerRadius, COLORS.wall, COLORS.textMuted, 0.96);
+    graphics
+      .moveTo(center.x - innerRadius, center.y)
+      .lineTo(center.x + innerRadius, center.y)
+      .moveTo(center.x, center.y - innerRadius)
+      .lineTo(center.x, center.y + innerRadius)
+      .stroke({ color: COLORS.text, alpha: 0.58, width: 1.2 });
+    return;
+  }
+
   if (attackKind === "laser") {
     graphics
       .poly([center.x, center.y - outerRadius, center.x + outerRadius, center.y, center.x, center.y + outerRadius, center.x - outerRadius, center.y])
@@ -277,6 +295,11 @@ export function drawTowerGhost(
   const outerRadius = Math.max(9, tileRadius * 0.36);
   const fill = { color: COLORS.command, alpha: 0.22 };
   const stroke = { color: COLORS.text, alpha: 0.58, width: 1.25 };
+
+  if (attackKind === "wall") {
+    drawHex(graphics, center, outerRadius, COLORS.wall, COLORS.textMuted, 0.3);
+    return;
+  }
 
   if (attackKind === "laser") {
     graphics

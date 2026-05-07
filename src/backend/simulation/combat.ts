@@ -37,7 +37,7 @@ export function updateTowerCooldowns(state: GameState, dt: number): void {
  */
 export function fireReadyTowers(state: GameState): void {
   for (const tower of state.towers) {
-    if (tower.cooldownRemaining > 0 || tower.attack.kind === "boost") {
+    if (tower.cooldownRemaining > 0 || tower.targeting === null || tower.attack.kind === "boost" || tower.attack.kind === "wall") {
       continue;
     }
 

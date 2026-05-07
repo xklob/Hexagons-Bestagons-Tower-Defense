@@ -274,6 +274,19 @@ button:disabled {
   transform: skew(-18deg);
 }
 
+.tower-glyph.wall {
+  color: var(--text-muted);
+  border: 2px solid currentColor;
+  clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%);
+}
+
+.tower-glyph.wall::before {
+  position: absolute;
+  inset: 7px 3px;
+  content: "";
+  background: currentColor;
+}
+
 .detail-rail {
   min-height: 0;
   overflow-y: auto;
@@ -437,6 +450,11 @@ button:disabled {
 }
 
 .mobile-build-actions .primary-action:first-child {
+  grid-column: 1 / -1;
+}
+
+.action-section .danger-action:last-child:nth-child(odd),
+.mobile-build-actions .danger-action:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
 
@@ -669,7 +687,7 @@ button:disabled {
 }
 
 .tower-deck {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
 }
 
 .tower-card em,

@@ -16,6 +16,7 @@ import {
   createIconButton,
   parseEditorTool,
   parseMapShape,
+  parseRegularTowerType,
   parseSection,
   parseSetupMode,
   parseTargetMode,
@@ -60,12 +61,14 @@ import {
 } from "../src/frontend/projectMapClient.js";
 import {
   canBuildOnTile,
+  canConvertPlacedWall,
   canRetargetPlacedTower,
   canSellPlacedTower,
   canUpgradePlacedTower,
   getSelectedPlacedTower,
   getSelectedTile,
   getSelectedTowerCatalogEntry,
+  getWallConversionOption,
   shouldAutoAdvance
 } from "../src/frontend/selection.js";
 import { SetupController } from "../src/frontend/setupController.js";
@@ -168,6 +171,11 @@ describe("command-shell formatter and element branches", () => {
     expect(buildTowerStatRows({ ...snapshot.towerCatalog[0]!, projectileSpeed: null, projectileRadius: null, projectileMaxAge: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
     expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "laser")!, beamWidth: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
     expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "missile")!, projectileSpeed: null, splashRadius: null, projectileMaxAge: null, canAfford: false }, snapshot.board.tileRadius).map(([, value]) => value)).toEqual(expect.arrayContaining(["-", "no"]));
+    expect(buildTowerStatRows(snapshot.towerCatalog.find((tower) => tower.attackKind === "wall")!, snapshot.board.tileRadius)).toEqual([
+      ["Cost", "3"],
+      ["Role", "Blocker"],
+      ["Can Afford", "yes"]
+    ]);
     expect(formatFireRateUpgrade(0, 0, false)).toBe("support");
     expect(formatFireRateUpgrade(0, -1, false)).toBe("support");
     expect(formatFireRateUpgrade(1, 1, false)).toBe("1/s");
@@ -181,7 +189,8 @@ describe("command-shell formatter and element branches", () => {
       makePlacedTower("basic", "bullet", { effectiveFireRate: 2 }),
       makePlacedTower("laser", "laser", { beamWidth: null }),
       makePlacedTower("missile", "missile", { projectileSpeed: null, splashRadius: null, projectileMaxAge: null }),
-      makePlacedTower("boost", "boost", { damage: null, fireRate: 0, effectiveFireRate: 1.5, fireRateMultiplier: 1.25, nextUpgradePreview: { fireRateMultiplier: 1.5 } as never })
+      makePlacedTower("boost", "boost", { damage: null, fireRate: 0, effectiveFireRate: 1.5, fireRateMultiplier: 1.25, nextUpgradePreview: { fireRateMultiplier: 1.5 } as never }),
+      makePlacedTower("wall", "wall", { conversionOptions: [{ targetTowerType: "basic", cost: 7, canAfford: true }] })
     ];
 
     for (const tower of placedTowers) {
@@ -218,7 +227,7 @@ describe("command-shell formatter and element branches", () => {
 
     expect(createActionButton({ id: "danger-test", label: "Danger", enabled: false, variant: "danger" }).className).toBe("danger-action");
     expect(createActionButton({ id: "primary-test", label: "Primary", enabled: true, variant: "primary" }).className).toBe("primary-action");
-    expect(createActionButton({ id: "secondary-test", label: "Secondary", enabled: true, variant: "secondary" }).className).toBe("secondary-action");
+    expect(createActionButton({ id: "secondary-test", label: "Secondary", enabled: true, variant: "secondary", targetTowerType: "basic" }).dataset.targetTowerType).toBe("basic");
     expect(createIconButton("Setup", "section", "setup", true, true).classList.contains("is-active")).toBe(true);
     expect(createButton("classy", "Label", "action", true, true, { towerType: "basic" }, [document.createElement("span")]).dataset.towerType).toBe("basic");
     expect(parseSection("setup")).toBe("setup");
@@ -229,7 +238,9 @@ describe("command-shell formatter and element branches", () => {
     expect(parseMapShape("bad")).toBeNull();
     expect(parseEditorTool("goal")).toBe("goal");
     expect(parseEditorTool("bad")).toBeNull();
-    expect(["basic", "laser", "missile", "boost"].map((tower) => parseTowerType(tower))).toEqual(["basic", "laser", "missile", "boost"]);
+    expect(["basic", "laser", "missile", "boost", "wall"].map((tower) => parseTowerType(tower))).toEqual(["basic", "laser", "missile", "boost", "wall"]);
+    expect(parseRegularTowerType("basic")).toBe("basic");
+    expect(parseRegularTowerType("wall")).toBeNull();
     expect(parseTowerType("bad")).toBeNull();
     expect(parseTargetMode("strongest")).toBe("strongest");
     expect(parseTargetMode("bad")).toBeNull();
@@ -277,6 +288,15 @@ describe("frontend selection helpers", () => {
     expect(canUpgradePlacedTower(withTower, { ...placedTower, upgradeCost: null })).toBe(false);
     expect(canUpgradePlacedTower(withTower, { ...placedTower, canAffordUpgrade: false })).toBe(false);
     expect(canRetargetPlacedTower(withTower, { ...placedTower, targeting: null })).toBe(false);
+
+    const wall = makePlacedTower("wall", "wall", {
+      conversionOptions: [{ targetTowerType: "basic", cost: 7, canAfford: true }]
+    });
+    expect(getWallConversionOption(wall, "basic")).toMatchObject({ cost: 7 });
+    expect(getWallConversionOption(wall, "laser")).toBeUndefined();
+    expect(canConvertPlacedWall(withTower, wall, "basic")).toBe(true);
+    expect(canConvertPlacedWall(withTower, { ...wall, towerType: "basic" }, "basic")).toBe(false);
+    expect(canConvertPlacedWall(withTower, { ...wall, conversionOptions: [{ targetTowerType: "basic", cost: 7, canAfford: false }] }, "basic")).toBe(false);
 
     controller.enqueueCommand({ type: "startRun", commandId: "start" });
     controller.tick(FIXED_DT);
@@ -659,12 +679,12 @@ function makePlacedTower(
     towerType,
     attackKind,
     level: 1,
-    maxLevel: 5,
+    maxLevel: attackKind === "wall" ? 1 : 5,
     position: { x: 0, y: 0 },
     range: 120,
-    damage: attackKind === "boost" ? null : 10,
-    fireRate: attackKind === "boost" ? 0 : 1,
-    effectiveFireRate: attackKind === "boost" ? 0 : 1,
+    damage: attackKind === "boost" || attackKind === "wall" ? null : 10,
+    fireRate: attackKind === "boost" || attackKind === "wall" ? 0 : 1,
+    effectiveFireRate: attackKind === "boost" || attackKind === "wall" ? 0 : 1,
     fireRateMultiplier: attackKind === "boost" ? 1.25 : null,
     projectileSpeed: attackKind === "bullet" || attackKind === "missile" ? 20 : null,
     projectileRadius: attackKind === "bullet" ? 2 : null,
@@ -674,6 +694,7 @@ function makePlacedTower(
     upgradeCost: 15,
     canAffordUpgrade: true,
     sellRefund: 5,
+    conversionOptions: [],
     nextUpgradePreview: {
       range: 130,
       damage: attackKind === "boost" ? null : 15,
@@ -681,7 +702,7 @@ function makePlacedTower(
       effectiveFireRate: attackKind === "boost" ? 0 : 1.2,
       fireRateMultiplier: attackKind === "boost" ? 1.5 : null
     },
-    targeting: attackKind === "boost" ? null : { mode: "farthestAlongPath" },
+    targeting: attackKind === "boost" || attackKind === "wall" ? null : { mode: "farthestAlongPath" },
     ...overrides
   } as RunSnapshot["towers"][number];
 }

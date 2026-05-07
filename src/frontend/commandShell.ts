@@ -32,6 +32,7 @@ import {
   element,
   parseEditorTool,
   parseMapShape,
+  parseRegularTowerType,
   parseSection,
   parseSetupMode,
   parseTargetMode,
@@ -128,6 +129,16 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
     if (action === "upgrade") {
       this.callbacks.upgradeSelectedTower();
+      return;
+    }
+
+    if (action === "convert-wall") {
+      const targetTowerType = parseRegularTowerType(button.dataset.targetTowerType);
+
+      if (targetTowerType) {
+        this.callbacks.convertSelectedWall(targetTowerType);
+      }
+
       return;
     }
 

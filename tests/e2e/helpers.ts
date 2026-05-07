@@ -39,6 +39,13 @@ export async function clickTile(page: Page, tileId: string): Promise<void> {
   await expect.poll(async () => (await readState(page)).selectedTileId).toBe(tileId);
 }
 
+export async function doubleClickTile(page: Page, tileId: string): Promise<void> {
+  const point = await page.evaluate((id) => window.__EDHB_TEST__!.getTileScreenPoint(id), tileId);
+
+  expect(point, `tile ${tileId} should have a screen point`).not.toBeNull();
+  await page.mouse.dblclick(point!.x, point!.y);
+}
+
 export async function chooseSquareRadiusTwo(page: Page): Promise<void> {
   await clickAction(page, "shape", { shape: "square" });
   await expect.poll(async () => (await readState(page)).snapshot.board.mapSettings?.shape).toBe("square");

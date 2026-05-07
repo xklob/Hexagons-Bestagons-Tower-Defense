@@ -166,6 +166,26 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.frontend.readTestState().snapshot.towers).toHaveLength(0);
   });
 
+  it("auto-builds walls on double-click and converts selected walls", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.doubleClickTile("-1,0");
+
+    const wall = harness.frontend.readTestState().snapshot.towers[0];
+    expect(wall).toMatchObject({
+      towerType: "wall",
+      tileId: "-1,0"
+    });
+
+    harness.shell.callbacks.convertSelectedWall("basic");
+    expect(harness.frontend.readTestState().snapshot.towers[0]).toMatchObject({
+      id: wall?.id,
+      towerType: "basic",
+      tileId: "-1,0"
+    });
+  });
+
   it("ignores invalid command-shell actions without mutating state", async () => {
     const harness = createHarness();
 
@@ -250,6 +270,7 @@ interface AppHarness {
   removedTickerCallbacks: Array<(ticker: { deltaMS: number }) => void>;
   tick(deltaMS: number): void;
   clickTile(tileId: TileId): void;
+  doubleClickTile(tileId: TileId): void;
   clickPoint(point: { x: number; y: number }): void;
 }
 
@@ -295,6 +316,11 @@ function createHarness(): AppHarness {
     clickTile(tileId: TileId): void {
       const point = getTileScreenPoint(tileId);
       canvas.dispatchEvent(new PointerEvent("pointerdown", { clientX: point.x, clientY: point.y, bubbles: true }));
+    },
+    doubleClickTile(tileId: TileId): void {
+      const point = getTileScreenPoint(tileId);
+      canvas.dispatchEvent(new PointerEvent("pointerdown", { clientX: point.x, clientY: point.y, bubbles: true }));
+      canvas.dispatchEvent(new MouseEvent("dblclick", { clientX: point.x, clientY: point.y, bubbles: true }));
     },
     clickPoint(point: { x: number; y: number }): void {
       canvas.dispatchEvent(new PointerEvent("pointerdown", { clientX: point.x + 10, clientY: point.y + 20, bubbles: true }));

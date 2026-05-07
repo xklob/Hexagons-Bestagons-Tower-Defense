@@ -28,6 +28,7 @@ export const COLORS = {
   shieldBase: 0x38bdf8,
   shieldBonus: 0xfacc15,
   projectile: 0xf59e0b,
+  wall: 0x8b9a8f,
   text: 0xf8fafc,
   textMuted: 0x94a3b8,
   tile: 0x222a20,
@@ -53,8 +54,13 @@ export const NOTICE_TEXT: Record<SimulationNoticeCode, string> = {
   upgradeRejectedMaxLevel: "Upgrade rejected: tower is already max level.",
   upgradeRejectedInsufficientMoney: "Upgrade rejected: not enough money.",
   upgradeRejectedRunTerminal: "Upgrade rejected: run is already complete.",
+  convertRejectedInvalidTower: "Conversion rejected: tower does not exist.",
+  convertRejectedNotWall: "Conversion rejected: selected tower is not a wall.",
+  convertRejectedInvalidTarget: "Conversion rejected: target tower is invalid.",
+  convertRejectedInsufficientMoney: "Conversion rejected: not enough money.",
+  convertRejectedRunTerminal: "Conversion rejected: run is already complete.",
   targetingRejectedInvalidTower: "Targeting rejected: tower does not exist.",
-  targetingRejectedUnsupportedTower: "Targeting rejected: boost towers do not attack.",
+  targetingRejectedUnsupportedTower: "Targeting rejected: this tower does not attack.",
   targetingRejectedRunTerminal: "Targeting rejected: run is already complete.",
   targetingRejectedInvalidMode: "Targeting rejected: target mode is invalid."
 };

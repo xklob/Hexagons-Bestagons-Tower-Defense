@@ -121,6 +121,221 @@ describe("hex pathing and tower builds", () => {
     expect(afterSell.notices).toEqual([]);
   });
 
+  it("builds, inspects, and sells cheap walls through normal tower commands", () => {
+    // Walls reuse tower placement and selling so they block paths without gaining attack behavior.
+    const run = new RunController();
+
+    expect(run.getSnapshot().towerCatalog.map((tower) => tower.towerType)).toEqual([
+      "basic",
+      "laser",
+      "missile",
+      "boost",
+      "wall"
+    ]);
+    expect(run.getSnapshot().towerCatalog.find((tower) => tower.towerType === "wall")).toMatchObject({
+      attackKind: "wall",
+      cost: 3,
+      range: 0,
+      fireRate: 0,
+      damage: null,
+      projectileSpeed: null,
+      fireRateMultiplier: null,
+      canAfford: true
+    });
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "wall", commandId: "wall" });
+    run.tick();
+
+    const afterBuild = run.getSnapshot();
+    const wall = afterBuild.towers[0];
+    expect(afterBuild.money).toBe(97);
+    expect(afterBuild.board.tiles.find((tile) => tile.id === "-1,0")?.blocked).toBe(true);
+    expect(wall).toMatchObject({
+      towerType: "wall",
+      attackKind: "wall",
+      level: 1,
+      maxLevel: 1,
+      totalInvested: 3,
+      range: 0,
+      fireRate: 0,
+      effectiveFireRate: 0,
+      damage: null,
+      sellRefund: 1,
+      upgradeCost: null,
+      canAffordUpgrade: false,
+      nextUpgradePreview: null,
+      targeting: null
+    });
+    expect(wall?.conversionOptions).toEqual([
+      { targetTowerType: "basic", cost: 7, canAfford: true },
+      { targetTowerType: "laser", cost: 22, canAfford: true },
+      { targetTowerType: "missile", cost: 32, canAfford: true },
+      { targetTowerType: "boost", cost: 27, canAfford: true }
+    ]);
+
+    run.enqueueCommand({ type: "upgradeTower", towerId: wall?.id ?? "", commandId: "wall-upgrade" });
+    run.tick();
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "upgradeRejectedMaxLevel",
+      commandId: "wall-upgrade",
+      towerId: wall?.id,
+      tick: 1
+    });
+
+    run.enqueueCommand({ type: "setTowerTargetMode", towerId: wall?.id ?? "", mode: "weakest", commandId: "wall-target" });
+    run.tick();
+    expect(run.getSnapshot().notices).toContainEqual({
+      code: "targetingRejectedUnsupportedTower",
+      commandId: "wall-target",
+      towerId: wall?.id,
+      tick: 2
+    });
+
+    run.enqueueCommand({ type: "sellTower", tileId: "-1,0", commandId: "sell-wall" });
+    run.tick();
+
+    const afterSell = run.getSnapshot();
+    expect(afterSell.money).toBe(98);
+    expect(afterSell.towers).toHaveLength(0);
+    expect(afterSell.board.tiles.find((tile) => tile.id === "-1,0")?.blocked).toBe(false);
+  });
+
+  it("converts walls into regular towers with wall investment credit", () => {
+    // Conversion preserves the board blocker and tower identity while changing stats and spending only the delta.
+    const run = new RunController();
+
+    run.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "wall", commandId: "wall" });
+    run.tick();
+
+    const wallSnapshot = run.getSnapshot();
+    const wall = wallSnapshot.towers[0];
+    const pathVersionAfterBuild = wallSnapshot.board.pathVersion;
+
+    run.enqueueCommand({
+      type: "convertWall",
+      towerId: wall?.id ?? "",
+      targetTowerType: "basic",
+      commandId: "convert-basic"
+    });
+    run.tick();
+
+    const afterConvert = run.getSnapshot();
+    expect(afterConvert.money).toBe(90);
+    expect(afterConvert.board.pathVersion).toBe(pathVersionAfterBuild);
+    expect(afterConvert.board.tiles.find((tile) => tile.id === "-1,0")?.blocked).toBe(true);
+    expect(afterConvert.towers[0]).toMatchObject({
+      id: wall?.id,
+      tileId: "-1,0",
+      towerType: "basic",
+      level: 1,
+      totalInvested: 10,
+      attackKind: "bullet",
+      targeting: { mode: "farthestAlongPath" },
+      conversionOptions: []
+    });
+
+    const boostRun = new RunController();
+    boostRun.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "wall", commandId: "wall" });
+    boostRun.tick();
+    boostRun.enqueueCommand({
+      type: "convertWall",
+      towerId: boostRun.getSnapshot().towers[0]?.id ?? "",
+      targetTowerType: "boost",
+      commandId: "convert-boost"
+    });
+    boostRun.tick();
+
+    expect(boostRun.getSnapshot().money).toBe(70);
+    expect(boostRun.getSnapshot().towers[0]).toMatchObject({
+      towerType: "boost",
+      totalInvested: 30,
+      targeting: null
+    });
+  });
+
+  it("rejects invalid wall conversion commands with structured notices", () => {
+    // Every failed conversion should leave tower state and economy unchanged for callers and UI.
+    const missingRun = new RunController();
+    missingRun.enqueueCommand({ type: "convertWall", towerId: "missing", targetTowerType: "basic", commandId: "missing" });
+    missingRun.tick();
+    expect(missingRun.getSnapshot().notices).toContainEqual({
+      code: "convertRejectedInvalidTower",
+      commandId: "missing",
+      towerId: "missing",
+      tick: 0
+    });
+
+    const nonWallRun = new RunController();
+    nonWallRun.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "basic", commandId: "basic" });
+    nonWallRun.tick();
+    nonWallRun.enqueueCommand({
+      type: "convertWall",
+      towerId: nonWallRun.getSnapshot().towers[0]?.id ?? "",
+      targetTowerType: "laser",
+      commandId: "not-wall"
+    });
+    nonWallRun.tick();
+    expect(nonWallRun.getSnapshot().notices).toContainEqual({
+      code: "convertRejectedNotWall",
+      commandId: "not-wall",
+      towerId: nonWallRun.getSnapshot().towers[0]?.id,
+      tick: 1
+    });
+
+    const invalidTargetRun = new RunController();
+    invalidTargetRun.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "wall", commandId: "wall" });
+    invalidTargetRun.tick();
+    invalidTargetRun.enqueueCommand({
+      type: "convertWall",
+      towerId: invalidTargetRun.getSnapshot().towers[0]?.id ?? "",
+      targetTowerType: "wall" as never,
+      commandId: "bad-target"
+    });
+    invalidTargetRun.tick();
+    expect(invalidTargetRun.getSnapshot().notices).toContainEqual({
+      code: "convertRejectedInvalidTarget",
+      commandId: "bad-target",
+      towerId: invalidTargetRun.getSnapshot().towers[0]?.id,
+      tick: 1
+    });
+
+    const poorState = createDefaultGameState();
+    poorState.player.money = 3;
+    const poorRun = new RunController(poorState);
+    poorRun.enqueueCommand({ type: "buildTower", tileId: "-1,0", towerType: "wall", commandId: "wall" });
+    poorRun.tick();
+    poorRun.enqueueCommand({
+      type: "convertWall",
+      towerId: poorRun.getSnapshot().towers[0]?.id ?? "",
+      targetTowerType: "basic",
+      commandId: "poor"
+    });
+    poorRun.tick();
+    expect(poorRun.getSnapshot().money).toBe(0);
+    expect(poorRun.getSnapshot().towers[0]?.towerType).toBe("wall");
+    expect(poorRun.getSnapshot().notices).toContainEqual({
+      code: "convertRejectedInsufficientMoney",
+      commandId: "poor",
+      towerId: poorRun.getSnapshot().towers[0]?.id,
+      tick: 1
+    });
+
+    const terminalRun = new RunController(createTerminalTowerState("won", "wall"));
+    terminalRun.enqueueCommand({
+      type: "convertWall",
+      towerId: "tower-terminal",
+      targetTowerType: "basic",
+      commandId: "won"
+    });
+    terminalRun.tick();
+    expect(terminalRun.getSnapshot().notices).toContainEqual({
+      code: "convertRejectedRunTerminal",
+      commandId: "won",
+      towerId: "tower-terminal",
+      tick: 0
+    });
+  });
+
   it("rejects invalid or empty sell targets with structured notices", () => {
     // The command reports why no sale happened instead of silently ignoring bad UI or caller input.
     const run = new RunController();
@@ -186,7 +401,8 @@ describe("hex pathing and tower builds", () => {
       "basic",
       "laser",
       "missile",
-      "boost"
+      "boost",
+      "wall"
     ]);
     expect(run.getSnapshot().towerCatalog[0]).toMatchObject({
       towerType: "basic",
@@ -1561,8 +1777,8 @@ function createFastLeakState(totalWaves: number, health = 1000): GameState {
   return state;
 }
 
-/** Creates a terminal run that still has a placed tower for sell rejection tests. */
-function createTerminalTowerState(status: Extract<RunStatus, "won" | "lost">): GameState {
+/** Creates a terminal run that still has a placed tower for rejection tests. */
+function createTerminalTowerState(status: Extract<RunStatus, "won" | "lost">, towerType: TowerTypeId = "basic"): GameState {
   const state = createDefaultGameState();
   const tile = state.board.tiles["-1,0"];
 
@@ -1573,7 +1789,7 @@ function createTerminalTowerState(status: Extract<RunStatus, "won" | "lost">): G
   tile.blockedByTowerId = "tower-terminal";
   state.status = status;
   state.towers.push({
-    ...makeTower("tower-terminal", "basic", tile.center, 125),
+    ...makeTower("tower-terminal", towerType, tile.center, towerType === "wall" ? 0 : 125),
     tileId: tile.id,
     position: { ...tile.center }
   });
@@ -1618,8 +1834,18 @@ function makeTower(id: string, towerType: TowerTypeId, position: { x: number; y:
     totalInvested: DEFAULT_GAME_CONTENT.towers[towerType].cost,
     range,
     cooldownRemaining: 0,
-    targeting: towerType === "boost" ? null : createDefaultTowerTargeting()
+    targeting: towerType === "boost" || towerType === "wall" ? null : createDefaultTowerTargeting()
   };
+
+  if (towerType === "wall") {
+    return {
+      ...base,
+      fireRate: 0,
+      attack: {
+        kind: "wall"
+      }
+    };
+  }
 
   if (towerType === "laser") {
     return {

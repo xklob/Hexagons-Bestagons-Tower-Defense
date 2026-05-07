@@ -10,6 +10,7 @@ import type {
   AuthoredMapDefinition,
   BoardTileSnapshot,
   MapGenerationSettings,
+  RegularTowerTypeId,
   RunSnapshot,
   TileId,
   TowerCatalogEntrySnapshot,
@@ -63,6 +64,7 @@ export interface CommandShellCallbacks {
   buildSelectedTower(): void;
   upgradeSelectedTower(): void;
   sellSelectedTower(): void;
+  convertSelectedWall(targetTowerType: RegularTowerTypeId): void;
   chooseTowerTargetMode(mode: TowerTargetMode): void;
   chooseTowerType(towerType: TowerTypeId): void;
   chooseMapShape(shape: MapGenerationSettings["shape"]): void;
@@ -103,6 +105,7 @@ export interface CommandShellAction {
   label: string;
   enabled: boolean;
   variant: "primary" | "secondary" | "danger";
+  targetTowerType?: RegularTowerTypeId;
 }
 
 /** Presentation-ready tower catalog entry for build trays and build dialogs. */

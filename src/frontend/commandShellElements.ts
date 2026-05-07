@@ -5,7 +5,7 @@
  * this module owns the static element shapes, labels, and data attributes.
  */
 
-import type { MapShape, TowerTargetMode, TowerTypeId } from "../index.js";
+import type { MapShape, RegularTowerTypeId, TowerTargetMode, TowerTypeId } from "../index.js";
 import type {
   CommandShellSection,
   CommandShellStat,
@@ -181,9 +181,11 @@ export function createStatusChip(label: string, value: string): HTMLElement {
   return element("span", "status-chip", [document.createTextNode(`${label} `), createText("strong", value)]);
 }
 
-export function createActionButton(action: { id: string; label: string; enabled: boolean; variant: string }): HTMLElement {
+export function createActionButton(action: { id: string; label: string; enabled: boolean; variant: string; targetTowerType?: RegularTowerTypeId }): HTMLElement {
   const className = action.variant === "danger" ? "danger-action" : action.variant === "primary" ? "primary-action" : "secondary-action";
-  return createButton(className, action.label, action.id, action.enabled);
+  const data = action.targetTowerType ? { targetTowerType: action.targetTowerType } : {};
+
+  return createButton(className, action.label, action.id, action.enabled, false, data);
 }
 
 export function createIconButton(label: string, action: string, iconClass: string, enabled: boolean, active = false): HTMLElement {
@@ -239,7 +241,13 @@ export function parseEditorTool(value: string | undefined): EditorTool | null {
 }
 
 export function parseTowerType(value: string | undefined): TowerTypeId | null {
-  return value === "basic" || value === "laser" || value === "missile" || value === "boost" ? value : null;
+  return value === "basic" || value === "laser" || value === "missile" || value === "boost" || value === "wall" ? value : null;
+}
+
+export function parseRegularTowerType(value: string | undefined): RegularTowerTypeId | null {
+  const towerType = parseTowerType(value);
+
+  return towerType && towerType !== "wall" ? towerType : null;
 }
 
 export function parseTargetMode(value: string | undefined): TowerTargetMode | null {

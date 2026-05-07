@@ -6,11 +6,17 @@
  * without accidentally mutating live simulation data.
  */
 
-import { DEFAULT_GAME_CONTENT, getWaveDefinition, getWaveEnemyCount, type WaveDefinition } from "./content.js";
+import {
+  DEFAULT_GAME_CONTENT,
+  REGULAR_TOWER_TYPES,
+  getWaveDefinition,
+  getWaveEnemyCount,
+  type WaveDefinition
+} from "./content.js";
 import { getActiveSupportShieldTotals } from "./enemyShields.js";
-import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "./towerEconomy.js";
+import { calculateTowerSellRefund, calculateWallConversionCost, getNextTowerUpgradeCost } from "./towerEconomy.js";
 import { cloneTowerTargeting } from "./towerTargeting.js";
-import { getEffectiveFireRate, getTowerLevelStats, TOWER_MAX_LEVEL } from "./towerStats.js";
+import { getEffectiveFireRate, getTowerLevelStats, getTowerMaxLevel } from "./towerStats.js";
 import type {
   BoardTileSnapshot,
   BoardMapSource,
@@ -21,6 +27,7 @@ import type {
   ProjectileSnapshot,
   RunSnapshot,
   TowerCatalogEntrySnapshot,
+  TowerConversionOptionSnapshot,
   TowerSnapshot,
   TowerUpgradePreviewSnapshot,
   WaveCompositionEntrySnapshot,
@@ -208,7 +215,7 @@ function toTowerSnapshot(tower: GameState["towers"][number], state: GameState): 
     tileId: tower.tileId,
     position: { ...tower.position },
     level: tower.level,
-    maxLevel: TOWER_MAX_LEVEL,
+    maxLevel: getTowerMaxLevel(tower.towerType),
     totalInvested: tower.totalInvested,
     range: tower.range,
     fireRate: tower.fireRate,
@@ -226,8 +233,29 @@ function toTowerSnapshot(tower: GameState["towers"][number], state: GameState): 
     upgradeCost,
     canAffordUpgrade: upgradeCost !== null && state.player.money >= upgradeCost,
     nextUpgradePreview: buildNextUpgradePreview(tower, state.towers),
+    conversionOptions: buildConversionOptions(tower, state),
     targeting: cloneTowerTargeting(tower.targeting)
   };
+}
+
+/** Builds wall conversion options from backend economy rules and current money. */
+function buildConversionOptions(
+  tower: GameState["towers"][number],
+  state: GameState
+): TowerConversionOptionSnapshot[] {
+  if (tower.towerType !== "wall") {
+    return [];
+  }
+
+  return REGULAR_TOWER_TYPES.map((targetTowerType) => {
+    const cost = calculateWallConversionCost(tower.totalInvested, targetTowerType);
+
+    return {
+      targetTowerType,
+      cost,
+      canAfford: state.player.money >= cost
+    };
+  });
 }
 
 /** Builds the next-level preview shown by occupied-tower inspection UI. */

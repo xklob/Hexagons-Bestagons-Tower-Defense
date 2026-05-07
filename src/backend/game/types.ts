@@ -15,10 +15,13 @@ export type EntityId = string;
 export type TileId = string;
 
 /** Supported tower catalog entries for the current simulation slice. */
-export type TowerTypeId = "basic" | "laser" | "missile" | "boost";
+export type TowerTypeId = "basic" | "laser" | "missile" | "boost" | "wall";
+
+/** Tower ids that can attack or support after direct builds or wall conversion. */
+export type RegularTowerTypeId = Exclude<TowerTypeId, "wall">;
 
 /** High-level behavior family for one tower definition or placed tower. */
-export type TowerAttackKind = "bullet" | "laser" | "missile" | "boost";
+export type TowerAttackKind = "bullet" | "laser" | "missile" | "boost" | "wall";
 
 /** Projectile behavior families that can travel through the simulation. */
 export type ProjectileKind = "bullet" | "missile";
@@ -188,12 +191,18 @@ export interface BoostAttackDefinition {
   fireRateMultiplier: number;
 }
 
+/** Non-attacking blocker behavior for cheap placed walls. */
+export interface WallAttackDefinition {
+  kind: "wall";
+}
+
 /** Complete attack behavior attached to a tower definition or placed tower. */
 export type TowerAttackDefinition =
   | BulletAttackDefinition
   | LaserAttackDefinition
   | MissileAttackDefinition
-  | BoostAttackDefinition;
+  | BoostAttackDefinition
+  | WallAttackDefinition;
 
 /** Per-placed-tower targeting settings used only by attacking towers. */
 export interface TowerTargetingState {
@@ -300,6 +309,11 @@ export type SimulationNoticeCode =
   | "upgradeRejectedMaxLevel"
   | "upgradeRejectedInsufficientMoney"
   | "upgradeRejectedRunTerminal"
+  | "convertRejectedInvalidTower"
+  | "convertRejectedNotWall"
+  | "convertRejectedInvalidTarget"
+  | "convertRejectedInsufficientMoney"
+  | "convertRejectedRunTerminal"
   | "targetingRejectedInvalidTower"
   | "targetingRejectedUnsupportedTower"
   | "targetingRejectedRunTerminal"
@@ -360,6 +374,14 @@ export interface UpgradeTowerCommand {
   commandId?: string;
 }
 
+/** Caller command requesting that a placed wall become one regular tower type. */
+export interface ConvertWallCommand {
+  type: "convertWall";
+  towerId: EntityId;
+  targetTowerType: RegularTowerTypeId;
+  commandId?: string;
+}
+
 /** Caller command requesting that one placed tower change its target-selection mode. */
 export interface SetTowerTargetModeCommand {
   type: "setTowerTargetMode";
@@ -374,6 +396,7 @@ export type GameCommand =
   | StartRunCommand
   | SellTowerCommand
   | UpgradeTowerCommand
+  | ConvertWallCommand
   | SetTowerTargetModeCommand;
 
 /** Copy-safe board tile view exposed in snapshots. */
@@ -442,7 +465,15 @@ export interface TowerSnapshot {
   upgradeCost: number | null;
   canAffordUpgrade: boolean;
   nextUpgradePreview: TowerUpgradePreviewSnapshot | null;
+  conversionOptions: TowerConversionOptionSnapshot[];
   targeting: TowerTargetingState | null;
+}
+
+/** Snapshot option describing one regular tower a selected wall can become. */
+export interface TowerConversionOptionSnapshot {
+  targetTowerType: RegularTowerTypeId;
+  cost: number;
+  canAfford: boolean;
 }
 
 /** Snapshot of the next upgrade level shown by renderer-side tower inspection UI. */

@@ -11,16 +11,22 @@ import { findPath } from "./pathing.js";
 import { isActiveEnemy, nextEntityId } from "./entities.js";
 import { pushNotice } from "./notices.js";
 import { startRun } from "./waves.js";
-import { getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
-import { calculateTowerSellRefund, getNextTowerUpgradeCost } from "../game/towerEconomy.js";
+import { REGULAR_TOWER_TYPES, getTowerDefinition, type TowerContentDefinition } from "../game/content.js";
+import {
+  calculateTowerSellRefund,
+  calculateWallConversionCost,
+  getNextTowerUpgradeCost
+} from "../game/towerEconomy.js";
 import { createDefaultTowerTargeting, isTowerTargetMode } from "../game/towerTargeting.js";
-import { getTowerLevelStats, TOWER_MAX_LEVEL } from "../game/towerStats.js";
+import { getTowerLevelStats, getTowerMaxLevel } from "../game/towerStats.js";
 import type {
   BoardState,
   BuildTowerCommand,
+  ConvertWallCommand,
   EntityId,
   GameCommand,
   GameState,
+  RegularTowerTypeId,
   SellTowerCommand,
   SetTowerTargetModeCommand,
   TileId,
@@ -44,6 +50,11 @@ export function applyCommand(state: GameState, command: GameCommand): void {
 
   if (command.type === "upgradeTower") {
     applyUpgradeTower(state, command);
+    return;
+  }
+
+  if (command.type === "convertWall") {
+    applyConvertWall(state, command);
     return;
   }
 
@@ -209,7 +220,7 @@ function applyUpgradeTower(state: GameState, command: UpgradeTowerCommand): void
     return;
   }
 
-  if (tower.level >= TOWER_MAX_LEVEL) {
+  if (tower.level >= getTowerMaxLevel(tower.towerType)) {
     pushNotice(state, "upgradeRejectedMaxLevel", command.commandId, undefined, command.towerId);
     return;
   }
@@ -236,6 +247,57 @@ function applyUpgradeTower(state: GameState, command: UpgradeTowerCommand): void
   tower.attack = cloneTowerAttack(nextLevelStats.attack);
   // The v1 upgrade is intentionally tactical: a paid upgrade readies the next shot immediately.
   tower.cooldownRemaining = 0;
+}
+
+/**
+ * Converts a cheap wall into one regular tower while preserving its tile.
+ *
+ * Conversion is an economy and tower-stat mutation only. The board is already
+ * blocked by the wall, so path versions, active enemy routes, projectiles, and
+ * combat effects are intentionally left unchanged.
+ */
+function applyConvertWall(state: GameState, command: ConvertWallCommand): void {
+  if (state.status === "won" || state.status === "lost") {
+    pushNotice(state, "convertRejectedRunTerminal", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  const tower = state.towers.find((candidate) => candidate.id === command.towerId);
+
+  if (!tower) {
+    pushNotice(state, "convertRejectedInvalidTower", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  if (tower.towerType !== "wall") {
+    pushNotice(state, "convertRejectedNotWall", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  if (!isRegularTowerType(command.targetTowerType)) {
+    pushNotice(state, "convertRejectedInvalidTarget", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  const conversionCost = calculateWallConversionCost(tower.totalInvested, command.targetTowerType);
+
+  if (state.player.money < conversionCost) {
+    pushNotice(state, "convertRejectedInsufficientMoney", command.commandId, undefined, command.towerId);
+    return;
+  }
+
+  const targetDefinition = getTowerDefinition(command.targetTowerType);
+  const targetStats = getTowerLevelStats(command.targetTowerType, 1);
+
+  state.player.money -= conversionCost;
+  tower.towerType = command.targetTowerType;
+  tower.level = 1;
+  tower.totalInvested = targetDefinition.cost;
+  tower.range = targetStats.range;
+  tower.fireRate = targetStats.fireRate;
+  tower.cooldownRemaining = 0;
+  tower.attack = cloneTowerAttack(targetStats.attack);
+  tower.targeting = targetStats.attack.kind === "boost" ? null : createDefaultTowerTargeting();
 }
 
 /** Changes how one attacking tower chooses among enemies already inside its range. */
@@ -283,6 +345,11 @@ function findTargetableTowerForCommand(
   return tower as TowerState & { targeting: TowerTargetingState };
 }
 
+/** Returns whether an unknown target id is a regular tower conversion target. */
+function isRegularTowerType(value: unknown): value is RegularTowerTypeId {
+  return typeof value === "string" && REGULAR_TOWER_TYPES.includes(value as RegularTowerTypeId);
+}
+
 /** Builds the concrete mutable tower state from a static tower definition. */
 function createTower(
   id: EntityId,
@@ -303,7 +370,9 @@ function createTower(
     fireRate: levelStats.fireRate,
     cooldownRemaining: 0,
     attack: cloneTowerAttack(levelStats.attack),
-    targeting: levelStats.attack.kind === "boost" ? null : createDefaultTowerTargeting()
+    targeting: levelStats.attack.kind === "boost" || levelStats.attack.kind === "wall"
+      ? null
+      : createDefaultTowerTargeting()
   };
 }
 

@@ -17,7 +17,13 @@ import {
   formatTowerType,
   formatWaveComposition
 } from "./commandShellFormatters.js";
-import { canBuildOnTile, canRetargetPlacedTower, canSellPlacedTower, canUpgradePlacedTower } from "./selection.js";
+import {
+  canBuildOnTile,
+  canConvertPlacedWall,
+  canRetargetPlacedTower,
+  canSellPlacedTower,
+  canUpgradePlacedTower
+} from "./selection.js";
 import type {
   CommandShellAction,
   CommandShellRenderState,
@@ -67,7 +73,7 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       return {
         kind: "tower",
         eyebrow: "Selected Tower",
-        title: `${formatTowerType(placedTower.towerType)} Tower`,
+        title: placedTower.towerType === "wall" ? "Wall" : `${formatTowerType(placedTower.towerType)} Tower`,
         meta: `Level ${placedTower.level}/${placedTower.maxLevel}`,
         stats: rowsToStats(buildPlacedTowerStatRows(placedTower, false, renderState.snapshot.board.tileRadius).slice(0, 6)),
         actions: buildTowerActions(renderState),
@@ -120,6 +126,24 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
   function buildTowerActions(renderState: CommandShellRenderState): CommandShellAction[] {
     if (!placedTower) {
       return [];
+    }
+
+    if (placedTower.towerType === "wall") {
+      return [
+        ...placedTower.conversionOptions.map((option) => ({
+          id: "convert-wall",
+          label: `${formatTowerType(option.targetTowerType)} -${option.cost}`,
+          enabled: canConvertPlacedWall(renderState.snapshot, placedTower, option.targetTowerType),
+          variant: "secondary" as const,
+          targetTowerType: option.targetTowerType
+        })),
+        {
+          id: "sell",
+          label: `Sell +${placedTower.sellRefund}`,
+          enabled: canSellPlacedTower(renderState.snapshot),
+          variant: "danger" as const
+        }
+      ];
     }
 
     return [

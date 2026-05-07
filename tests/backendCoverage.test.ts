@@ -332,8 +332,18 @@ function makeTower(id: string, towerType: TowerTypeId, position: Vec2, range: nu
     totalInvested: DEFAULT_GAME_CONTENT.towers[towerType].cost,
     range,
     cooldownRemaining: 0,
-    targeting: towerType === "boost" ? null : createDefaultTowerTargeting()
+    targeting: towerType === "boost" || towerType === "wall" ? null : createDefaultTowerTargeting()
   };
+
+  if (towerType === "wall") {
+    return {
+      ...base,
+      fireRate: 0,
+      attack: {
+        kind: "wall"
+      }
+    };
+  }
 
   if (towerType === "laser") {
     return {
