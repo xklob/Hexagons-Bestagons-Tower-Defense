@@ -158,6 +158,7 @@ function buildTowerCatalogSnapshot(state: GameState): TowerCatalogEntrySnapshot[
     projectileSpeed: "projectileSpeed" in tower.attack ? tower.attack.projectileSpeed : null,
     projectileRadius: "projectileRadius" in tower.attack ? tower.attack.projectileRadius : null,
     projectileMaxAge: "projectileMaxAge" in tower.attack ? tower.attack.projectileMaxAge : null,
+    projectileTurnRate: tower.attack.kind === "missile" ? tower.attack.projectileTurnRate : null,
     beamWidth: tower.attack.kind === "laser" ? tower.attack.beamWidth : null,
     splashRadius: tower.attack.kind === "missile" ? tower.attack.splashRadius : null,
     fireRateMultiplier: tower.attack.kind === "boost" ? tower.attack.fireRateMultiplier : null,
@@ -225,6 +226,7 @@ function toTowerSnapshot(tower: GameState["towers"][number], state: GameState): 
     projectileSpeed: "projectileSpeed" in tower.attack ? tower.attack.projectileSpeed : null,
     projectileRadius: "projectileRadius" in tower.attack ? tower.attack.projectileRadius : null,
     projectileMaxAge: "projectileMaxAge" in tower.attack ? tower.attack.projectileMaxAge : null,
+    projectileTurnRate: tower.attack.kind === "missile" ? tower.attack.projectileTurnRate : null,
     beamWidth: tower.attack.kind === "laser" ? tower.attack.beamWidth : null,
     splashRadius: tower.attack.kind === "missile" ? tower.attack.splashRadius : null,
     fireRateMultiplier: tower.attack.kind === "boost" ? tower.attack.fireRateMultiplier : null,
@@ -295,6 +297,7 @@ function toProjectileSnapshot(projectile: GameState["projectiles"][number]): Pro
   return {
     id: projectile.id,
     projectileType: projectile.projectileType,
+    targetEnemyId: projectile.targetEnemyId,
     position: { ...projectile.position },
     previousPosition: { ...projectile.previousPosition },
     velocity: { ...projectile.velocity },

@@ -13,18 +13,22 @@ Someone can see the feature working in tests, where missile velocity changes ove
 ## Progress
 
 - [x] (2026-05-06 15:50Z) Read GitHub issue #50. It is open, labeled `feature request`, and requests homing missile behavior with closest-enemy re-acquisition after the target dies.
-- [x] (2026-05-06 15:50Z) Inspected the current projectile implementation in `src/backend/simulation/combat.ts`, `src/backend/simulation/projectileAiming.ts`, `src/backend/game/types.ts`, `src/backend/game/content.ts`, `src/backend/game/snapshot.ts`, `src/frontend/boardRenderer.ts`, `src/frontend/hudFormatters.ts`, `PRODUCT.md`, `ARCHITECTURE.md`, and relevant tests.
+- [x] (2026-05-06 15:50Z) Inspected the current projectile implementation in `src/backend/simulation/combat.ts`, `src/backend/simulation/projectileAiming.ts`, `src/backend/game/types.ts`, `src/backend/game/content.ts`, `src/backend/game/snapshot.ts`, `src/frontend/boardRenderer.ts`, `src/frontend/commandShellFormatters.ts`, `PRODUCT.md`, `ARCHITECTURE.md`, and relevant tests.
 - [x] (2026-05-06 15:55Z) Clarified behavior with the user: missiles keep their launch target while it remains active, re-acquire the closest active enemy only after that target dies/leaks/disappears, use readable-arc tuning, and circle in place at maximum turn speed when no active target exists.
 - [x] (2026-05-06 15:58Z) Confirmed plan number `21` because another Codex instance is creating plan `20`.
 - [x] (2026-05-06 16:00Z) Created this ExecPlan as a planning artifact only. No implementation code has been changed.
-- [ ] Capture baseline browser screenshots and video before implementation.
-- [ ] Extend missile/projectile state and snapshot types for homing.
-- [ ] Add missile steering logic and wire it into the ordered simulation tick.
-- [ ] Tune missile content and update frontend stat formatting.
-- [ ] Add focused simulation, snapshot, formatter, and deterministic replay tests.
-- [ ] Update `PRODUCT.md` and `ARCHITECTURE.md`.
-- [ ] Capture after-implementation browser evidence and run screenshot review.
-- [ ] Run full validation and the required code-file line-count review.
+- [x] (2026-05-07 16:20Z) Ran `npm run coverage` before source edits. Baseline passed with 10 test files and 128 tests; headline coverage was 95.75% statements, 91.48% branches, 99.35% functions, and 95.66% lines.
+- [x] (2026-05-07 16:24Z) Captured baseline browser screenshots and video before source edits using Vite at `http://127.0.0.1:5173/?edhbTest=1`. Screenshots cover desktop 1440x900, narrow 900x720, and mobile 390x844; video records selecting/building a missile tower, starting the run, and reaching active missile fire.
+- [x] (2026-05-07 16:30Z) Extended missile/projectile state and public snapshots with missile turn rate and live projectile target ids.
+- [x] (2026-05-07 16:30Z) Added `src/backend/simulation/projectileSteering.ts` and wired steering into `Simulation.tick` after combat-effect aging and before ready towers fire.
+- [x] (2026-05-07 16:30Z) Tuned missile content to 140 world units per second with 4 radians per second turn rate, and added command-shell turn-rate stat formatting.
+- [x] (2026-05-07 16:31Z) Added focused simulation, snapshot, formatter, and deterministic replay tests; focused Vitest subset passed with 5 files and 100 tests, then full `npm run test:unit` passed with 10 files and 134 tests.
+- [x] (2026-05-07 16:32Z) Updated `PRODUCT.md` and `ARCHITECTURE.md` for homing missiles, projectile steering, snapshot fields, and frontend turn-rate display.
+- [x] (2026-05-07 16:36Z) Captured after-implementation browser screenshots and video using the same desktop, narrow, and mobile active-missile states, plus extra mobile scrolled-state captures for the new turn-rate row.
+- [x] (2026-05-07 16:38Z) Ran screenshot review over before/after artifacts. No blocking visible regressions were found; the new desktop, narrow, and mobile turn-rate rows fit without clipping or overlap.
+- [x] (2026-05-07 16:42Z) Initial `npm run validate` exposed a flaky Playwright helper that could miss a short enemy-on-buildable-tile window. Hardened the helper to poll in the browser and pause immediately through the real DOM button.
+- [x] (2026-05-07 16:45Z) Reran validation and coverage. `npm run validate`, `npm run coverage:check`, and `git diff --check` passed. Final coverage was 95.7% statements, 91.36% branches, 99.36% functions, and 95.6% lines.
+- [x] (2026-05-07 16:46Z) Ran the required code-file line-count review. No hand-written non-test file exceeded its threshold; `src/backend/game/types.ts` is close at 595 lines, so this plan records a follow-up split recommendation without implementing it.
 
 ## Surprises & Discoveries
 
@@ -39,6 +43,21 @@ Someone can see the feature working in tests, where missile velocity changes ove
 
 - Observation: This is frontend-visible because projectile paths are rendered in the Pixi board, but it is not a substantial UI design or layout change.
   Evidence: `src/frontend/boardRenderer.ts` already draws projectile trails from snapshot `previousPosition` to `position`; curved movement should become visible through changed simulation snapshots without a new UI mockup direction.
+
+- Observation: The planning artifact predated the current explicit requirement to capture Vitest coverage before implementation.
+  Evidence: `PLANS.md` and `AGENTS.md` now require `npm run coverage` before and after ExecPlan-driven code changes, so implementation must begin with a recorded coverage baseline before source edits.
+
+- Observation: `agent-browser` is not installed as a global command in this checkout environment, but the same workflow is available through `npx --yes agent-browser`.
+  Evidence: `agent-browser skills get core` failed with `/bin/bash: line 1: agent-browser: command not found`; `npx --yes agent-browser skills get core` loaded the current core workflow successfully.
+
+- Observation: The current frontend stat formatter file is `src/frontend/commandShellFormatters.ts`, not `src/frontend/hudFormatters.ts`.
+  Evidence: Implementation added the missile turn-rate display to `buildTowerStatRows` and `buildPlacedTowerStatRows` in `src/frontend/commandShellFormatters.ts`; `rg --files src/frontend | rg hudFormatters` found no such file.
+
+- Observation: The existing Playwright helper for finding an enemy-occupied buildable tile could miss the short valid state window under validation timing.
+  Evidence: The first `npm run validate` failed in `tests/e2e/frontend-workflows.spec.ts` while waiting for that state. A reproduction showed an enemy occupied a buildable tile at tick 127, but the old helper polled through Node every 50 ms and paused after a separate round trip. The helper now polls through `window.__EDHB_TEST__.readState()` in the browser and clicks the real Pause button as soon as the state appears; `npm run test:e2e` then passed 6 tests.
+
+- Observation: The final line-count review found `src/backend/game/types.ts` close to the 600-line preference but still under it.
+  Evidence: The final review reported `src/backend/game/types.ts` at 595 lines, with the new `src/backend/simulation/projectileSteering.ts` at 123 lines and no hand-written non-test TypeScript/JavaScript file above 600 lines. A future type split is recommended before the next feature that adds fields to `types.ts`, but no unapproved refactor was performed in this plan.
 
 ## Decision Log
 
@@ -76,7 +95,11 @@ Someone can see the feature working in tests, where missile velocity changes ove
 
 ## Outcomes & Retrospective
 
-Not started. This ExecPlan records the approved implementation direction and is ready for a future implementation pass. No code, docs, tests, screenshots, videos, or runtime behavior have been changed yet.
+Complete. Missile towers now launch with route-aware lead, then live missiles steer toward sticky targets, re-acquire the closest active enemy when the stored target is gone, and loiter by turning when no active target exists. Bullets remain fixed-velocity projectiles. Swept projectile collision and missile splash remain the damage authority.
+
+Snapshots now expose missile turn rate on tower catalog and placed tower records, plus live projectile target ids. The command shell displays missile turn rate as degrees per second. `PRODUCT.md` and `ARCHITECTURE.md` now describe the current homing behavior, `src/backend/simulation/projectileSteering.ts`, tick-order placement, and new snapshot fields.
+
+Validation passed with `npm run validate`, `npm run coverage:check`, and `git diff --check`. Browser evidence exists under `plans/21-homing-missiles/screenshots/` and `plans/21-homing-missiles/videos/`. Screenshot review found no blocking visible regressions. The only maintainability follow-up is a recommendation to split or reorganize `src/backend/game/types.ts` before future type-heavy features, because it is at 595 lines against the 600-line preference.
 
 ## Context and Orientation
 
@@ -92,7 +115,7 @@ Missile behavior currently spans these files:
 - `src/backend/simulation/combat.ts` creates projectiles, moves projectiles, resolves swept projectile collision, applies missile splash, applies damage and rewards, and cleans up entities.
 - `src/backend/game/snapshot.ts` copies projectile and tower stats into public snapshots.
 - `src/frontend/boardRenderer.ts` draws projectile trails and bodies from snapshot positions.
-- `src/frontend/hudFormatters.ts` formats tower catalog and placed-tower projectile stats.
+- `src/frontend/commandShellFormatters.ts` formats tower catalog and placed-tower projectile stats.
 
 Plain-language terms used in this plan:
 
@@ -110,7 +133,7 @@ Plain-language terms used in this plan:
 
 ## Plan of Work
 
-Begin with evidence, not code. Confirm the working tree and branch, start the Vite frontend, load the `agent-browser` workflow with `agent-browser skills get core`, then capture baseline desktop, narrow, and mobile screenshots plus one short video showing the current straight missile behavior. Save baseline artifacts under `plans/21-homing-missiles/screenshots/` and `plans/21-homing-missiles/videos/`. If browser automation cannot reliably build or observe a missile tower at one viewport, record the limitation in `Surprises & Discoveries` and still capture the closest active-projectile evidence available.
+Begin with evidence, not code. Confirm the working tree and branch, run `npm run coverage` and record headline line, function, branch, and statement percentages, start the Vite frontend, load the `agent-browser` workflow with `agent-browser skills get core`, then capture baseline desktop, narrow, and mobile screenshots plus one short video showing the current straight missile behavior. Save baseline artifacts under `plans/21-homing-missiles/screenshots/` and `plans/21-homing-missiles/videos/`. If browser automation cannot reliably build or observe a missile tower at one viewport, record the limitation in `Surprises & Discoveries` and still capture the closest active-projectile evidence available.
 
 Extend the data model in `src/backend/game/types.ts`. Add `projectileTurnRate: number` to `MissileAttackDefinition`; the unit is radians per second. Add `targetEnemyId: EntityId | null` and `turnRate: number | null` to `ProjectileState`; bullet projectiles use `null` for both fields and missile projectiles use the target id and missile turn rate from launch time. Add `projectileTurnRate: number | null` to `TowerSnapshot` and `TowerCatalogEntrySnapshot`. Add `targetEnemyId: EntityId | null` to `ProjectileSnapshot`. Keep these additions minimal because `types.ts` is already near the 600-line preference.
 
@@ -124,7 +147,7 @@ Wire steering into `src/backend/simulation/Simulation.ts`. Import `steerHomingPr
 
 Update snapshots in `src/backend/game/snapshot.ts`. `buildTowerCatalogSnapshot` and `toTowerSnapshot` should expose `projectileTurnRate` for missile attacks and `null` for non-missile attacks. `toProjectileSnapshot` should copy `targetEnemyId`. The frontend can then inspect current missile target state without importing backend internals.
 
-Update frontend formatting in `src/frontend/hudFormatters.ts`. Missile tower catalog rows and placed missile tower stat rows should add a compact turn-rate row after speed, formatted from radians per second into degrees per second with a short label such as `Turn` and value such as `229 deg/s`. Add a small formatter helper if that keeps repeated code readable. Do not add a new panel, icon, control, or layout direction; this is only a stat-row addition.
+Update frontend formatting in `src/frontend/commandShellFormatters.ts`. Missile tower catalog rows and placed missile tower stat rows should add a compact turn-rate row after speed, formatted from radians per second into degrees per second with a short label such as `Turn` and value such as `229 deg/s`. Add a small formatter helper if that keeps repeated code readable. Do not add a new panel, icon, control, or layout direction; this is only a stat-row addition.
 
 Update tests. Add focused tests near the existing projectile-leading and free-projectile collision coverage in `tests/simulation.test.ts`. Tests should cover sticky target retention when a closer enemy exists, closest re-acquisition after the stored target is dead or reached the goal, clockwise targetless loiter, turn-rate clamping, missile snapshot target ids, and deterministic replay. Update existing content snapshot expectations for missile speed and turn rate. Add or update frontend formatter tests in `tests/frontendHelpers.test.ts` so missile tower rows include the turn-rate display.
 
@@ -140,7 +163,13 @@ Finish with validation and evidence. Run focused tests during development, then 
 
    The expected clean starting point is a branch line plus no file entries. If unrelated user changes exist, do not revert them. Work around them or pause only if they block this plan.
 
-2. Create baseline evidence before editing source files. From `/home/caleb/EDHB`, run:
+2. Run Vitest coverage before editing source files:
+
+       npm run coverage
+
+   Record the headline line, function, branch, and statement percentages in `Progress` or `Artifacts and Notes`. Compare these values against the final `npm run coverage` result before calling the plan complete.
+
+3. Create baseline evidence before editing source files. From `/home/caleb/EDHB`, run:
 
        agent-browser skills get core
        npm run dev
@@ -154,9 +183,9 @@ Finish with validation and evidence. Run focused tests during development, then 
 
    Record viewport sizes, browser URL, and any limitations in `Progress` and `Surprises & Discoveries`.
 
-3. Edit `src/backend/game/types.ts` with the exact field additions described in `Plan of Work`. Document units for `projectileTurnRate` and `turnRate` in comments.
+4. Edit `src/backend/game/types.ts` with the exact field additions described in `Plan of Work`. Document units for `projectileTurnRate` and `turnRate` in comments.
 
-4. Edit `src/backend/game/content.ts` so missile attack content is:
+5. Edit `src/backend/game/content.ts` so missile attack content is:
 
        kind: "missile"
        damage: 16
@@ -166,17 +195,17 @@ Finish with validation and evidence. Run focused tests during development, then 
        projectileTurnRate: 4
        splashRadius: 44
 
-5. Edit `src/backend/simulation/combat.ts` so projectile creation stores `targetEnemyId` and `turnRate` for all projectiles, with missile-specific values only for missile attacks.
+6. Edit `src/backend/simulation/combat.ts` so projectile creation stores `targetEnemyId` and `turnRate` for all projectiles, with missile-specific values only for missile attacks.
 
-6. Add `src/backend/simulation/projectileSteering.ts` with file header, exported `steerHomingProjectiles`, and private helpers for active target lookup, closest active enemy selection, angle clamping, vector rotation, and speed calculation. Use existing vector helpers where they fit; add local helpers for cross product and rotation rather than changing `src/backend/math/vector.ts` unless the implementation clearly becomes duplicated elsewhere.
+7. Add `src/backend/simulation/projectileSteering.ts` with file header, exported `steerHomingProjectiles`, and private helpers for active target lookup, closest active enemy selection, angle clamping, vector rotation, and speed calculation. Use existing vector helpers where they fit; add local helpers for cross product and rotation rather than changing `src/backend/math/vector.ts` unless the implementation clearly becomes duplicated elsewhere.
 
-7. Edit `src/backend/simulation/Simulation.ts` to import and call `steerHomingProjectiles(state, dt)` after `ageCombatEffects(state, dt)` and before `fireReadyTowers(state)`.
+8. Edit `src/backend/simulation/Simulation.ts` to import and call `steerHomingProjectiles(state, dt)` after `ageCombatEffects(state, dt)` and before `fireReadyTowers(state)`.
 
-8. Edit `src/backend/game/snapshot.ts` to copy `projectileTurnRate` and `targetEnemyId` into snapshots.
+9. Edit `src/backend/game/snapshot.ts` to copy `projectileTurnRate` and `targetEnemyId` into snapshots.
 
-9. Edit `src/frontend/hudFormatters.ts` so missile catalog and placed-tower stat rows include turn rate in degrees per second. If the formatting helper is exported or behaviorally meaningful, cover it in `tests/frontendHelpers.test.ts`.
+10. Edit `src/frontend/commandShellFormatters.ts` so missile catalog and placed-tower stat rows include turn rate in degrees per second. If the formatting helper is exported or behaviorally meaningful, cover it in `tests/frontendHelpers.test.ts`.
 
-10. Add or update tests. Run the focused unit suite from `/home/caleb/EDHB`:
+11. Add or update tests. Run the focused unit suite from `/home/caleb/EDHB`:
 
        npm run test:unit -- tests/simulation.test.ts
 
@@ -184,9 +213,9 @@ Finish with validation and evidence. Run focused tests during development, then 
 
        npm run test:unit
 
-11. Update `PRODUCT.md` and `ARCHITECTURE.md` to match the implemented behavior.
+12. Update `PRODUCT.md` and `ARCHITECTURE.md` to match the implemented behavior.
 
-12. Run full validation from `/home/caleb/EDHB`:
+13. Run full validation from `/home/caleb/EDHB`:
 
        npm run validate
 
@@ -200,22 +229,28 @@ Finish with validation and evidence. Run focused tests during development, then 
 
    The exact test count may increase after new coverage.
 
-13. Capture after-implementation evidence using the same interaction points and viewport sizes:
+14. Capture after-implementation evidence using the same interaction points and viewport sizes:
 
        plans/21-homing-missiles/screenshots/after-desktop-active-missiles.png
        plans/21-homing-missiles/screenshots/after-narrow-active-missiles.png
        plans/21-homing-missiles/screenshots/after-mobile-active-missiles.png
        plans/21-homing-missiles/videos/after-active-missiles.webm
 
-14. Use `.agents/skills/review-ui-screenshots/SKILL.md` to review before and after artifacts. Record inspected paths and findings in this ExecPlan. Fix blocking regressions such as stat text clipping, HUD overlap, unreadable turn-rate copy, missing projectile trails, or unexpected layout shifts before continuing.
+15. Use `.agents/skills/review-ui-screenshots/SKILL.md` to review before and after artifacts. Record inspected paths and findings in this ExecPlan. Fix blocking regressions such as stat text clipping, HUD overlap, unreadable turn-rate copy, missing projectile trails, or unexpected layout shifts before continuing.
 
-15. Run the line-count review from `/home/caleb/EDHB`:
+16. Rerun Vitest coverage near the end:
+
+       npm run coverage
+
+   Compare the headline line, function, branch, and statement percentages against the baseline from step 2. If any headline metric drops by 2 percentage points or more without a clear explanation, or if the changed missile behavior has weaker coverage than expected, add or strengthen tests before completion.
+
+17. Run the line-count review from `/home/caleb/EDHB`:
 
        { rg --files src dev scripts -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.mjs' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
 
    Record the largest files and changed non-test files in `Surprises & Discoveries` or `Outcomes & Retrospective`. If any hand-written non-test code file is over 600 lines, or if a changed non-test file is close enough that the next related feature is likely to make it hard to understand, recommend a concrete split or helper extraction and stop for user approval before implementing that follow-up. Test files may exceed 600 lines and do not trigger a refactor recommendation by themselves.
 
-16. Update `Progress`, `Decision Log`, `Surprises & Discoveries`, and `Outcomes & Retrospective` so the plan is truthful at completion.
+18. Update `Progress`, `Decision Log`, `Surprises & Discoveries`, and `Outcomes & Retrospective` so the plan is truthful at completion.
 
 ## Validation and Acceptance
 
@@ -234,6 +269,7 @@ The implementation is acceptable when all of these are true:
 - `ARCHITECTURE.md` describes the new steering module, tick-order placement, and projectile flow accurately.
 - Focused and full validation pass with `npm run validate`.
 - Before and after browser artifacts exist under `plans/21-homing-missiles/`, and screenshot review finds no blocking visible regressions.
+- Vitest coverage is recorded before and after implementation, with any significant unexplained drop addressed through tests before completion.
 - The code-file line-count review is recorded, with no unapproved refactor, split, or dependency addition performed.
 
 Specific test scenarios to include:
@@ -263,26 +299,74 @@ Issue #50 text, captured during planning:
 
 Baseline artifact paths to create before implementation:
 
-    plans/21-homing-missiles/screenshots/before-desktop-active-missiles.png
-    plans/21-homing-missiles/screenshots/before-narrow-active-missiles.png
-    plans/21-homing-missiles/screenshots/before-mobile-active-missiles.png
-    plans/21-homing-missiles/videos/before-active-missiles.webm
+    plans/21-homing-missiles/screenshots/before-desktop-active-missiles.png (1440x900, paused active run with a missile projectile visible)
+    plans/21-homing-missiles/screenshots/before-narrow-active-missiles.png (900x720, same paused active run after responsive resize)
+    plans/21-homing-missiles/screenshots/before-mobile-active-missiles.png (390x844, same paused active run after responsive resize)
+    plans/21-homing-missiles/videos/before-active-missiles.webm (1440x900 workflow: select missile tower, build on `-1,0`, start, observe active missile fire)
 
 After artifact paths to create after implementation:
 
-    plans/21-homing-missiles/screenshots/after-desktop-active-missiles.png
-    plans/21-homing-missiles/screenshots/after-narrow-active-missiles.png
-    plans/21-homing-missiles/screenshots/after-mobile-active-missiles.png
-    plans/21-homing-missiles/videos/after-active-missiles.webm
+    plans/21-homing-missiles/screenshots/after-desktop-active-missiles.png (1440x900, paused active run with curved missile velocity and `Turn 229 deg/s` visible)
+    plans/21-homing-missiles/screenshots/after-narrow-active-missiles.png (900x720, same paused active run after responsive resize)
+    plans/21-homing-missiles/screenshots/after-mobile-active-missiles.png (390x844, active run at default mobile panel scroll)
+    plans/21-homing-missiles/screenshots/after-mobile-stats-missile.png (390x844, mobile panel scrolled into tower stat area)
+    plans/21-homing-missiles/screenshots/after-mobile-turn-stat-missile.png (390x844, mobile panel scrolled to show `Turn 229 deg/s`)
+    plans/21-homing-missiles/videos/after-active-missiles.webm (1440x900 workflow: select missile tower, build on `-1,0`, start, observe a steered active missile)
 
 Planning-time line-count note:
 
     src/backend/simulation/combat.ts: 373 lines
     src/backend/game/types.ts: 567 lines
     src/backend/game/snapshot.ts: 303 lines
-    src/frontend/hudRenderer.ts: 355 lines
-    src/frontend/hudFormatters.ts: 309 lines
+    src/frontend/commandShell.ts: 355 lines
+    src/frontend/commandShellFormatters.ts: 309 lines
     tests/simulation.test.ts: 1749 lines, allowed because tests are exempt from the 600-line refactor trigger
+
+Pre-implementation Vitest coverage baseline captured on 2026-05-07 before source edits:
+
+    npm run coverage
+    Test Files  10 passed (10)
+    Tests       128 passed (128)
+    Statements  95.75%
+    Branches    91.48%
+    Functions   99.35%
+    Lines       95.66%
+
+Screenshot UX Review:
+
+    Reviewed before and after screenshots at 1440x900 desktop, 900x720 narrow, and 390x844 mobile, plus after-only mobile scrolled stat captures for the new turn row. Inspected board, route, enemies, projectile visibility, tower selection, command panels, tower stat grids, notice strips, run controls, tower deck, and mobile bottom navigation. No blocking regressions were found. The new `Turn 229 deg/s` row fits in the desktop and narrow stat grids and remains readable in the mobile scrolled stat view. The default mobile active screenshot does not show the stat grid because the selected-tower panel is scrollable; the added scrolled captures cover that state. Deferred issues: none for this plan.
+
+Final validation:
+
+    npm run validate
+    Typecheck passed.
+    Vitest passed: 10 test files, 134 tests.
+    Tooling tests passed: 10 tests.
+    Playwright passed: 6 tests.
+    Package build passed.
+    Frontend build passed.
+
+    npm run coverage:check
+    Test Files  10 passed (10)
+    Tests       134 passed (134)
+    Statements  95.7%
+    Branches    91.36%
+    Functions   99.36%
+    Lines       95.6%
+    Coverage gates passed for src/frontend, src/backend, and src.
+
+    git diff --check
+    passed with no whitespace errors
+
+Final line-count review:
+
+    src/frontend/styles.css: 1016 lines, below the 2000-line CSS threshold.
+    src/backend/game/types.ts: 595 lines, below but close to the 600-line non-test TypeScript preference.
+    src/frontend/gameApp.ts: 547 lines.
+    src/frontend/boardRenderer.ts: 512 lines.
+    src/backend/simulation/projectileSteering.ts: 123 lines.
+
+Recommendation: split or reorganize `src/backend/game/types.ts` before approving the next type-heavy feature that would add more public state or snapshot fields. A likely split would move command types, mutable state types, and snapshot DTOs into focused files while preserving the public barrel exports. This follow-up was not implemented because the current file remains under the threshold and the repo rules require explicit approval for the extra refactor.
 
 ## Interfaces and Dependencies
 
@@ -332,3 +416,6 @@ Private helper names may vary, but the module should contain these responsibilit
 ## Revision Notes
 
 - 2026-05-06: Initial ExecPlan written from issue #50, local repo inspection, and user decisions. The plan intentionally stops before implementation.
+- 2026-05-07: Implementation review added the required pre- and post-implementation Vitest coverage comparison steps because current repo planning rules require them for ExecPlan-driven code changes.
+- 2026-05-07: Implementation corrected the frontend formatter path from `src/frontend/hudFormatters.ts` to `src/frontend/commandShellFormatters.ts` after current repo inspection showed that command-shell formatter owns tower stat copy.
+- 2026-05-07: Implementation completed homing missile behavior, docs, tests, browser evidence, screenshot review, validation, coverage gates, and line-count review. It also recorded the `src/backend/game/types.ts` follow-up split recommendation without implementing that unapproved refactor.

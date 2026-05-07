@@ -217,9 +217,13 @@ function buildBusySnapshot(): RunSnapshot {
       {
         id: "projectile-test",
         projectileType: "missile",
+        targetEnemyId: "enemy-drone",
         previousPosition: { x: 0, y: 0 },
         position: { x: 12, y: 8 },
-        radius: 2
+        velocity: { x: 12, y: 8 },
+        radius: 2,
+        splashRadius: 44,
+        destroyed: false
       }
     ],
     combatEffects: [

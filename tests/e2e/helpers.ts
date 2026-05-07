@@ -104,14 +104,14 @@ export async function findEnemyOccupiedBuildableTile(page: Page): Promise<string
   return enemy.currentTileId;
 }
 
+/** Pauses the running UI on a buildable tile currently occupied by an active enemy. */
 export async function pauseOnEnemyOccupiedBuildableTile(page: Page): Promise<string> {
   const deadline = Date.now() + 5000;
 
   while (Date.now() < deadline) {
-    const tileId = await maybeFindEnemyOccupiedBuildableTile(page);
+    const tileId = await pauseAtNextEnemyOccupiedBuildableTile(page, deadline - Date.now());
 
     if (tileId) {
-      await clickAction(page, "pause");
       await expect.poll(async () => (await readState(page)).paused).toBe(true);
 
       if (await enemyStillOccupiesTile(page, tileId)) {
@@ -128,12 +128,36 @@ export async function pauseOnEnemyOccupiedBuildableTile(page: Page): Promise<str
   throw new Error("No enemy-occupied buildable tile was available in the current browser snapshot.");
 }
 
-async function maybeFindEnemyOccupiedBuildableTile(page: Page): Promise<string | null> {
-  try {
-    return await findEnemyOccupiedBuildableTile(page);
-  } catch {
-    return null;
-  }
+/** Polls in the browser so the short enemy-on-buildable-tile window is paused immediately. */
+async function pauseAtNextEnemyOccupiedBuildableTile(page: Page, timeoutMs: number): Promise<string | null> {
+  return page.evaluate(
+    async (timeout) =>
+      new Promise<string | null>((resolve) => {
+        const deadline = performance.now() + timeout;
+        const timer = window.setInterval(() => {
+          const state = window.__EDHB_TEST__!.readState();
+          const tilesById = new Map(state.snapshot.board.tiles.map((tile) => [tile.id, tile]));
+          const enemy = state.snapshot.enemies.find((candidate) => {
+            const tile = tilesById.get(candidate.currentTileId);
+
+            return !candidate.dead && !candidate.reachedGoal && tile?.buildable === true && tile.blocked === false;
+          });
+
+          if (enemy) {
+            document.querySelector<HTMLButtonElement>('button[data-action="pause"]')?.click();
+            window.clearInterval(timer);
+            resolve(enemy.currentTileId);
+            return;
+          }
+
+          if (performance.now() >= deadline) {
+            window.clearInterval(timer);
+            resolve(null);
+          }
+        }, 16);
+      }),
+    Math.max(0, timeoutMs)
+  );
 }
 
 async function enemyStillOccupiesTile(page: Page, tileId: string): Promise<boolean> {

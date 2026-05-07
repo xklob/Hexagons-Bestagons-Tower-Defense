@@ -20,6 +20,7 @@ import {
 } from "./combat.js";
 import { nextEntityId } from "./entities.js";
 import { moveEnemies } from "./enemyMovement.js";
+import { steerHomingProjectiles } from "./projectileSteering.js";
 import { updateRunStatus } from "./runStatus.js";
 import { pruneExpiredSupportShieldGrants, updateSupportShieldGrants } from "./supportShields.js";
 import { applyCommand } from "./towerCommands.js";
@@ -48,6 +49,7 @@ export class Simulation {
     updateSupportShieldGrants(state);
     updateTowerCooldowns(state, dt);
     ageCombatEffects(state, dt);
+    steerHomingProjectiles(state, dt);
     fireReadyTowers(state);
     moveProjectiles(state, dt);
     resolveProjectileCollisions(state);

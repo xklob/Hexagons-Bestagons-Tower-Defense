@@ -182,6 +182,8 @@ export interface MissileAttackDefinition {
   projectileSpeed: number;
   projectileRadius: number;
   projectileMaxAge: number;
+  /** Maximum missile steering angle in radians per second after launch. */
+  projectileTurnRate: number;
   splashRadius: number;
 }
 
@@ -224,14 +226,18 @@ export interface TowerState {
   targeting: TowerTargetingState | null;
 }
 
-/** Free-moving projectile record; shots are not homing once created. */
+/** Free-moving projectile record used by projectile movement, steering, collision, and cleanup. */
 export interface ProjectileState {
   id: EntityId;
   sourceTowerId: EntityId;
   projectileType: ProjectileKind;
+  /** Sticky enemy id for homing missiles; bullets use null because they never steer after launch. */
+  targetEnemyId: EntityId | null;
   position: Vec2;
   previousPosition: Vec2;
   velocity: Vec2;
+  /** Per-projectile maximum steering angle in radians per second; bullets use null. */
+  turnRate: number | null;
   radius: number;
   damage: number;
   age: number;
@@ -457,6 +463,7 @@ export interface TowerSnapshot {
   projectileSpeed: number | null;
   projectileRadius: number | null;
   projectileMaxAge: number | null;
+  projectileTurnRate: number | null;
   beamWidth: number | null;
   splashRadius: number | null;
   fireRateMultiplier: number | null;
@@ -491,6 +498,7 @@ export interface TowerUpgradePreviewSnapshot {
 export interface ProjectileSnapshot {
   id: EntityId;
   projectileType: ProjectileKind;
+  targetEnemyId: EntityId | null;
   position: Vec2;
   previousPosition: Vec2;
   velocity: Vec2;
@@ -534,6 +542,7 @@ export interface TowerCatalogEntrySnapshot {
   projectileSpeed: number | null;
   projectileRadius: number | null;
   projectileMaxAge: number | null;
+  projectileTurnRate: number | null;
   beamWidth: number | null;
   splashRadius: number | null;
   fireRateMultiplier: number | null;
