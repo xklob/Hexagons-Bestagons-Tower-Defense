@@ -51,14 +51,30 @@ export function getEffectiveFireRate(towers: readonly TowerState[], tower: Tower
   return tower.fireRate * multiplier;
 }
 
+/** Returns the highest direct upgrade level for one tower type. */
+export function getTowerMaxLevel(towerType: TowerTypeId): number {
+  return towerType === "wall" ? 1 : TOWER_MAX_LEVEL;
+}
+
 /** Derives the concrete stats for a tower type at one upgrade level. */
 export function getTowerLevelStats(towerType: TowerTypeId, level: number): TowerLevelStats {
   const definition = getTowerDefinition(towerType);
-  const index = getLevelIndex(level);
+  const index = getLevelIndex(towerType, level);
   const rangeMultiplier = TOWER_RANGE_MULTIPLIERS[index]!;
   const fireRateMultiplier = TOWER_FIRE_RATE_MULTIPLIERS[index]!;
   const damageMultiplier = TOWER_DAMAGE_MULTIPLIERS[index]!;
   const range = Math.round(definition.range * rangeMultiplier);
+
+  if (definition.attack.kind === "wall") {
+    return {
+      level,
+      range: 0,
+      fireRate: 0,
+      attack: {
+        kind: "wall"
+      }
+    };
+  }
 
   if (definition.attack.kind === "boost") {
     return {
@@ -113,9 +129,11 @@ export function getTowerLevelStats(towerType: TowerTypeId, level: number): Tower
 }
 
 /** Converts a one-based tower level into a safe array index for level multiplier tables. */
-function getLevelIndex(level: number): number {
-  if (!Number.isInteger(level) || level < 1 || level > TOWER_MAX_LEVEL) {
-    throw new RangeError(`Tower level must be an integer between 1 and ${TOWER_MAX_LEVEL}.`);
+function getLevelIndex(towerType: TowerTypeId, level: number): number {
+  const maxLevel = getTowerMaxLevel(towerType);
+
+  if (!Number.isInteger(level) || level < 1 || level > maxLevel) {
+    throw new RangeError(`Tower level must be an integer between 1 and ${maxLevel}.`);
   }
 
   return level - 1;

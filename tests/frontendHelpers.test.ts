@@ -142,6 +142,39 @@ describe("command shell view model", () => {
     expect(model.targetModes.map((row) => row.label)).not.toContain("Type");
     expect(model.targetModes.some((row) => row.selected && row.label === "Goal")).toBe(true);
   });
+
+  it("describes selected walls with conversion actions and no target modes", () => {
+    const controller = new RunController();
+    const initialSnapshot = controller.getSnapshot();
+    const tile = initialSnapshot.board.tiles.find((candidate) => candidate.buildable && !candidate.blocked);
+
+    if (!tile) {
+      throw new Error("Expected default map to expose a buildable tile.");
+    }
+
+    controller.enqueueCommand({ type: "buildTower", tileId: tile.id, towerType: "wall", commandId: "test-build-wall" });
+    controller.tick(FIXED_DT);
+
+    const model = buildCommandShellViewModel(makeCommandShellState(controller, tile.id, "wall"));
+
+    expect(model.selected.kind).toBe("tower");
+    expect(model.selected.title).toBe("Wall");
+    expect(model.selected.actions.map((action) => action.id)).toEqual([
+      "convert-wall",
+      "convert-wall",
+      "convert-wall",
+      "convert-wall",
+      "sell"
+    ]);
+    expect(model.selected.actions.map((action) => action.label)).toEqual([
+      "Basic -7",
+      "Laser -22",
+      "Missile -32",
+      "Boost -27",
+      "Sell +1"
+    ]);
+    expect(model.targetModes).toEqual([]);
+  });
 });
 
 describe("frontend editor draft helpers", () => {

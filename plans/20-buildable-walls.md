@@ -15,12 +15,13 @@ Someone can see the feature working in the Pixi starter by selecting an empty bu
 - [x] (2026-05-06T15:58:22Z) Read GitHub issue #36. The issue is open, labeled `feature request`, has no comments, and asks for cheap buildable walls that can be sold or upgraded to regular towers, plus double-click empty-tile auto-build.
 - [x] (2026-05-06T15:58:22Z) Inspected the current build, sell, upgrade, tower content, snapshot, HUD, board renderer, frontend input, and root control-document surfaces.
 - [x] (2026-05-06T15:58:22Z) Clarified the product decisions with the user: walls cost `3`, conversion can target any current regular tower, conversion credits wall investment toward the target tower cost, and the UI should reuse the existing HUD rather than run Stitch mockups.
-- [x] (2026-05-06T15:58:22Z) Wrote this ExecPlan to disk. Implementation has not started.
-- [ ] Capture baseline browser screenshots and video before editing frontend-visible code.
-- [ ] Implement backend wall content, snapshots, conversion command, and tests.
-- [ ] Implement frontend wall build, double-click auto-build, wall rendering, conversion controls, and tests.
-- [ ] Update root control documents that describe current product behavior, architecture, roadmap phase, and interaction design.
-- [ ] Capture after browser screenshots and video, run `review-ui-screenshots`, run full validation, and perform the final code-file line-count review.
+- [x] (2026-05-06T15:58:22Z) Wrote this ExecPlan to disk and paused before implementation at that time.
+- [x] (2026-05-07T15:31:58Z) Ran the required Vitest coverage baseline before implementation edits. Headline coverage was statements `95.98%`, branches `92.00%`, functions `99.32%`, and lines `95.90%`.
+- [x] (2026-05-07T15:33:00Z) Captured baseline browser screenshots and video before editing frontend-visible code with `npx agent-browser` because the global `agent-browser` executable was not installed. Viewports were desktop `1440x900`, narrow `900x720`, and mobile `390x820`; artifact paths are listed in `Artifacts and Notes`.
+- [x] (2026-05-07T15:43:00Z) Implemented backend wall content, per-type max-level behavior, snapshot conversion options, `convertWall`, non-attacking wall combat behavior, and simulation coverage.
+- [x] (2026-05-07T15:47:00Z) Implemented frontend Wall build selection, double-click wall auto-build, wall rendering, wall-specific command shell rows, conversion controls, and frontend/unit/E2E coverage.
+- [x] (2026-05-07T15:50:00Z) Updated root control documents that describe current product behavior, architecture, roadmap phase, and interaction design.
+- [x] (2026-05-07T15:55:00Z) Captured after browser screenshots and video, ran `review-ui-screenshots`, fixed the one visual issue found, ran final coverage, ran `npm run coverage:check`, ran `npm run validate`, and performed the final code-file line-count review.
 
 ## Surprises & Discoveries
 
@@ -33,6 +34,15 @@ The current upgrade command is a numeric level-up command. Issue #36 uses "upgra
 `src/backend/game/types.ts` is already close to the 600-line guideline at 567 lines. This feature needs public type additions, so the implementation must keep that file concise and record the final line-count review. If it crosses 600 lines or becomes maintainability-risky, recommend a concrete type split or helper extraction and pause for explicit user approval before doing that extra refactor.
 
 The HUD currently has four hardcoded tower picker buttons. Adding a fifth button without changing positioning will overflow the non-compact selected panel because the content width is about 268 pixels and five `58`-pixel buttons plus gaps need about 322 pixels. The implementation should make tower picker layout data-driven and centered by row instead of adding another hardcoded x offset.
+
+The repo-local browser automation package is available through `npx agent-browser`, but `agent-browser` is not installed as a global executable in this environment.
+Evidence: `agent-browser skills get core` returned `/bin/bash: line 1: agent-browser: command not found`, while `npx agent-browser doctor --offline --quick` passed with CLI version `0.26.0`.
+
+The frontend selected-tile UI now lives in the DOM command shell files rather than the older Pixi HUD renderer names still referenced by the original draft. The implementation therefore updated `commandShell*`, `styles.css`, and `gameApp.ts` instead of adding a parallel HUD-control layer.
+
+After viewport resizing, one capture pass showed stale layout sizing from the prior viewport. The final after screenshots were reopened at each target viewport so desktop, narrow, and mobile evidence reflects the actual rendered state for that size.
+
+The final line-count review found no over-limit hand-written non-test code files. `src/backend/game/types.ts` ended at 586 lines, which is below the 600-line preference but close enough that the next public command/snapshot feature should split public gameplay types by domain before adding another large type block.
 
 ## Decision Log
 
@@ -56,9 +66,23 @@ The HUD currently has four hardcoded tower picker buttons. Adding a fifth button
   Rationale: The user chose to reuse the existing HUD. This is a gameplay and small HUD extension, not a new visual direction. The plan still requires before/after screenshots, videos, and `review-ui-screenshots` because frontend-visible behavior changes.
   Date/Author: 2026-05-06 / Caleb and Codex.
 
+- Decision: Source wall conversion buttons from backend `TowerSnapshot.conversionOptions`.
+  Rationale: The frontend should show costs and affordability from the authoritative snapshot instead of duplicating the conversion economy. This keeps conversion labels, disabled states, and future balance changes aligned with backend rules.
+  Date/Author: 2026-05-07 / Codex.
+
+- Decision: Keep the double-click shortcut narrow: only empty buildable board tiles in play mode can auto-build walls.
+  Rationale: Single-click selection, setup/editor interactions, HUD clicks, blocked tiles, occupied tiles, and unaffordable placements should remain unchanged. The shortcut still uses the public `buildTower` command and a fixed tick rather than mutating frontend or backend state directly.
+  Date/Author: 2026-05-07 / Codex.
+
 ## Outcomes & Retrospective
 
-Pending. This section must be updated after implementation milestones and final validation. The initial outcome is only that the plan exists on disk; no product code has been changed yet.
+Buildable walls are implemented end to end. The backend exposes `wall` in tower content and snapshots, supports cheap wall placement and selling through the existing tower command path, and adds `convertWall` so a placed wall can become any regular tower while preserving tile blockage and tower identity. The frontend exposes Wall in the build tray, supports double-click wall auto-build, renders walls without range rings, and shows wall-specific conversion actions in the command shell.
+
+Validation passed with focused unit coverage, final coverage, coverage gates, full `npm run validate`, Playwright workflow coverage, screenshot review, and `git diff --check`. Final coverage dropped by less than 2 percentage points in every headline metric versus the required baseline, so no coverage remediation was needed.
+
+The only visible issue found during screenshot review was the final odd Sell button alignment after four conversion actions. That was fixed by letting the odd final danger action span the full action grid row. No deferred UI issues remain.
+
+Follow-up recommendation: split `src/backend/game/types.ts` before the next public command/snapshot-heavy feature. It is still under the current 600-line preference at 586 lines, so this feature did not perform an unapproved structural refactor.
 
 ## Context and Orientation
 
@@ -66,7 +90,7 @@ EDHB is a TypeScript prototype for a 2D hex tower-defense game. The backend simu
 
 Tower content currently lives in `src/backend/game/content.ts`. Tower state, command, notice, and snapshot types live in `src/backend/game/types.ts`. Derived economy helpers live in `src/backend/game/towerEconomy.ts`, and derived tower level stats live in `src/backend/game/towerStats.ts`. The build, sell, upgrade, targeting, economy, board-occupancy, and active-enemy reroute command handlers live in `src/backend/simulation/towerCommands.ts`.
 
-The current frontend tower workflow is split across `src/frontend/gameApp.ts`, `src/frontend/selection.ts`, `src/frontend/hudRenderer.ts`, `src/frontend/hudControls.ts`, `src/frontend/hudFormatters.ts`, and `src/frontend/boardRenderer.ts`. `FrontendGameApp` stores the selected tile id and selected tower type, routes pointer events, and enqueues public backend commands. `HudRenderer` draws canvas panels and text. `HudControlSet` owns persistent `@pixi/ui` buttons and places them on each render. `BoardRenderer` draws board tiles, towers, tower ranges, enemies, projectiles, and selection feedback from snapshots.
+The current frontend tower workflow is split across `src/frontend/gameApp.ts`, `src/frontend/selection.ts`, `src/frontend/commandShell.ts`, `src/frontend/commandShellState.ts`, `src/frontend/commandShellElements.ts`, `src/frontend/commandShellFormatters.ts`, `src/frontend/styles.css`, and `src/frontend/boardRenderer.ts`. `FrontendGameApp` stores the selected tile id and selected tower type, routes pointer events, and enqueues public backend commands. The command shell files derive selected-tile rows and actions from snapshots, render DOM controls, and route action button clicks back to `FrontendGameApp`. `BoardRenderer` draws board tiles, towers, tower ranges, enemies, projectiles, and selection feedback from snapshots.
 
 Root control documents are part of the feature. `PRODUCT.md` must change because current capabilities and frontend workflows will include buildable walls and wall conversion. `ARCHITECTURE.md` must change because the public command set, tower-content model, command-to-snapshot flow, and frontend interaction flow will include wall conversion. `ROADMAP.md` should mention buildable walls in the current phase because they become part of the near-term pathing, economy, and browser-playable surface. `DESIGN.md` should mention the stable interaction pattern: double-click empty tile to auto-build a wall and wall conversion controls in the selected action panel. `CODESTYLE.md` does not need a rule change, but its existing file-header, symbol-comment, line-count, and validation rules apply.
 
@@ -152,7 +176,7 @@ Update combat and targeting assumptions. `src/backend/simulation/combat.ts` shou
 
 Then implement frontend behavior. `FrontendGameApp` should default to the current basic tower build selection, allow selecting Wall from the build picker, and add a `dblclick` canvas listener. The double-click handler must ignore HUD hit areas, ignore setup/editor mode, find the empty buildable board tile under the pointer, select that tile, find the wall catalog entry, check affordability through existing snapshot-backed helper logic, enqueue `buildTower` with `towerType: "wall"`, and step one fixed tick. A single click should still only select a tile.
 
-Refactor HUD tower picker controls from hardcoded four fields to a data-driven list that can include five tower types. Preserve the existing regular tower row on non-compact layouts and add the Wall button as a centered second row, or use a row-centering helper that produces the same result without hardcoded offsets. On compact layouts, center rows so buttons stay inside the selected panel; do not let labels overflow button bounds. The selected tower type alpha and enabled state should still reflect snapshot-backed choices.
+Refactor the command shell tower deck so it can include five tower types without overflowing desktop, narrow, or mobile layouts. Preserve the existing regular tower choices and add Wall as another snapshot-backed option. The selected tower type and enabled state should still reflect snapshot-backed affordability.
 
 Add wall-specific selected-tower UI. When a placed wall is selected, the info panel should identify it as a Wall, show tile id, level `1/1`, refund `+1`, and short copy that it blocks paths and can convert. The action panel should hide target-mode controls and the normal Upgrade button, show four conversion buttons with labels like `Basic -7`, and keep Sell available while the run is `ready` or `running`. Conversion buttons should be disabled when the matching `conversionOptions` entry says `canAfford: false`.
 
@@ -225,9 +249,11 @@ Run commands from `/home/caleb/EDHB`.
    - `src/frontend/gameApp.ts`: add double-click handling and a `convertSelectedWall` callback.
    - `src/frontend/types.ts`: add the conversion callback signature and any regular-tower type import.
    - `src/frontend/selection.ts`: add small helpers for wall conversion option lookup and wall build eligibility if needed.
-   - `src/frontend/hudControls.ts`: make tower picker layout data-driven, add wall button state, and add conversion buttons.
-   - `src/frontend/hudRenderer.ts`: draw wall-specific selected tile and action panel text.
-   - `src/frontend/hudFormatters.ts`: format wall catalog and placed wall rows.
+   - `src/frontend/commandShell.ts`: route conversion actions to `FrontendGameApp`.
+   - `src/frontend/commandShellState.ts`: derive wall-specific selected-tower rows and conversion actions.
+   - `src/frontend/commandShellElements.ts`: carry conversion target metadata through action buttons.
+   - `src/frontend/commandShellFormatters.ts`: format wall catalog and placed wall rows.
+   - `src/frontend/styles.css`: keep five tower cards and wall conversion actions inside the existing command shell layouts.
    - `src/frontend/boardRenderer.ts`: draw wall bodies with no range ring.
    - `src/frontend/constants.ts`: add wall notice text and any wall color or button sizing constant.
 
@@ -302,6 +328,25 @@ Planned before artifacts:
 - `plans/20-buildable-walls/screenshots/before-placed-tower-desktop.png`
 - `plans/20-buildable-walls/videos/before-build-workflow.webm`
 
+Captured before artifacts:
+
+- `plans/20-buildable-walls/screenshots/before-selected-empty-desktop.png` at `1440x900`, selected empty buildable tile `-4,4`.
+- `plans/20-buildable-walls/screenshots/before-selected-empty-narrow.png` at `900x720`, selected empty buildable tile `-4,4`.
+- `plans/20-buildable-walls/screenshots/before-selected-empty-mobile.png` at `390x820`, selected empty buildable tile `-4,4`.
+- `plans/20-buildable-walls/screenshots/before-placed-tower-desktop.png` at `1440x900`, placed basic tower on tile `-4,4`.
+- `plans/20-buildable-walls/videos/before-build-workflow.webm`, desktop workflow showing reset, empty tile selection, build tab selection, and building the existing Basic tower.
+
+Coverage baseline before implementation:
+
+    npm run coverage
+
+    Test Files  10 passed (10)
+    Tests  122 passed (122)
+    Statements   : 95.98% ( 1983/2066 )
+    Branches     : 92% ( 1219/1325 )
+    Functions    : 99.32% ( 443/446 )
+    Lines        : 95.9% ( 1919/2001 )
+
 Planned after artifacts:
 
 - `plans/20-buildable-walls/screenshots/after-selected-empty-desktop.png`
@@ -311,4 +356,76 @@ Planned after artifacts:
 - `plans/20-buildable-walls/screenshots/after-wall-selected-mobile.png`
 - `plans/20-buildable-walls/videos/after-wall-build-convert-workflow.webm`
 
-Validation transcripts, screenshot review findings, and line-count review output must be added here as implementation proceeds.
+Captured after artifacts:
+
+- `plans/20-buildable-walls/screenshots/after-selected-empty-desktop.png` at `1440x900`, selected empty buildable tile with Wall available in the tower deck.
+- `plans/20-buildable-walls/screenshots/after-wall-selected-desktop.png` at `1440x900`, placed Wall selected after double-click build.
+- `plans/20-buildable-walls/screenshots/after-wall-conversion-buttons-desktop.png` at `1440x900`, selected Wall showing conversion controls.
+- `plans/20-buildable-walls/screenshots/after-wall-selected-narrow.png` at `900x720`, selected Wall in the narrow desktop layout.
+- `plans/20-buildable-walls/screenshots/after-wall-selected-mobile.png` at `390x820`, selected Wall in the mobile layout.
+- `plans/20-buildable-walls/videos/after-wall-build-convert-workflow.webm`, desktop workflow showing wall auto-build and conversion into Basic.
+
+Focused test pass during implementation:
+
+    npm run test:unit -- tests/simulation.test.ts tests/frontendHelpers.test.ts tests/commandShell.test.ts tests/frontendGameApp.test.ts tests/frontendRenderer.test.ts tests/frontendCoverage.test.ts tests/backendCoverage.test.ts
+
+    Test Files  7 passed (7)
+    Tests  109 passed (109)
+
+Full unit pass before validation:
+
+    npm run test:unit
+
+    Test Files  10 passed (10)
+    Tests  128 passed (128)
+
+Final coverage after implementation:
+
+    npm run coverage
+
+    Test Files  10 passed (10)
+    Tests  128 passed (128)
+    Statements   : 95.75% ( 2091/2184 )
+    Branches     : 91.48% ( 1289/1409 )
+    Functions    : 99.35% ( 459/462 )
+    Lines        : 95.66% ( 2025/2117 )
+
+Coverage comparison against baseline:
+
+- Statements changed from `95.98%` to `95.75%`, a `0.23` percentage-point drop.
+- Branches changed from `92.00%` to `91.48%`, a `0.52` percentage-point drop.
+- Functions changed from `99.32%` to `99.35%`, a `0.03` percentage-point increase.
+- Lines changed from `95.90%` to `95.66%`, a `0.24` percentage-point drop.
+- No headline metric dropped by 2 percentage points or more, and changed-area tests cover the new command, snapshot, frontend helper, command shell, game app, renderer, and E2E wall workflow behavior.
+
+Coverage gate:
+
+    npm run coverage:check
+
+    Passed. Frontend gates were lines `96.29%`, functions `99.65%`, branches `91.97%`; backend gates were lines `94.86%`, functions `98.90%`, branches `90.87%`; aggregate `src/**` gates were lines `95.66%`, functions `99.35%`, branches `91.48%`.
+
+Full validation:
+
+    npm run validate
+
+    Passed. The command ran typecheck, `npm test`, Playwright Chromium E2E workflows, package build, and frontend build. Playwright reported `6 passed`; unit/tooling tests reported `128` Vitest tests and `10` contributor-tooling tests passed.
+
+Screenshot UX review:
+
+    plans/20-buildable-walls/screenshot-ux-review.md
+
+    Reviewed before and after desktop, narrow, and mobile screenshots plus the after workflow video. Fixed one issue: the odd final Sell button after four conversion buttons originally left an empty grid cell, so the danger action now spans the full row. No blocking overlap, clipping, unreadable text, or deferred issues remain.
+
+Line-count review:
+
+    { rg --files src dev scripts -g '*.ts' -g '*.tsx' -g '*.js' -g '*.jsx' -g '*.mjs' -g '*.css' -g '*.html'; printf '%s\n' index.html vite.config.ts vitest.config.ts; } | sort -u | xargs wc -l | sort -nr
+
+    11242 total
+    1016 src/frontend/styles.css
+     586 src/backend/game/types.ts
+     547 src/frontend/gameApp.ts
+     512 src/frontend/boardRenderer.ts
+     478 src/frontend/setupController.ts
+     407 src/backend/simulation/towerCommands.ts
+
+No hand-written non-test TypeScript, JavaScript, or similar source file exceeded 600 lines, and no hand-written HTML or CSS file exceeded 2000 lines. `src/backend/game/types.ts` is below the threshold but close enough that the next public type-heavy feature should split public game types into smaller domain files before adding another large command/snapshot block.

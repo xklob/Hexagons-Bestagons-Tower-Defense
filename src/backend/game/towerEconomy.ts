@@ -8,7 +8,8 @@
  */
 
 import { getTowerDefinition } from "./content.js";
-import type { TowerTypeId } from "./types.js";
+import { getTowerMaxLevel } from "./towerStats.js";
+import type { RegularTowerTypeId, TowerTypeId } from "./types.js";
 
 /** Fraction of original tower cost returned when a player sells a placed tower. */
 export const TOWER_SELL_REFUND_RATIO = 0.5;
@@ -26,6 +27,10 @@ export function calculateTowerSellRefund(totalInvested: number): number {
 
 /** Returns the cost to move one tower type from its current level to the next level. */
 export function getNextTowerUpgradeCost(towerType: TowerTypeId, currentLevel: number): number | null {
+  if (currentLevel >= getTowerMaxLevel(towerType)) {
+    return null;
+  }
+
   const nextLevel = currentLevel + 1;
   const multiplier = TOWER_UPGRADE_COST_MULTIPLIERS[nextLevel - 2];
 
@@ -34,6 +39,11 @@ export function getNextTowerUpgradeCost(towerType: TowerTypeId, currentLevel: nu
   }
 
   return roundUpToIncrement(getTowerDefinition(towerType).cost * multiplier, TOWER_UPGRADE_COST_INCREMENT);
+}
+
+/** Calculates the remaining cost for a placed wall to become one regular tower type. */
+export function calculateWallConversionCost(wallInvested: number, targetTowerType: RegularTowerTypeId): number {
+  return Math.max(0, getTowerDefinition(targetTowerType).cost - wallInvested);
 }
 
 /** Rounds a positive money value up to the next supported clean display increment. */

@@ -126,6 +126,27 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("routes selected wall conversion actions", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const selectedTile = findTile(controller, "-1,0");
+
+    controller.enqueueCommand({ type: "buildTower", tileId: selectedTile.id, towerType: "wall", commandId: "wall" });
+    controller.tick(FIXED_DT);
+    shell.render(makeRenderState(controller, selectedTile.id, "wall"));
+
+    click("button[data-action='section'][data-section='build']");
+    click("button[data-action='convert-wall'][data-target-tower-type='basic']");
+    click("button[data-action='convert-wall'][data-target-tower-type='boost']");
+
+    expect(callbacks.convertSelectedWall).toHaveBeenCalledWith("basic");
+    expect(callbacks.convertSelectedWall).toHaveBeenCalledWith("boost");
+
+    shell.destroy();
+  });
+
   it("updates mobile command sections through tab buttons", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
@@ -199,12 +220,19 @@ describe("command shell DOM routes", () => {
     const towerActions = collectActions();
     click("button[data-action='section'][data-section='target']");
     const targetActions = collectActions();
+    const wallRun = new RunController();
+    wallRun.enqueueCommand({ type: "buildTower", tileId: selectedTile.id, towerType: "wall", commandId: "wall" });
+    wallRun.tick(FIXED_DT);
+    shell.render(makeRenderState(wallRun, selectedTile.id, "wall"));
+    click("button[data-action='section'][data-section='build']");
+    const wallActions = collectActions();
 
-    expect(new Set([...readyActions, ...buildActions, ...towerActions, ...targetActions])).toEqual(
+    expect(new Set([...readyActions, ...buildActions, ...towerActions, ...targetActions, ...wallActions])).toEqual(
       new Set([
         "authored-next",
         "authored-prev",
         "build",
+        "convert-wall",
         "copy-json",
         "delete-map",
         "editor-tool",
@@ -252,6 +280,7 @@ function createCallbacks(): CommandShellCallbacks {
     buildSelectedTower: vi.fn(),
     upgradeSelectedTower: vi.fn(),
     sellSelectedTower: vi.fn(),
+    convertSelectedWall: vi.fn(),
     chooseTowerTargetMode: vi.fn(),
     chooseTowerType: vi.fn(),
     chooseMapShape: vi.fn(),

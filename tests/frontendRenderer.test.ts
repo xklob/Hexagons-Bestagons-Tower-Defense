@@ -148,7 +148,7 @@ describe("board renderer", () => {
     const center = { x: 50, y: 60 };
     const layout = { offsetX: 0, offsetY: 0, scale: 2, tileRadius: 28 };
 
-    for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
+    for (const attackKind of ["bullet", "laser", "missile", "boost", "wall"] as const) {
       drawTowerBody(graphics as never, attackKind, center, 32);
       drawTowerGhost(graphics as never, attackKind, center, 32);
     }

@@ -25,11 +25,11 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial tower-diversity, initial enemy-diversity, basic tower-upgrades, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, pathfinding, projectile, laser, missile, boost, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
+EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial tower-diversity, buildable-wall, initial enemy-diversity, basic tower-upgrades, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, pathfinding, projectile, laser, missile, boost, wall conversion, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
-- Tune the initial tower set, enemy set, basic upgrade ladder, shield mechanics, and mixed twenty-wave sequence into a more coherent first balance pass.
+- Tune the initial tower set, buildable wall cost/conversion role, enemy set, basic upgrade ladder, shield mechanics, and mixed twenty-wave sequence into a more coherent first balance pass.
 - Add status effects, sidegrades, super towers, neighbor-combination tower synergies, and richer upgrade branches through the same ordered tick pipeline.
 - Improve generated and authored map pathing rules with explicit terrain, blocked-tile policy, route-cost tests, richer validation, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.

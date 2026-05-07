@@ -6,7 +6,14 @@
  * tower objects after reset, setup changes, or backend command handling.
  */
 
-import type { BoardTileSnapshot, RunSnapshot, TileId, TowerCatalogEntrySnapshot, TowerTypeId } from "../index.js";
+import type {
+  BoardTileSnapshot,
+  RegularTowerTypeId,
+  RunSnapshot,
+  TileId,
+  TowerCatalogEntrySnapshot,
+  TowerTypeId
+} from "../index.js";
 
 /** Returns whether the browser loop should advance the backend automatically. */
 export function shouldAutoAdvance(currentSnapshot: RunSnapshot): boolean {
@@ -55,6 +62,25 @@ export function canSellPlacedTower(currentSnapshot: RunSnapshot): boolean {
 /** Returns whether the selected placed tower can request its next paid upgrade. */
 export function canUpgradePlacedTower(currentSnapshot: RunSnapshot, tower: RunSnapshot["towers"][number]): boolean {
   return canSellPlacedTower(currentSnapshot) && tower.upgradeCost !== null && tower.canAffordUpgrade;
+}
+
+/** Returns one selected wall conversion option, if the backend snapshot exposes it. */
+export function getWallConversionOption(
+  tower: RunSnapshot["towers"][number],
+  targetTowerType: RegularTowerTypeId
+): RunSnapshot["towers"][number]["conversionOptions"][number] | undefined {
+  return tower.conversionOptions.find((option) => option.targetTowerType === targetTowerType);
+}
+
+/** Returns whether one placed wall can request conversion into the target tower type. */
+export function canConvertPlacedWall(
+  currentSnapshot: RunSnapshot,
+  tower: RunSnapshot["towers"][number],
+  targetTowerType: RegularTowerTypeId
+): boolean {
+  const option = getWallConversionOption(tower, targetTowerType);
+
+  return canSellPlacedTower(currentSnapshot) && tower.towerType === "wall" && option?.canAfford === true;
 }
 
 /** Returns whether the selected placed tower can change targeting through a public command. */

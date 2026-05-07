@@ -12,7 +12,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 - `src/index.ts` - Public package exports for backend simulation APIs.
 - `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
-- `src/backend/game/content.ts` - Typed player, twenty-wave run, tower attack-mode, enemy, projectile, and shared board-scale content definitions.
+- `src/backend/game/content.ts` - Typed player, twenty-wave run, regular tower, wall, enemy, projectile, and shared board-scale content definitions.
 - `src/backend/game/authoredMaps.ts` - Public authored-map definitions, validation, JSON parsing/stringifying, and authored board construction.
 - `src/backend/game/mapGeneration.ts` - Public generated-map settings, radius validation, deterministic square/hexagon/spiral board construction, and default map settings.
 - `src/backend/game/createDefaultGameState.ts` - Generated or authored board, player, wave-sequence metadata, and initial state construction.
@@ -23,7 +23,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate and level-based upgrade stats.
 - `src/backend/game/scenario.ts` - Public scenario runner for scheduled commands, trace frames, and final snapshots.
 - `src/backend/simulation/Simulation.ts` - Ordered tick orchestration that delegates to focused simulation system modules.
-- `src/backend/simulation/towerCommands.ts` - Tower build, sell, upgrade, targeting command dispatch, economy, board-occupancy, and active-enemy reroute command handling.
+- `src/backend/simulation/towerCommands.ts` - Tower build, wall conversion, sell, upgrade, targeting command dispatch, economy, board-occupancy, and active-enemy reroute command handling.
 - `src/backend/simulation/enemyMovement.ts` - Per-tick enemy route movement and leak damage.
 - `src/backend/simulation/combat.ts` - Tower cooldowns, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
 - `src/backend/simulation/projectileAiming.ts` - Route-aware initial aim calculation for fixed-velocity bullet and missile projectiles.
@@ -90,10 +90,10 @@ External callers enqueue commands. The backend simulation consumes those command
 6. Copy JSON serializes the selected authored map or editor draft. Import JSON parses and validates pasted JSON, then adds it to an in-memory session catalog.
 7. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
 8. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
-9. Pixi board input selects tiles during gameplay, while DOM command-shell buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `upgradeTower`, `sellTower`, and `setTowerTargetMode`.
+9. Pixi board input selects tiles during gameplay, while DOM command-shell buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `convertWall`, `upgradeTower`, `sellTower`, and `setTowerTargetMode`. Double-clicking a valid empty board tile asks `FrontendGameApp` to build a wall through the same `buildTower` command boundary.
 10. `FrontendGameApp` advances the controller with `FIXED_DT`.
 11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
-12. `CommandShellState` builds a presentation view model from the latest `RunSnapshot` plus frontend setup and selection state. `CommandShell` renders that view model into desktop and mobile DOM regions, including top-right run controls, tower cards, selected details, setup controls while setup is unlocked, target modes, status, desktop sidebar tabs, and implemented setup/build/target/intel sections.
+12. `CommandShellState` builds a presentation view model from the latest `RunSnapshot` plus frontend setup and selection state. `CommandShell` renders that view model into desktop and mobile DOM regions, including top-right run controls, tower cards, selected details, wall conversion options, setup controls while setup is unlocked, target modes, status, desktop sidebar tabs, and implemented setup/build/target/intel sections.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
 14. During Playwright runs only, `src/frontend/testBridge.ts` can expose read-only snapshot state and tile screen coordinates when the URL contains `?edhbTest=1`. Tests still submit commands by clicking DOM controls and Pixi canvas tiles; the bridge must not mutate state or bypass `FrontendGameApp`.
 
@@ -125,7 +125,7 @@ External callers enqueue commands. The backend simulation consumes those command
 7. Damage consumes active support-bonus shield first, then innate shield, then health. After damage, rewards, and cleanup, expired support stacks are removed from surviving enemies.
 8. `RunSnapshot.enemies` exposes innate shield HP, active support shield HP, and support aura radius so the Pixi renderer can draw bars and rings without importing gameplay content.
 
-### Build, Upgrade, Sell, and Reroute
+### Build, Convert, Upgrade, Sell, and Reroute
 
 1. A `buildTower` command names a tile.
 2. The simulation previews that tile as blocked.
@@ -138,18 +138,27 @@ External callers enqueue commands. The backend simulation consumes those command
 9. A valid sale refunds half of the tower's total invested cost rounded down, removes the tower, clears the tile's tower block, recomputes the future spawn path, and increments the board path version.
 10. Active enemies reroute from their current tiles after the tower is removed. Already-fired projectiles and combat effects remain independent entities and are not removed with the sold tower.
 
+### Wall Conversion
+
+1. A `wall` is a tower type with `attack.kind: "wall"`, no targeting state, no damage, no range ring, and max level `1`.
+2. A `convertWall` command names a placed wall by tower id and a regular target tower type.
+3. The simulation rejects conversion for terminal runs, missing tower ids, non-wall towers, invalid targets such as `wall`, or insufficient money.
+4. A valid conversion spends the target tower's base cost minus the wall's investment, changes that same tower record to the target type, applies level-one target stats, sets total investment to the target base cost, resets cooldown, and assigns default targeting for attacking towers or `null` for boost towers.
+5. Conversion does not change board occupancy, `board.currentPath`, `board.pathVersion`, active enemy routes, already-fired projectiles, or existing combat effects because the wall already blocked the tile.
+6. `TowerSnapshot.conversionOptions` exposes target type, cost, and affordability for each regular tower only on placed walls, so frontend controls do not duplicate conversion economy.
+
 ### Tower Upgrades
 
-1. An `upgradeTower` command names a placed tower by tower id.
+1. An `upgradeTower` command names a placed regular tower by tower id.
 2. The simulation rejects the command for terminal runs, missing tower ids, max-level towers, or insufficient money.
 3. A valid upgrade spends the next incremental cost, increases the tower's `level`, adds the cost to `totalInvested`, applies backend-derived stats, and sets `cooldownRemaining` to zero.
-4. Upgrade stats come from `src/backend/game/towerStats.ts`. Attacking towers gain range, fire rate, and damage. Boost towers gain range and a stronger support multiplier while staying non-damaging.
+4. Upgrade stats come from `src/backend/game/towerStats.ts`. Attacking towers gain range, fire rate, and damage. Boost towers gain range and a stronger support multiplier while staying non-damaging. Walls remain max-level at level 1 and use `convertWall` rather than normal upgrade behavior.
 5. Upgrades do not change board occupancy, future spawn paths, active enemy routes, already-fired projectiles, or already-created combat effects.
 6. `TowerSnapshot` exposes current level, max level, total investment, next upgrade cost, affordability, and next-upgrade preview values so the frontend can display upgrade decisions without copying gameplay formulas.
 
 ### Tower Targeting
 
-1. New attacking towers receive default targeting from `src/backend/game/towerTargeting.ts`; boost towers store `targeting: null` because they do not attack.
+1. New attacking towers receive default targeting from `src/backend/game/towerTargeting.ts`; boost towers and walls store `targeting: null` because they do not attack.
 2. The default mode is `farthestAlongPath`, which preserves the original behavior of selecting the in-range enemy with the highest route index.
 3. The supported modes are farthest along path, earliest along path, nearest to tower, farthest from tower, weakest, and strongest.
 4. Weakest and strongest compare current durability, defined as health plus innate shield HP plus active support-bonus shield HP from `src/backend/game/enemyShields.ts`.
@@ -215,7 +224,7 @@ The current implementation favors clarity while avoiding known bad patterns: it 
 
 ### Configuration
 
-Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, tower attack-mode, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and default targeting state. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, and boost-adjusted fire rate. `src/backend/simulation/projectileAiming.ts` owns deterministic route-aware lead math for fixed-velocity bullet and missile launches. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Frontend copy converts displayed tower distances and speeds from snapshot world units into board-relative display units where one hex diameter equals `10`, without changing simulation values or Pixi drawing scale. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration. Stitch mockup generation reads `STITCH_API_KEY`, or `STITCH_ACCESS_TOKEN` with `GOOGLE_CLOUD_PROJECT`, from the local environment. `.env.example` documents the variable names, but real credentials must stay untracked.
+Default gameplay content is centralized in TypeScript records. `src/backend/game/content.ts` owns player, mixed wave, regular tower, wall, enemy, shield, support aura, projectile, laser, missile, boost, and shared board-scale values. `src/backend/game/towerTargeting.ts` owns supported target modes and default targeting state. `src/backend/game/mapGeneration.ts` owns generated map settings and board topology. `src/backend/game/authoredMaps.ts` owns custom-authored map definitions, validation, JSON parsing/stringifying, and authored board topology. `assets/authored-maps/` owns the browser-visible checked-in project map catalog, `src/projectAuthoredMapRoutes.ts` owns the shared browser/dev URLs for that catalog, and `dev/projectAuthoredMapFiles.ts` owns local file/index writes for that catalog. `src/backend/game/towerEconomy.ts` owns derived tower economy rules such as upgrade prices, wall conversion costs, and the half-investment sell refund. `src/backend/game/towerStats.ts` owns derived placed-tower stats such as upgrade levels, upgraded damage/range/fire-rate values, upgraded boost multipliers, wall max-level behavior, and boost-adjusted fire rate. `src/backend/simulation/projectileAiming.ts` owns deterministic route-aware lead math for fixed-velocity bullet and missile launches. `src/backend/game/enemyShields.ts` owns derived support-shield aggregation shared by combat, targeting, and snapshots. The frontend receives render-relevant content through `RunSnapshot`, including `board.mapSource`, generated `board.mapSettings` when applicable, `towerCatalog` entries, placed tower stats, placed tower targeting, placed tower upgrade previews, placed tower sell refunds, wall conversion options, enemy shield stats, support aura radius, projectile snapshots, combat-effect snapshots, `wave.progressRatio`, and current/next wave composition counts; it does not query a backend service or import simulation internals for gameplay values. Frontend copy converts displayed tower distances and speeds from snapshot world units into board-relative display units where one hex diameter equals `10`, without changing simulation values or Pixi drawing scale. Codex-specific defaults live in `.codex/config.toml`; do not use that file for application configuration. Stitch mockup generation reads `STITCH_API_KEY`, or `STITCH_ACCESS_TOKEN` with `GOOGLE_CLOUD_PROJECT`, from the local environment. `.env.example` documents the variable names, but real credentials must stay untracked.
 
 ### Code Style And Comments
 
@@ -223,9 +232,9 @@ Default gameplay content is centralized in TypeScript records. `src/backend/game
 
 ## How To Extend The System Safely
 
-To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board. Commands that only change tower stats or targeting, such as upgrades and target-mode changes, should not reroute enemies or touch board pathing.
+To add a command, extend `GameCommand`, handle it at the start of `Simulation.tick`, expose only the resulting state through `RunSnapshot`, and add behavior tests. Commands that change board occupancy, such as building or selling towers, must keep `board.currentPath`, `board.pathVersion`, and active enemy routes synchronized with the changed board. Commands that only change tower stats or targeting, such as upgrades, wall conversion, and target-mode changes, should not reroute enemies or touch board pathing.
 
-Tower-related command behavior currently lives in `src/backend/simulation/towerCommands.ts`; use that module for build, sell, upgrade, targeting, economy, and reroute command changes while keeping `Simulation.ts` focused on tick ordering.
+Tower-related command behavior currently lives in `src/backend/simulation/towerCommands.ts`; use that module for build, wall conversion, sell, upgrade, targeting, economy, and reroute command changes while keeping `Simulation.ts` focused on tick ordering.
 
 To add a tower or enemy type, add typed definitions first, route behavior through existing ordered systems instead of callbacks, and expose any renderer-needed values through snapshots. Tower behavior should use explicit attack modes, target modes, or a similarly typed rule path, with target selection in `src/backend/simulation/targeting.ts` and attack/projectile behavior in `src/backend/simulation/combat.ts`; do not add entity-owned callbacks or frontend-driven damage logic. Enemy shield behavior should stay in the support-shield and combat systems, with snapshot fields added for any renderer-visible shield or aura values.
 

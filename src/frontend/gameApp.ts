@@ -15,6 +15,7 @@ import {
   TOWER_TARGET_MODES,
   createGameState,
   type GameCommand,
+  type RegularTowerTypeId,
   type TileId,
   type TowerTargetMode,
   type TowerTypeId,
@@ -28,6 +29,7 @@ import { formatNotice } from "./commandShellFormatters.js";
 import { findNearestHexCoordAtPoint, findTileAtPoint, toScreen, type BoardLayout } from "./lib.js";
 import {
   canBuildOnTile,
+  canConvertPlacedWall,
   canRetargetPlacedTower,
   canSellPlacedTower,
   canUpgradePlacedTower,
@@ -63,6 +65,7 @@ export class FrontendGameApp {
   private selectedTowerType: TowerTypeId = "basic";
   private lastAutoShellRenderTick = -1;
   private readonly handlePointerDownBound = (event: PointerEvent) => this.handlePointerDown(event);
+  private readonly handleDoubleClickBound = (event: MouseEvent) => this.handleDoubleClick(event);
   private readonly handleResizeBound = () => this.render();
   private readonly handleTickBound = (ticker: { deltaMS: number }) => this.handleTick(ticker.deltaMS);
 
@@ -79,6 +82,7 @@ export class FrontendGameApp {
       buildSelectedTower: () => this.buildSelectedTower(),
       upgradeSelectedTower: () => this.upgradeSelectedTower(),
       sellSelectedTower: () => this.sellSelectedTower(),
+      convertSelectedWall: (targetTowerType) => this.convertSelectedWall(targetTowerType),
       chooseTowerTargetMode: (mode) => this.chooseTowerTargetMode(mode),
       chooseTowerType: (towerType) => this.chooseTowerType(towerType),
       chooseMapShape: (shape) => this.chooseMapShape(shape),
@@ -107,6 +111,7 @@ export class FrontendGameApp {
 
     this.render();
     this.app.canvas.addEventListener("pointerdown", this.handlePointerDownBound);
+    this.app.canvas.addEventListener("dblclick", this.handleDoubleClickBound);
     window.addEventListener("resize", this.handleResizeBound);
     this.app.ticker.add(this.handleTickBound);
   }
@@ -114,6 +119,7 @@ export class FrontendGameApp {
   /** Removes browser listeners and destroys renderer-owned Pixi resources. */
   destroy(): void {
     this.app.canvas.removeEventListener("pointerdown", this.handlePointerDownBound);
+    this.app.canvas.removeEventListener("dblclick", this.handleDoubleClickBound);
     window.removeEventListener("resize", this.handleResizeBound);
     this.app.ticker.remove(this.handleTickBound);
     this.boardRenderer.destroy();
@@ -196,6 +202,40 @@ export class FrontendGameApp {
     }
 
     this.selectTileAtPoint(point);
+  }
+
+  /** Auto-builds a wall on a double-clicked empty board tile. */
+  private handleDoubleClick(event: MouseEvent): void {
+    if (this.setupController.isSetupUnlocked(this.snapshot) && this.setupController.getSetupMode() === "edit") {
+      return;
+    }
+
+    const point = getCanvasPoint(this.app.canvas, event);
+    const targetTile = findTileAtPoint(point, this.snapshot, this.latestLayout);
+    this.selectedTileId = targetTile?.id ?? null;
+
+    if (!targetTile) {
+      this.render();
+      return;
+    }
+
+    const wall = this.snapshot.towerCatalog.find((tower) => tower.towerType === "wall");
+
+    if (!wall || !canBuildOnTile(targetTile, wall)) {
+      this.render();
+      return;
+    }
+
+    if (!this.lockSetupSelectionForCommand()) {
+      return;
+    }
+
+    this.enqueueAndStep({
+      type: "buildTower",
+      tileId: targetTile.id,
+      towerType: "wall",
+      commandId: `wall-autobuild-${targetTile.id}-${this.snapshot.tick}`
+    });
   }
 
   /** Advances the backend through fixed ticks when the browser loop should run. */
@@ -447,6 +487,22 @@ export class FrontendGameApp {
       type: "upgradeTower",
       towerId: placedTower.id,
       commandId: `upgrade-${placedTower.id}-${this.snapshot.tick}`
+    });
+  }
+
+  /** Converts the selected wall into a regular tower through the backend command boundary. */
+  private convertSelectedWall(targetTowerType: RegularTowerTypeId): void {
+    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
+
+    if (!placedTower || !canConvertPlacedWall(this.snapshot, placedTower, targetTowerType)) {
+      return;
+    }
+
+    this.enqueueAndStep({
+      type: "convertWall",
+      towerId: placedTower.id,
+      targetTowerType,
+      commandId: `convert-wall-${placedTower.id}-${targetTowerType}-${this.snapshot.tick}`
     });
   }
 

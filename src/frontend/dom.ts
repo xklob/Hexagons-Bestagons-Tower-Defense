@@ -30,7 +30,7 @@ export function getRequiredElement<T extends HTMLElement>(id: string): T {
  * Browser pointer positions are viewport-relative; subtracting the canvas bounds
  * makes them comparable to Pixi screen coordinates.
  */
-export function getCanvasPoint(canvas: HTMLCanvasElement, event: PointerEvent): Vec2 {
+export function getCanvasPoint(canvas: HTMLCanvasElement, event: MouseEvent | PointerEvent): Vec2 {
   const bounds = canvas.getBoundingClientRect();
 
   return {

@@ -12,6 +12,7 @@ import {
   chooseSquareRadiusTwo,
   clickAction,
   clickTile,
+  doubleClickTile,
   findOpenBuildableTile,
   openTestApp,
   pauseOnEnemyOccupiedBuildableTile,
@@ -126,4 +127,20 @@ test("selected tower controls upgrade, target mode, and sell through the UI", as
   await clickAction(page, "section", { section: "build" });
   await clickAction(page, "sell");
   await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(0);
+});
+
+test("buildable walls auto-build on double-click and convert through the UI", async ({ page }) => {
+  await openTestApp(page);
+  const tileId = await findOpenBuildableTile(page);
+
+  await doubleClickTile(page, tileId);
+  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.towerType).toBe("wall");
+  await expect(page.locator(".tower-card:visible").filter({ hasText: /^Wall/ })).toBeVisible();
+  await clickTile(page, tileId);
+  await clickAction(page, "section", { section: "build" });
+  await expect(page.locator('button[data-action="convert-wall"][data-target-tower-type="basic"]:visible')).toContainText("Basic -7");
+
+  await clickAction(page, "convert-wall", { targetTowerType: "basic" });
+  await expect.poll(async () => (await readState(page)).snapshot.towers[0]?.towerType).toBe("basic");
+  await expect.poll(async () => (await readState(page)).snapshot.money).toBe(90);
 });
