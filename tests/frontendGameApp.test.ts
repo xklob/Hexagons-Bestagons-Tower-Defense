@@ -63,6 +63,10 @@ const doubles = vi.hoisted(() => {
 
     showMenu(): void {}
 
+    isEditorPanelActive(): boolean {
+      return false;
+    }
+
     destroy(): void {
       this.destroyed = true;
     }
@@ -364,6 +368,7 @@ function createHarness(): AppHarness {
     canvas,
     screen: { width: 900, height: 700 },
     stage: {},
+    resize: vi.fn(),
     ticker: {
       add(callback: (ticker: { deltaMS: number }) => void): void {
         tickerCallbacks.push(callback);

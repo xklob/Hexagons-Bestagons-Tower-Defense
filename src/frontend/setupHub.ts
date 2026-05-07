@@ -60,6 +60,10 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
     this.root.removeEventListener("click", this.handleClickBound);
   }
 
+  isEditorPanelActive(): boolean {
+    return this.activePanel === "editor";
+  }
+
   /** Routes hub button clicks to local panel state or setup callbacks. */
   private handleClick(event: MouseEvent): void {
     const button = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-action]");
@@ -171,6 +175,8 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
     if (this.latestState) {
       this.render(this.latestState);
     }
+
+    this.callbacks.refreshSetupLayout();
   }
 
   /** Creates the active menu or secondary setup panel. */

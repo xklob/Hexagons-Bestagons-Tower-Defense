@@ -100,7 +100,8 @@ export class FrontendGameApp {
       copyCurrentMapJson: () => void this.copyCurrentMapJson(),
       importMapJson: () => this.importMapJson(),
       saveCurrentMapToProject: () => void this.saveCurrentMapToProject(),
-      deleteSelectedProjectMap: () => void this.deleteSelectedProjectMap()
+      deleteSelectedProjectMap: () => void this.deleteSelectedProjectMap(),
+      refreshSetupLayout: () => this.render()
     });
   }
 
@@ -163,9 +164,19 @@ export class FrontendGameApp {
     };
   }
 
-  /** Redraws board and command shell from the latest snapshot and frontend selection state. */
   private render(updateCommandShell = true): BoardLayout {
-    this.shellRoot.classList.toggle("is-setup-screen", this.activeScreen === "setup");
+    const isSetupScreen = this.activeScreen === "setup";
+    const isEditorSetup = isSetupScreen && this.setupHub.isEditorPanelActive();
+    const layoutChanged =
+      this.shellRoot.classList.contains("is-setup-screen") !== isSetupScreen || this.shellRoot.classList.contains("is-editor-setup") !== isEditorSetup;
+
+    this.shellRoot.classList.toggle("is-setup-screen", isSetupScreen);
+    this.shellRoot.classList.toggle("is-editor-setup", isEditorSetup);
+
+    if (layoutChanged) {
+      this.app.resize();
+    }
+
     const latestSnapshotNotice = this.snapshot.notices.at(-1);
 
     if (latestSnapshotNotice) {
@@ -304,7 +315,6 @@ export class FrontendGameApp {
     this.render();
   }
 
-  /** Starts the wave sequence through the public command boundary. */
   private startRun(): void {
     if (this.snapshot.status !== "ready") {
       return;
@@ -327,7 +337,6 @@ export class FrontendGameApp {
     this.enqueueAndStep({ type: "startRun", commandId: `run-${this.snapshot.tick}` });
   }
 
-  /** Toggles browser-side pause without changing backend run status. */
   private togglePause(): void {
     if (!this.paused && !shouldAutoAdvance(this.snapshot)) {
       return;
@@ -337,7 +346,6 @@ export class FrontendGameApp {
     this.render();
   }
 
-  /** Replaces the current run controller with a fresh run for the active setup selection. */
   private resetRun(): void {
     if (this.activeScreen === "gameplay") {
       this.returnToSetupHub();
@@ -359,7 +367,6 @@ export class FrontendGameApp {
     this.render();
   }
 
-  /** Returns from gameplay to the approved main-menu setup screen. */
   private returnToSetupHub(): void {
     this.setupController.unlockSelection();
     this.activeScreen = "setup";
@@ -370,7 +377,6 @@ export class FrontendGameApp {
     this.rebuildSetupPreview();
   }
 
-  /** Recreates the preview run after setup settings or authored maps change. */
   private rebuildSetupPreview(): void {
     const selection = this.setupController.readCurrentSetupSelection();
 
@@ -388,7 +394,6 @@ export class FrontendGameApp {
     this.render();
   }
 
-  /** Replaces the backend run and resets tick-based frontend throttles to the new timeline. */
   private replaceControllerForSelection(selection: SetupSelection): void {
     this.controller = new RunController(this.setupController.createGameStateForSelection(selection));
     this.snapshot = this.controller.getSnapshot();
@@ -440,7 +445,6 @@ export class FrontendGameApp {
     this.applySetupActionResult(await this.setupController.deleteSelectedProjectMap(this.snapshot));
   }
 
-  /** Applies a setup result notice and rebuilds preview state when requested. */
   private applySetupActionResult(result: { notice: string | null; shouldRebuild: boolean }): void {
     if (result.notice) {
       this.latestNotice = result.notice;
@@ -497,7 +501,6 @@ export class FrontendGameApp {
     return true;
   }
 
-  /** Sells the selected placed tower when the occupied-tile panel allows it. */
   private sellSelectedTower(): void {
     if (this.activeScreen !== "gameplay") {
       return;
@@ -516,7 +519,6 @@ export class FrontendGameApp {
     });
   }
 
-  /** Upgrades the selected placed tower when the occupied-tower panel allows it. */
   private upgradeSelectedTower(): void {
     if (this.activeScreen !== "gameplay") {
       return;
@@ -555,7 +557,6 @@ export class FrontendGameApp {
     });
   }
 
-  /** Selects one backend-supported target mode for the selected attacking tower. */
   private chooseTowerTargetMode(mode: TowerTargetMode): void {
     if (this.activeScreen !== "gameplay") {
       return;

@@ -80,6 +80,7 @@ export interface SetupHubCallbacks {
   importMapJson(): void;
   saveCurrentMapToProject(): void;
   deleteSelectedProjectMap(): void;
+  refreshSetupLayout(): void;
 }
 
 /** Command sections exposed by the gameplay DOM shell. */

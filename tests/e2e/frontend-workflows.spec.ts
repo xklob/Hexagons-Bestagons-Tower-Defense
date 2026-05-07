@@ -28,6 +28,19 @@ test("desktop setup hub starts as a simple menu and changes generated/authored m
   await expect(page.locator('button[data-action="hub-panel"][data-panel="editor"]:visible')).toContainText("Map Editor");
   await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toHaveCount(0);
 
+  await clickAction(page, "hub-panel", { panel: "editor" });
+  await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("edit");
+  await expect(page.locator("#setup-hub.is-editor:visible")).toBeVisible();
+  await expect(page.locator("#stage-host canvas")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#stage-host canvas")).toHaveCSS("filter", "none");
+
+  const editorBox = await page.locator("#setup-hub.is-editor").boundingBox();
+  const viewport = page.viewportSize();
+  expect(editorBox).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(editorBox!.x).toBeGreaterThan(viewport!.width - 480);
+
+  await clickAction(page, "hub-panel", { panel: "menu" });
   await clickAction(page, "hub-panel", { panel: "authored" });
   await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("authored");
   const firstAuthored = (await readState(page)).setup.selectedAuthoredMap?.label;

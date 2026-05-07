@@ -31,6 +31,9 @@ This matters because setup and authoring are currently squeezed into the in-game
 - [x] (2026-05-07T18:25:07Z) Captured after screenshots/video and completed the `review-ui-screenshots` inspection with no blocking findings.
 - [x] (2026-05-07T18:25:07Z) Reran `npm run coverage`; coverage remained above threshold with no 2-point headline drop.
 - [x] (2026-05-07T18:25:07Z) Ran `npm run coverage:check`, `npm run validate`, `git diff --check`, a final `npm run typecheck` after comment-only line-count cleanup, and the code-file line-count review; all required checks passed.
+- [x] (2026-05-07T19:19:57Z) Follow-up: ran `npm run coverage` before changing the editor screen; headline coverage was unchanged from plan completion at 95.15% statements, 90.86% branches, 99.39% functions, and 95.04% lines.
+- [x] (2026-05-07T19:20:56Z) Follow-up: refactored the map editor setup panel from a centered overlay into a right-side desktop panel, with mobile using a bottom dock so the board remains visible.
+- [x] (2026-05-07T19:28:33Z) Follow-up: captured desktop, narrow, and mobile editor screenshots plus a short editor workflow video, inspected them with the screenshot-review checklist, and reran coverage, coverage gates, validation, and line-count review.
 
 ## Surprises & Discoveries
 
@@ -46,6 +49,8 @@ This matters because setup and authoring are currently squeezed into the in-game
   Evidence: `npm run stitch:mockups ... --model GEMINI_3_PRO` failed with `Tool Call Failed [generate_screen_from_text]: The service is currently unavailable.` Retrying the same prompt/reference with `--model GEMINI_3_FLASH` generated four options.
 - Observation: Using the current desktop setup screenshot as a reference pushed Stitch back toward rails, sidebars, and tactical dashboard layouts.
   Evidence: Round two produced options with left rails, right rails, top labels, and dense command surfaces. The user rejected that direction and requested a simpler centered main menu, so round three intentionally omitted the reference screenshot.
+- Observation: The map editor usability issue was styling-driven rather than a setup-controller or backend issue.
+  Evidence: `.edhb-shell.is-setup-screen .battlefield canvas` dimmed the canvas for every setup panel, and `.setup-hub.is-editor` reused the centered secondary-panel overlay even though editor tools need the board to stay readable and clickable.
 
 ## Decision Log
 
@@ -64,10 +69,15 @@ This matters because setup and authoring are currently squeezed into the in-game
 - Decision: Implement from round-three option-04 for desktop, using round-three option-01's stacked button scale for mobile.
   Rationale: The user rejected dashboard-like mockups and approved a simple centered main-menu direction with large rectangular buttons and no sidebars, top bars, bottom bars, or distracting edge controls on the first screen.
   Date/Author: 2026-05-07 / Caleb and Codex.
+- Decision: Do not run another Stitch round for the map editor follow-up.
+  Rationale: The user identified a concrete functional defect and explicitly doubted more mockups were necessary; the fix preserves the approved main menu while making only the editor tool surface a sidebar.
+  Date/Author: 2026-05-07 / Caleb and Codex.
 
 ## Outcomes & Retrospective
 
 The approved setup hub now owns first-screen start, generated settings, authored-map selection, editor entry, and setup utilities. The gameplay command shell exposes build, target, and intel sections only, with pause/reset controls during gameplay and Reset returning to the setup hub. The implementation added focused setup-hub tests, updated coordinator and command-shell tests, and updated Playwright workflows for desktop/mobile startup, start transition, no setup tab, and reset-to-setup. Browser screenshots and video show the approved simple centered menu direction on desktop, narrow, and mobile, plus matching gameplay behavior after start.
+
+Follow-up editor-screen review found that the map editor panel blocked the board and inherited setup-screen canvas dimming. The editor controls now live in an edge panel on desktop, fall back to a bottom dock on mobile, and leave the map bright while editing.
 
 ## Context and Orientation
 
@@ -278,6 +288,10 @@ Browser after artifacts:
     plans/26-new-game-hub/screenshots/after-desktop-editor.png
     plans/26-new-game-hub/screenshots/after-mobile-settings.png
     plans/26-new-game-hub/videos/after-hub-start-reset.webm
+    plans/26-new-game-hub/screenshots/after-editor-sidebar-desktop.png
+    plans/26-new-game-hub/screenshots/after-editor-sidebar-narrow.png
+    plans/26-new-game-hub/screenshots/after-editor-dock-mobile.png
+    plans/26-new-game-hub/videos/after-editor-sidebar-workflow.webm
 
 Screenshot UX Review:
 
@@ -287,13 +301,51 @@ Screenshot UX Review:
     Fixes made during review: captured additional secondary-panel screenshots for settings and editor states; no source fixes were required from the review.
     Deferred issues: none.
 
+Follow-up implementation validation:
+
+    npm run typecheck
+    Result: passed
+    npm run test:unit -- tests/setupHub.test.ts tests/frontendGameApp.test.ts
+    Result: 2 test files passed, 13 tests passed
+    npm run test:e2e
+    Result: 6 tests passed
+    npm run coverage
+    Result: 11 test files passed, 140 tests passed
+    Statements: 95.12% (2187/2299)
+    Branches: 90.90% (1349/1484)
+    Functions: 99.19% (491/495)
+    Lines: 95.01% (2117/2228)
+    npm run coverage:check
+    Result: passed frontend, backend, and aggregate src 90% gates
+    npm run validate
+    Result: passed typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build
+    git diff --check
+    Result: passed
+
+Follow-up coverage comparison:
+
+    Statements: 95.15% before to 95.12% after, down 0.03 percentage points
+    Branches: 90.86% before to 90.90% after, up 0.04 percentage points
+    Functions: 99.39% before to 99.19% after, down 0.20 percentage points
+    Lines: 95.04% before to 95.01% after, down 0.03 percentage points
+    No headline metric dropped by 2 percentage points, and the changed editor layout behavior is covered by Playwright and setup-hub unit assertions.
+
+Follow-up screenshot UX review:
+
+    Reviewed `after-editor-sidebar-desktop.png`, `after-editor-sidebar-narrow.png`, `after-editor-dock-mobile.png`, and `after-editor-sidebar-workflow.webm`.
+    Viewports inspected: desktop 1440x900, narrow/tablet 900x800, mobile 390x844.
+    Findings: no blocking or obvious quality-bar findings. The desktop and narrow editor controls are a true right-side panel with the Pixi board resized to the remaining space; the map is bright and no longer clipped or hidden behind the controls. The mobile editor uses a compact bottom dock with all editor actions visible while the board remains above it.
+    Fixes made during review: after the first desktop capture showed the goal tile clipped behind the right rail, `FrontendGameApp` now applies the editor layout class before Pixi renders and resizes the app when setup layout changes.
+    Deferred issues: none.
+
 Final line-count review:
 
-    src/frontend/styles.css: 1308 lines, under the 2000-line CSS preference
-    src/frontend/gameApp.ts: 598 lines, under the 600-line non-test TypeScript preference after removing redundant self-explanatory comments
+    src/frontend/styles.css: 1386 lines, under the 2000-line CSS preference
+    src/frontend/gameApp.ts: 599 lines, under the 600-line non-test TypeScript preference after removing redundant self-explanatory comments
     src/backend/game/types.ts: 595 lines, under the 600-line non-test TypeScript preference and unchanged by this plan
-    src/frontend/setupHub.ts: 333 lines
+    src/frontend/setupHub.ts: 339 lines
     src/frontend/commandShell.ts: 293 lines
+    src/frontend/types.ts: 189 lines
 
 ## Interfaces and Dependencies
 

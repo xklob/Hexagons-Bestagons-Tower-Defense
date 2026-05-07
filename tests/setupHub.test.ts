@@ -28,6 +28,7 @@ describe("setup hub DOM routes", () => {
 
     hub.render(makeRenderState(controller, { projectMapWriteAvailable: true, selectedAuthoredMap: playableLineMap() }));
 
+    expect(hub.isEditorPanelActive()).toBe(false);
     expect(root.textContent).toContain("HexagonsBestagons");
     expect(root.textContent).toContain("Start Game");
     expect(root.textContent).toContain("New Game Settings");
@@ -57,6 +58,7 @@ describe("setup hub DOM routes", () => {
     click("button[data-action='radius-plus']");
     click("button[data-action='hub-panel'][data-panel='menu']");
 
+    expect(callbacks.refreshSetupLayout).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseMapShape).toHaveBeenCalledWith("square");
     expect(callbacks.changeSetupRadius).toHaveBeenCalledWith(-1);
     expect(callbacks.changeSetupRadius).toHaveBeenCalledWith(1);
@@ -93,6 +95,7 @@ describe("setup hub DOM routes", () => {
     hub.render(makeRenderState(controller, setupOverrides));
     click("button[data-action='editor-tool'][data-editor-tool='goal']");
 
+    expect(hub.isEditorPanelActive()).toBe(true);
     expect(callbacks.chooseSetupMode).toHaveBeenCalledWith("authored");
     expect(callbacks.chooseSetupMode).toHaveBeenCalledWith("edit");
     expect(callbacks.cycleAuthoredMap).toHaveBeenCalledWith(-1);
@@ -147,7 +150,8 @@ function createCallbacks(): SetupHubCallbacks {
     copyCurrentMapJson: vi.fn(),
     importMapJson: vi.fn(),
     saveCurrentMapToProject: vi.fn(),
-    deleteSelectedProjectMap: vi.fn()
+    deleteSelectedProjectMap: vi.fn(),
+    refreshSetupLayout: vi.fn()
   };
 }
 

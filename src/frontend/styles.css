@@ -31,6 +31,7 @@
   --gap-4: 16px;
   --gap-5: 20px;
   --rail-height: 48px;
+  --setup-editor-sidebar-width: clamp(336px, 30vw, 430px);
   color: var(--text);
   background: var(--field);
   font-family:
@@ -233,6 +234,15 @@ button:disabled {
   filter: saturate(0.72) brightness(0.64);
 }
 
+.edhb-shell.is-setup-screen.is-editor-setup .shell-main {
+  width: calc(100% - var(--setup-editor-sidebar-width));
+}
+
+.edhb-shell.is-setup-screen.is-editor-setup .battlefield canvas {
+  opacity: 1;
+  filter: none;
+}
+
 .setup-hub {
   position: absolute;
   z-index: 8;
@@ -254,11 +264,18 @@ button:disabled {
 }
 
 .setup-hub.is-editor {
-  align-items: end;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(3, 8, 9, 0.42), rgba(3, 8, 9, 0.12) 48%, rgba(3, 8, 9, 0.58)),
-    rgba(3, 8, 9, 0.2);
+  inset: 0 0 0 auto;
+  width: var(--setup-editor-sidebar-width);
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  overflow-y: auto;
+  border-left: 1px solid rgba(0, 219, 233, 0.42);
+  background: rgba(8, 17, 17, 0.96);
+  box-shadow: -20px 0 54px rgba(0, 0, 0, 0.48);
+  scrollbar-color: rgba(132, 148, 149, 0.54) transparent;
+  scrollbar-width: thin;
 }
 
 .setup-hub::before,
@@ -285,13 +302,19 @@ button:disabled {
   border-bottom: 1px solid rgba(0, 219, 233, 0.48);
 }
 
+.setup-hub.is-editor::before,
+.setup-hub.is-editor::after {
+  display: none;
+}
+
 .setup-menu-shell {
   width: min(440px, 100%);
   pointer-events: auto;
 }
 
 .setup-hub.is-editor .setup-menu-shell {
-  width: min(620px, 100%);
+  width: 100%;
+  min-height: 100%;
 }
 
 .setup-menu,
@@ -418,6 +441,24 @@ button:disabled {
 
 .setup-panel {
   gap: var(--gap-4);
+}
+
+.setup-hub.is-editor .setup-panel {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: rgba(8, 17, 17, 0.98);
+  box-shadow: inset 0 0 34px rgba(0, 219, 233, 0.045);
+}
+
+.setup-hub.is-editor .setup-panel h1,
+.setup-hub.is-editor .setup-menu-subtitle {
+  text-align: left;
+}
+
+.setup-hub.is-editor .setup-panel-footer {
+  margin-top: auto;
 }
 
 .setup-panel .segmented-control {
@@ -1239,13 +1280,50 @@ button:disabled {
     padding: var(--gap-4);
   }
 
+  .setup-hub.is-editor {
+    inset: auto 0 0;
+    width: auto;
+    height: 48dvh;
+    max-height: 48dvh;
+    border-top: 1px solid rgba(0, 219, 233, 0.42);
+    border-left: 0;
+    box-shadow: 0 -18px 42px rgba(0, 0, 0, 0.5);
+  }
+
+  .edhb-shell.is-setup-screen.is-editor-setup .shell-main {
+    width: 100%;
+    height: 52dvh;
+  }
+
   .setup-menu-shell {
     width: min(100%, 370px);
+  }
+
+  .setup-hub.is-editor .setup-menu-shell {
+    min-height: 0;
   }
 
   .setup-menu,
   .setup-panel {
     padding: var(--gap-5);
+  }
+
+  .setup-hub.is-editor .setup-panel {
+    min-height: 0;
+    max-height: 48dvh;
+    overflow-y: auto;
+    gap: var(--gap-3);
+    padding: var(--gap-4);
+  }
+
+  .setup-hub.is-editor .setup-editor-tools,
+  .setup-hub.is-editor .setup-utility-grid,
+  .setup-hub.is-editor .setup-panel-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .setup-hub.is-editor .setup-editor-tools button:last-child {
+    grid-column: 1 / -1;
   }
 
   .setup-menu-button {
