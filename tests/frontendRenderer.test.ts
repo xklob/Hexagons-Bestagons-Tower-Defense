@@ -169,6 +169,23 @@ describe("board renderer", () => {
     );
   });
 
+  it("draws tower bodies and ghosts at blocker scale", () => {
+    const center = { x: 100, y: 120 };
+    const tileRadius = 40;
+    const expectedFootprintRadius = tileRadius * 0.9;
+
+    for (const attackKind of ["bullet", "laser", "missile", "boost", "wall"] as const) {
+      const bodyGraphics = new pixi.FakeGraphics();
+      const ghostGraphics = new pixi.FakeGraphics();
+
+      drawTowerBody(bodyGraphics as never, attackKind, center, tileRadius);
+      drawTowerGhost(ghostGraphics as never, attackKind, center, tileRadius);
+
+      expect(maxVisualExtent(bodyGraphics.calls, center)).toBeGreaterThanOrEqual(expectedFootprintRadius);
+      expect(maxVisualExtent(ghostGraphics.calls, center)).toBeGreaterThanOrEqual(expectedFootprintRadius);
+    }
+  });
+
   it("chooses semantic tile fills by board role", () => {
     const tile = new RunController().getSnapshot().board.tiles[0];
 
@@ -242,6 +259,48 @@ function buildBusySnapshot(): RunSnapshot {
       }
     ]
   } as RunSnapshot;
+}
+
+function maxVisualExtent(
+  calls: Array<{ name: string; args: unknown[] }>,
+  center: { x: number; y: number }
+): number {
+  let maxExtent = 0;
+
+  for (const call of calls) {
+    if (call.name === "circle") {
+      maxExtent = Math.max(maxExtent, call.args[2] as number);
+      continue;
+    }
+
+    if (call.name === "poly") {
+      const points = call.args[0] as number[];
+
+      for (let index = 0; index < points.length; index += 2) {
+        maxExtent = Math.max(maxExtent, distanceFromCenter(points[index] ?? center.x, points[index + 1] ?? center.y, center));
+      }
+
+      continue;
+    }
+
+    if (call.name === "roundRect") {
+      const [x, y, width, height] = call.args as [number, number, number, number, number];
+
+      maxExtent = Math.max(
+        maxExtent,
+        distanceFromCenter(x, y, center),
+        distanceFromCenter(x + width, y, center),
+        distanceFromCenter(x, y + height, center),
+        distanceFromCenter(x + width, y + height, center)
+      );
+    }
+  }
+
+  return maxExtent;
+}
+
+function distanceFromCenter(x: number, y: number, center: { x: number; y: number }): number {
+  return Math.hypot(x - center.x, y - center.y);
 }
 
 function makeEnemy(

@@ -121,7 +121,8 @@ test("valid builds work after start, and rejected builds show a visible notice",
   await chooseSquareRadiusTwo(page);
 
   await startGame(page);
-  await buildSelectedBasicTower(page, "-1,0", 1);
+  const firstBuildTile = await findOpenBuildableTile(page);
+  await buildSelectedBasicTower(page, firstBuildTile, 1);
   const enemyOccupiedTile = await pauseOnEnemyOccupiedBuildableTile(page);
 
   await clickTile(page, enemyOccupiedTile);
@@ -129,10 +130,10 @@ test("valid builds work after start, and rejected builds show a visible notice",
   await expect.poll(async () => (await readState(page)).snapshot.towers.length).toBe(1);
   await expect(page.getByText(/Build rejected: enemy occupies that tile/i).first()).toBeVisible();
 
-  const builtAfterStart: string[] = [];
+  const builtAfterStart = [firstBuildTile];
 
   for (const expectedTowerCount of [2, 3, 4]) {
-    const tileId = await findOpenBuildableTile(page, ["-1,0", ...builtAfterStart]);
+    const tileId = await findOpenBuildableTile(page, builtAfterStart);
     builtAfterStart.push(tileId);
     await buildSelectedBasicTower(page, tileId, expectedTowerCount);
   }
