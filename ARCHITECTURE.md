@@ -11,7 +11,7 @@ External callers enqueue commands. The backend simulation consumes those command
 ## Codemap
 
 - `src/index.ts` - Public package exports for backend simulation APIs.
-- `src/backend/game/RunController.ts` - Public command, tick, and snapshot API.
+- `src/backend/game/RunController.ts` - Public command, command-flush, tick, and snapshot API.
 - `src/backend/game/content.ts` - Typed player, twenty-wave run, regular tower, wall, enemy, projectile, and shared board-scale content definitions.
 - `src/backend/game/authoredMaps.ts` - Public authored-map definitions, validation, JSON parsing/stringifying, and authored board construction.
 - `src/backend/game/mapGeneration.ts` - Public generated-map settings, radius validation, deterministic square/hexagon/spiral board construction, and default map settings.
@@ -67,10 +67,11 @@ External callers enqueue commands. The backend simulation consumes those command
 
 1. A caller creates a run from the default generated map, a generated settings object, an authored map definition, or a custom `GameState` passed into `RunController`.
 2. A caller enqueues a `GameCommand` with `RunController.enqueueCommand`.
-3. `RunController.tick` drains queued commands and calls `Simulation.tick`.
-4. `Simulation` applies commands, delegates focused system modules in a fixed order, and mutates `GameState`.
-5. `RunController` rebuilds a `RunSnapshot`.
-6. The caller reads `RunController.getSnapshot()`.
+3. `RunController.applyQueuedCommands` can drain commands, apply command validation and mutation, and rebuild a snapshot without advancing autonomous systems or time.
+4. `RunController.tick` drains queued commands and calls `Simulation.tick` for a full simulation step.
+5. `Simulation` applies commands, delegates focused system modules in a fixed order, and mutates `GameState`.
+6. `RunController` rebuilds a `RunSnapshot`.
+7. The caller reads `RunController.getSnapshot()`.
 
 ### Map Creation
 
@@ -92,7 +93,7 @@ External callers enqueue commands. The backend simulation consumes those command
 7. Save to Project prompts for a map name, sends the current valid authored map to the Vite-only `__edhb` API, and writes one map JSON file plus the project index under `assets/authored-maps/`. Delete removes selected project-authored maps through that same local API. Static frontend builds can read committed map files but cannot write project files.
 8. Pressing Start locks the selected generated or authored map for that browser session, creates the run state, enqueues `startRun`, and advances through the public controller.
 9. Pixi board input selects tiles during gameplay, while DOM command-shell buttons enqueue `GameCommand` values such as `startRun`, `buildTower`, `convertWall`, `upgradeTower`, `sellTower`, and `setTowerTargetMode`. Double-clicking a valid empty board tile asks `FrontendGameApp` to build a wall through the same `buildTower` command boundary.
-10. `FrontendGameApp` advances the controller with `FIXED_DT`.
+10. `FrontendGameApp` advances the controller with `FIXED_DT` while the browser run is active, and uses `RunController.applyQueuedCommands()` for paused commands so placement and economy can update without moving enemies, cooling towers, firing towers, or aging effects.
 11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
 12. `CommandShellState` builds a presentation view model from the latest `RunSnapshot` plus frontend setup and selection state. `CommandShell` renders that view model into desktop and mobile DOM regions, including top-right run controls, tower cards, selected details, wall conversion options, setup controls while setup is unlocked, target modes, status, desktop sidebar tabs, and implemented setup/build/target/intel sections.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
@@ -251,7 +252,7 @@ To add or tune browser-visible project-authored maps, use the DOM `Save Project`
 
 To add scenario coverage, define scheduled commands for `runScenario` and assert against trace frames or final snapshots rather than importing mutable simulation state.
 
-To add frontend code, build it around `RunController.enqueueCommand` and `RunController.getSnapshot`. Keep `src/frontend/main.ts` as startup glue, keep Pixi drawing in renderer classes such as `BoardRenderer`, keep DOM command-shell rendering in command-shell modules, place frontend-only setup or browser IO state in focused controller/client classes, and place deterministic transforms in pure helper modules that can be covered by Vitest.
+To add frontend code, build it around `RunController.enqueueCommand`, `RunController.applyQueuedCommands` when paused command application is needed, and `RunController.getSnapshot`. Keep `src/frontend/main.ts` as startup glue, keep Pixi drawing in renderer classes such as `BoardRenderer`, keep DOM command-shell rendering in command-shell modules, place frontend-only setup or browser IO state in focused controller/client classes, and place deterministic transforms in pure helper modules that can be covered by Vitest.
 
 To plan a substantial frontend presentation change, create or continue the relevant ExecPlan, use `.agents/skills/ui-mockups/SKILL.md` when design direction is not already approved, run `npm run stitch:mockups` when credentials are available, save artifacts under `plans/<plan-stem>/mockups/`, and record the user's selected direction before editing UI code. This mockup workflow does not replace the after-implementation browser screenshot and screenshot UX review requirements.
 

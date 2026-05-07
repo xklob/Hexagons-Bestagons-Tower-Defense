@@ -270,10 +270,16 @@ export class FrontendGameApp {
     return false;
   }
 
-  /** Applies one public command and advances a single deterministic tick. */
+  /** Applies one public command, respecting browser-side pause state. */
   private enqueueAndStep(command: GameCommand): void {
     this.controller.enqueueCommand(command);
-    this.controller.tick(FIXED_DT);
+
+    if (this.paused) {
+      this.controller.applyQueuedCommands();
+    } else {
+      this.controller.tick(FIXED_DT);
+    }
+
     this.accumulator = 0;
     this.snapshot = this.controller.getSnapshot();
     this.render();
