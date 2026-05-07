@@ -66,7 +66,7 @@ Pre-implementation mockups are decision artifacts. They do not replace baseline 
 
 The hex board is the primary visual object. Routes, blocked tiles, tower ranges, enemy health, and projectile motion should be visible without opening secondary panels.
 
-The current browser frontend should remain board-first and top-down. Pixi owns the battlefield canvas, while DOM controls frame or overlay that board. The pre-run screen should feel like a main menu: no top bar, sidebar, or bottom command chrome, just a centered stack of large rectangular setup buttons over a subdued map preview. Gameplay should use a board-first layout with a right detail rail and bottom build tray on desktop. Mobile should keep the board visible above a persistent bottom command panel and tab bar after the run starts. The game surface should not become a marketing page, decorative dashboard, isometric view, or 3D scene.
+The current browser frontend should remain board-first and top-down. Pixi owns the battlefield canvas, while DOM controls frame or overlay that board. The pre-run screen should feel like a main menu: no top bar, sidebar, or bottom command chrome, just a centered stack of large rectangular setup buttons over a subdued map preview. Generated-map settings should pair controls with an equally weighted map preview on larger screens, then stack the controls and preview on smaller screens instead of squeezing either panel. Gameplay should use a board-first layout with a right detail rail and bottom build tray on desktop. Mobile should keep the board visible above a persistent bottom command panel and tab bar after the run starts. The game surface should not become a marketing page, decorative dashboard, isometric view, or 3D scene.
 
 ### Buttons
 
@@ -92,7 +92,7 @@ Player-facing tower distance and speed readouts should be expressed in board-rel
 
 ## 5. Layout Principles
 
-The default setup layout should be simple and centered, with secondary setup panels appearing only after the user asks for settings, authored maps, or the editor. The default gameplay layout should be board-first. Supporting panels should preserve board visibility and avoid hiding active routes or enemies. Desktop can use side panels; smaller layouts should collapse controls around the board without turning the board into a tiny preview.
+The default setup layout should be simple and centered, with secondary setup panels appearing only after the user asks for settings, authored maps, or the editor. New Game Settings should keep the controls and generated-map preview centered as one composed unit so users can compare settings with their visual result. The default gameplay layout should be board-first. Supporting panels should preserve board visibility and avoid hiding active routes or enemies. Desktop can use side panels; smaller layouts should collapse controls around the board without turning the board into a tiny preview.
 
 Use a consistent spacing rhythm. Adjacent command panels should have a deliberate gap. Internal panel padding should be large enough that text and controls do not feel attached to the border. When the layout changes at a breakpoint, verify that the new arrangement still respects the same visual rhythm instead of only avoiding hard overlap.
 

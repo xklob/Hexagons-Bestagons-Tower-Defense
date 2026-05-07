@@ -312,6 +312,14 @@ button:disabled {
   pointer-events: auto;
 }
 
+.setup-settings-shell {
+  width: min(920px, 100%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--gap-4);
+}
+
 .setup-hub.is-editor .setup-menu-shell {
   width: 100%;
   min-height: 100%;
@@ -443,6 +451,15 @@ button:disabled {
   gap: var(--gap-4);
 }
 
+.setup-settings-panel,
+.setup-map-preview-panel {
+  min-height: 366px;
+}
+
+.setup-map-preview-panel {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+}
+
 .setup-hub.is-editor .setup-panel {
   min-height: 100%;
   display: flex;
@@ -518,6 +535,148 @@ button:disabled {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 1px 12px;
   padding: var(--gap-3);
+}
+
+.setup-map-preview-frame {
+  min-height: 190px;
+  border: 1px solid var(--border-soft);
+  background:
+    linear-gradient(rgba(0, 219, 233, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 219, 233, 0.06) 1px, transparent 1px),
+    rgba(8, 17, 17, 0.76);
+  background-size: 24px 24px;
+}
+
+.setup-map-preview-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 190px;
+}
+
+.setup-preview-route {
+  fill: none;
+  stroke: var(--cyan-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+  opacity: 0.64;
+}
+
+.setup-preview-tile {
+  fill: rgba(18, 29, 30, 0.92);
+  stroke: rgba(116, 245, 255, 0.42);
+  stroke-width: 1.2;
+}
+
+.setup-preview-tile.is-path {
+  fill: rgba(96, 165, 250, 0.28);
+  stroke: rgba(116, 245, 255, 0.74);
+}
+
+.setup-preview-tile.is-fixed {
+  fill: rgba(49, 67, 69, 0.74);
+}
+
+.setup-preview-tile.is-blocked {
+  fill: rgba(244, 63, 94, 0.28);
+  stroke: rgba(255, 127, 142, 0.72);
+}
+
+.setup-preview-tile.is-entrance {
+  fill: rgba(52, 240, 116, 0.44);
+  stroke: var(--green);
+}
+
+.setup-preview-tile.is-goal {
+  fill: rgba(241, 194, 50, 0.48);
+  stroke: var(--amber);
+}
+
+.setup-preview-empty {
+  fill: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.setup-preview-legend,
+.setup-preview-stats {
+  display: grid;
+  gap: var(--gap-2);
+}
+
+.setup-preview-legend {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.setup-preview-legend-item {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.setup-preview-legend-item i {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  border: 1px solid rgba(116, 245, 255, 0.54);
+  background: rgba(18, 29, 30, 0.92);
+  transform: rotate(30deg);
+}
+
+.setup-preview-legend-item i.is-path {
+  background: rgba(96, 165, 250, 0.42);
+}
+
+.setup-preview-legend-item i.is-entrance {
+  border-color: var(--green);
+  background: rgba(52, 240, 116, 0.44);
+}
+
+.setup-preview-legend-item i.is-goal {
+  border-color: var(--amber);
+  background: rgba(241, 194, 50, 0.48);
+}
+
+.setup-preview-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border-soft);
+  background: var(--border-soft);
+}
+
+.setup-preview-stats div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--gap-2);
+  background: var(--panel-soft);
+}
+
+.setup-preview-stats span {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.setup-preview-stats strong {
+  overflow: hidden;
+  color: var(--cyan-strong);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .setup-map-summary strong {
@@ -1059,6 +1218,21 @@ button:disabled {
     font-size: 10px;
   }
 
+  .setup-hub.is-settings {
+    align-items: start;
+    overflow-y: auto;
+  }
+
+  .setup-settings-shell {
+    width: min(440px, 100%);
+    grid-template-columns: 1fr;
+  }
+
+  .setup-settings-panel,
+  .setup-map-preview-panel {
+    min-height: 0;
+  }
+
   .shell-main {
     grid-template-columns: minmax(0, 1fr) 292px;
   }
@@ -1306,6 +1480,16 @@ button:disabled {
   .setup-menu,
   .setup-panel {
     padding: var(--gap-5);
+  }
+
+  .setup-map-preview-frame,
+  .setup-map-preview-svg {
+    min-height: 168px;
+  }
+
+  .setup-preview-legend,
+  .setup-preview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .setup-hub.is-editor .setup-panel {

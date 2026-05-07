@@ -9,7 +9,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RunController } from "../src/index.js";
+import { RunController, createGameState } from "../src/index.js";
 import type { AuthoredMapDefinition } from "../src/index.js";
 import { SetupHub } from "../src/frontend/setupHub.js";
 import { SetupController } from "../src/frontend/setupController.js";
@@ -53,9 +53,20 @@ describe("setup hub DOM routes", () => {
     click("button[data-action='hub-panel'][data-panel='settings']");
     hub.render(makeRenderState(controller));
 
+    const initialStats = root.querySelector(".setup-preview-stats");
+    expect(root.textContent).toContain("Map Preview");
+    expect(root.querySelector(".setup-map-preview-panel")).not.toBeNull();
+    expect(root.querySelectorAll(".setup-preview-tile")).toHaveLength(controller.getSnapshot().board.tiles.length);
+    expect(initialStats?.textContent).toContain("Spiral");
+    expect(initialStats?.textContent).toContain("4");
+
     click("button[data-action='shape'][data-shape='square']");
     click("button[data-action='radius-minus']");
     click("button[data-action='radius-plus']");
+    hub.render(makeRenderState(new RunController(createGameState({ shape: "square", radius: 2 }))));
+    const updatedStats = root.querySelector(".setup-preview-stats");
+    expect(updatedStats?.textContent).toContain("Square");
+    expect(updatedStats?.textContent).toContain("2");
     click("button[data-action='hub-panel'][data-panel='menu']");
 
     expect(callbacks.refreshSetupLayout).toHaveBeenCalledTimes(1);
@@ -63,6 +74,25 @@ describe("setup hub DOM routes", () => {
     expect(callbacks.changeSetupRadius).toHaveBeenCalledWith(-1);
     expect(callbacks.changeSetupRadius).toHaveBeenCalledWith(1);
     expect(root.textContent).toContain("Start Game");
+
+    hub.destroy();
+  });
+
+  it("renders an empty generated preview without throwing", () => {
+    const root = mountSetupHubDom();
+    const callbacks = createCallbacks();
+    const hub = new SetupHub(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller);
+
+    renderState.snapshot.board.tiles = [];
+    renderState.snapshot.board.currentPath = [];
+    hub.render(renderState);
+    click("button[data-action='hub-panel'][data-panel='settings']");
+    hub.render(renderState);
+
+    expect(root.textContent).toContain("No map tiles");
+    expect(root.querySelectorAll(".setup-preview-tile")).toHaveLength(0);
 
     hub.destroy();
   });
