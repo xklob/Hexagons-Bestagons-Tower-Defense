@@ -52,11 +52,12 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
   /** Returns the hub to its first-screen menu before the next render. */
   showMenu(): void {
-    this.activePanel = "menu";
+    this.showPanel("menu");
+  }
 
-    if (this.latestState) {
-      this.render(this.latestState);
-    }
+  /** Shows the campaign level-select panel before the next setup render. */
+  showCampaignLevelSelect(): void {
+    this.showPanel("campaign");
   }
 
   /** Removes the delegated click listener. */
@@ -66,6 +67,15 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
   isEditorPanelActive(): boolean {
     return this.activePanel === "editor";
+  }
+
+  /** Updates the active setup panel and redraws when setup state is available. */
+  private showPanel(panel: SetupHubPanel): void {
+    this.activePanel = panel;
+
+    if (this.latestState) {
+      this.render(this.latestState);
+    }
   }
 
   /** Routes hub button clicks to local panel state or setup callbacks. */

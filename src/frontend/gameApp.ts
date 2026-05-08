@@ -12,12 +12,9 @@ import {
   DEFAULT_MAP_GENERATION_SETTINGS,
   FIXED_DT,
   RunController,
-  TOWER_TARGET_MODES,
   createGameState,
   type GameCommand,
-  type RegularTowerTypeId,
   type TileId,
-  type TowerTargetMode,
   type TowerTypeId,
   type Vec2
 } from "../index.js";
@@ -27,14 +24,11 @@ import { MAX_FRAME_CATCHUP_SECONDS } from "./constants.js";
 import { getCanvasPoint } from "./dom.js";
 import { formatNotice } from "./commandShellFormatters.js";
 import { CampaignController } from "./campaignController.js";
+import { GameplayCommandActions } from "./gameplayCommandActions.js";
 import { getTileScreenPoint } from "./frontendTestState.js";
 import { findTileAtPoint, type BoardLayout } from "./lib.js";
 import {
   canBuildOnTile,
-  canConvertPlacedWall,
-  canRetargetPlacedTower,
-  canSellPlacedTower,
-  canUpgradePlacedTower,
   getSelectedPlacedTower,
   getSelectedTile,
   getSelectedTowerCatalogEntry,
@@ -73,6 +67,18 @@ export class FrontendGameApp {
   private latestLayout!: BoardLayout;
   private selectedTowerType: TowerTypeId = "basic";
   private lastAutoShellRenderTick = -1;
+  private readonly gameplayActions = new GameplayCommandActions({
+    getScreen: () => this.activeScreen,
+    getSnapshot: () => this.snapshot,
+    getSelectedTileId: () => this.selectedTileId,
+    getSelectedTowerType: () => this.selectedTowerType,
+    lockSetupSelectionForCommand: () => this.lockSetupSelectionForCommand(),
+    enqueueAndStep: (command) => this.enqueueAndStep(command),
+    setSelectedTowerType: (towerType) => {
+      this.selectedTowerType = towerType;
+    },
+    render: () => this.render()
+  });
   private readonly handlePointerDownBound = (event: PointerEvent) => this.handlePointerDown(event);
   private readonly handleDoubleClickBound = (event: MouseEvent) => this.handleDoubleClick(event);
   private readonly handleResizeBound = () => this.render();
@@ -88,12 +94,16 @@ export class FrontendGameApp {
     this.commandShell = new CommandShell(shellRoot, {
       togglePause: () => this.togglePause(),
       resetRun: () => this.resetRun(),
-      buildSelectedTower: () => this.buildSelectedTower(),
-      upgradeSelectedTower: () => this.upgradeSelectedTower(),
-      sellSelectedTower: () => this.sellSelectedTower(),
-      convertSelectedWall: (targetTowerType) => this.convertSelectedWall(targetTowerType),
-      chooseTowerTargetMode: (mode) => this.chooseTowerTargetMode(mode),
-      chooseTowerType: (towerType) => this.chooseTowerType(towerType)
+      retryRun: () => this.retryRun(),
+      startNextCampaignLevel: () => this.startNextCampaignLevel(),
+      returnToCampaignLevelSelect: () => this.returnToCampaignLevelSelect(),
+      returnToMainMenu: () => this.returnToSetupHub(),
+      buildSelectedTower: () => this.gameplayActions.buildSelectedTower(),
+      upgradeSelectedTower: () => this.gameplayActions.upgradeSelectedTower(),
+      sellSelectedTower: () => this.gameplayActions.sellSelectedTower(),
+      convertSelectedWall: (targetTowerType) => this.gameplayActions.convertSelectedWall(targetTowerType),
+      chooseTowerTargetMode: (mode) => this.gameplayActions.chooseTowerTargetMode(mode),
+      chooseTowerType: (towerType) => this.gameplayActions.chooseTowerType(towerType)
     });
     this.setupHub = new SetupHub(setupHubRoot, {
       startRun: () => this.startRun(),
@@ -365,6 +375,11 @@ export class FrontendGameApp {
       return;
     }
 
+    this.launchCampaignLevel(levelId);
+  }
+
+  /** Creates and starts one campaign level from setup or a terminal overlay. */
+  private launchCampaignLevel(levelId: string): void {
     const result = this.campaignController.createGameStateForLevel(levelId);
 
     if (result.kind === "blocked") {
@@ -382,6 +397,23 @@ export class FrontendGameApp {
     this.accumulator = 0;
     this.activeScreen = "gameplay";
     this.enqueueAndStep({ type: "startRun", commandId: `campaign-${levelId}-${this.snapshot.tick}` });
+  }
+
+  /** Starts the next unlocked campaign level from a completed campaign run. */
+  private startNextCampaignLevel(): void {
+    if (this.activeScreen !== "gameplay" || this.snapshot.status !== "won" || !this.snapshot.campaign) {
+      return;
+    }
+
+    const nextLevelId = this.campaignController.getNextUnlockedLevelId(this.snapshot.campaign);
+
+    if (!nextLevelId) {
+      this.latestNotice = "Next campaign level is not unlocked.";
+      this.render();
+      return;
+    }
+
+    this.launchCampaignLevel(nextLevelId);
   }
 
   private togglePause(): void {
@@ -414,15 +446,57 @@ export class FrontendGameApp {
     this.render();
   }
 
-  private returnToSetupHub(): void {
-    this.setupController.unlockSelection();
+  /** Replays the same setup or campaign run after a terminal outcome. */
+  private retryRun(): void {
+    if (this.activeScreen !== "gameplay" || !isTerminalRunStatus(this.snapshot.status)) {
+      return;
+    }
+
+    if (this.snapshot.campaign) {
+      this.launchCampaignLevel(this.snapshot.campaign.levelId);
+      return;
+    }
+
+    const selection = this.setupController.readResetSelection();
+
+    if (!selection) {
+      this.latestNotice = this.setupController.getSetupValidationMessage() ?? this.latestNotice;
+      this.render();
+      return;
+    }
+
     this.activeRunSource = "setup";
-    this.activeScreen = "setup";
-    this.setupHub.showMenu();
+    this.replaceControllerForSelection(selection);
     this.selectedTileId = null;
     this.paused = false;
     this.accumulator = 0;
+    this.activeScreen = "gameplay";
+    this.enqueueAndStep({ type: "startRun", commandId: `retry-${this.snapshot.tick}` });
+  }
+
+  private returnToSetupHub(): void {
+    this.prepareSetupReturn();
+    this.setupHub.showMenu();
     this.rebuildSetupPreview();
+  }
+
+  private returnToCampaignLevelSelect(): void {
+    if (!this.snapshot.campaign) {
+      return;
+    }
+
+    this.prepareSetupReturn();
+    this.setupHub.showCampaignLevelSelect();
+    this.rebuildSetupPreview();
+  }
+
+  private prepareSetupReturn(): void {
+    this.setupController.unlockSelection();
+    this.activeRunSource = "setup";
+    this.activeScreen = "setup";
+    this.selectedTileId = null;
+    this.paused = false;
+    this.accumulator = 0;
   }
 
   private rebuildSetupPreview(): void {
@@ -449,31 +523,6 @@ export class FrontendGameApp {
     this.lastAutoShellRenderTick = this.snapshot.tick;
   }
 
-  /** Builds the selected tower type on the selected tile when the command shell allows it. */
-  private buildSelectedTower(): void {
-    if (this.activeScreen !== "gameplay") {
-      return;
-    }
-
-    const selectedTile = getSelectedTile(this.snapshot, this.selectedTileId);
-    const tower = getSelectedTowerCatalogEntry(this.snapshot, this.selectedTowerType);
-
-    if (!selectedTile || !tower || !canBuildOnTile(selectedTile, tower)) {
-      return;
-    }
-
-    if (!this.lockSetupSelectionForCommand()) {
-      return;
-    }
-
-    this.enqueueAndStep({
-      type: "buildTower",
-      tileId: selectedTile.id,
-      towerType: tower.towerType,
-      commandId: `build-${selectedTile.id}-${this.snapshot.tick}`
-    });
-  }
-
   /** Locks the selected setup source before a pre-run command mutates the preview run. */
   private lockSetupSelectionForCommand(): boolean {
     if (this.activeRunSource === "campaign") {
@@ -496,90 +545,6 @@ export class FrontendGameApp {
     return true;
   }
 
-  private sellSelectedTower(): void {
-    if (this.activeScreen !== "gameplay") {
-      return;
-    }
-
-    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
-
-    if (!placedTower || !canSellPlacedTower(this.snapshot)) {
-      return;
-    }
-
-    this.enqueueAndStep({
-      type: "sellTower",
-      tileId: placedTower.tileId,
-      commandId: `sell-${placedTower.tileId}-${this.snapshot.tick}`
-    });
-  }
-
-  private upgradeSelectedTower(): void {
-    if (this.activeScreen !== "gameplay") {
-      return;
-    }
-
-    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
-
-    if (!placedTower || !canUpgradePlacedTower(this.snapshot, placedTower)) {
-      return;
-    }
-
-    this.enqueueAndStep({
-      type: "upgradeTower",
-      towerId: placedTower.id,
-      commandId: `upgrade-${placedTower.id}-${this.snapshot.tick}`
-    });
-  }
-
-  /** Converts the selected wall into a regular tower through the backend command boundary. */
-  private convertSelectedWall(targetTowerType: RegularTowerTypeId): void {
-    if (this.activeScreen !== "gameplay") {
-      return;
-    }
-
-    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
-
-    if (!placedTower || !canConvertPlacedWall(this.snapshot, placedTower, targetTowerType)) {
-      return;
-    }
-
-    this.enqueueAndStep({
-      type: "convertWall",
-      towerId: placedTower.id,
-      targetTowerType,
-      commandId: `convert-wall-${placedTower.id}-${targetTowerType}-${this.snapshot.tick}`
-    });
-  }
-
-  private chooseTowerTargetMode(mode: TowerTargetMode): void {
-    if (this.activeScreen !== "gameplay") {
-      return;
-    }
-
-    const placedTower = getSelectedPlacedTower(this.snapshot, this.selectedTileId);
-
-    if (!placedTower || placedTower.targeting === null || !canRetargetPlacedTower(this.snapshot, placedTower)) {
-      return;
-    }
-
-    if (placedTower.targeting.mode === mode || !TOWER_TARGET_MODES.includes(mode)) {
-      return;
-    }
-
-    this.enqueueAndStep({
-      type: "setTowerTargetMode",
-      towerId: placedTower.id,
-      mode,
-      commandId: `target-mode-${placedTower.id}-${this.snapshot.tick}`
-    });
-  }
-
-  private chooseTowerType(towerType: TowerTypeId): void {
-    this.selectedTowerType = towerType;
-    this.render();
-  }
-
   private selectTileAtPoint(point: Vec2): void {
     const targetTile = findTileAtPoint(point, this.snapshot, this.latestLayout);
     this.selectedTileId = targetTile?.id ?? null;
@@ -590,4 +555,9 @@ export class FrontendGameApp {
   private applyEditorToolAtPoint(point: Vec2): void {
     this.setupActions.applyEditorToolAtPoint(point);
   }
+}
+
+/** Returns whether a run has reached a win or loss screen. */
+function isTerminalRunStatus(status: FrontendGameAppTestState["snapshot"]["status"]): boolean {
+  return status === "won" || status === "lost";
 }

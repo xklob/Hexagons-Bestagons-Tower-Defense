@@ -28,6 +28,9 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - [x] (2026-05-08T02:11:00Z) Re-ran `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review after the issue #77 fix.
 - [x] (2026-05-08T02:13:00Z) Added a hover/focus-visible highlight for the Campaign header Back button and captured `plans/29-campaign/screenshots/fix-back-button-hover.png`.
 - [x] (2026-05-08T02:16:00Z) Re-ran `npm run coverage:check`, `npm run validate`, and the code-file line-count review after the Back hover fix.
+- [x] (2026-05-08T02:23:18Z) Inspected GitHub issue #82 and ran a follow-up coverage baseline: 164 tests passed; statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%.
+- [x] (2026-05-08T02:38:00Z) Added terminal win/loss overlay actions for normal and Campaign runs, captured desktop/mobile overlay screenshots, and updated root product/design/architecture docs.
+- [x] (2026-05-08T02:40:00Z) Re-ran `npm run coverage`, `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review after the issue #82 overlay work.
 
 ## Surprises & Discoveries
 
@@ -45,6 +48,12 @@ This matters because EDHB currently has separate generated/authored setup and a 
   Evidence: GitHub issue #77 reported that the Back button required scrolling to the bottom of the level-select window. Moving Back into the header beside progress keeps the exit control visible before the level grid on desktop and mobile.
 - Observation: The moved Campaign Back button also needed an explicit hover affordance.
   Evidence: Level cards had a dedicated `:enabled:hover` / `:focus-visible` border and glow rule, while the header Back button inherited only the base secondary-action style. A scoped Back-button hover/focus rule now matches the Campaign card interaction language.
+- Observation: Issue #82 needed a new end-of-run action boundary rather than reusing the top-right Reset behavior.
+  Evidence: Reset intentionally returns gameplay to the main setup menu. The new overlay needs to retry the same normal setup selection, retry the same campaign level, return a campaign run to level select, or launch the next unlocked campaign level.
+- Observation: The end-of-run work would have pushed `src/frontend/gameApp.ts` back over the TypeScript file-size preference without a small split.
+  Evidence: Before issue #82, `gameApp.ts` was 593 lines. Moving active-run command callbacks into `src/frontend/gameplayCommandActions.ts` kept `gameApp.ts` at 563 lines after adding the overlay flow.
+- Observation: Screenshot review caught a real overlay layout polish issue.
+  Evidence: The first normal-run overlay screenshots showed `Main Menu` as a half-width secondary button when only two actions were present. The action-grid rule now spans the last even child across the dialog width, and the screenshots were recaptured.
 
 ## Decision Log
 
@@ -69,6 +78,9 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - Decision: Implement from Stitch option-04, adapted into EDHB's existing setup hub rather than copying the mockup's side navigation.
   Rationale: Option-04 best matches the issue's four-card desktop grid, visible locked states, and restrained tactical-card language. The user asked for implementation immediately, so Codex selected the conservative grid direction after reviewing all generated options instead of pausing for another approval turn.
   Date/Author: 2026-05-08 / Codex.
+- Decision: Treat the issue #82 terminal menu as a gameplay command-shell overlay.
+  Rationale: The overlay is a terminal-run control surface, not setup. Keeping it in `CommandShell` lets it render from snapshot-derived status, reuse existing command button styling, and route actions back through `FrontendGameApp` without adding backend mutation shortcuts or a test-only browser bridge.
+  Date/Author: 2026-05-08 / Codex.
 
 ## Outcomes & Retrospective
 
@@ -80,7 +92,9 @@ Follow-up review fix #77 moved the level-select Back button from the bottom foot
 
 The Campaign header Back button now also has a hover and keyboard-focus highlight that changes the border and label to cyan, adds a subtle cyan fill, and uses an inset glow consistent with level-card hover states.
 
-Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage is statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1770 lines, `src/frontend/gameApp.ts` is 593 lines, and `src/backend/game/types.ts` is 578 lines.
+Follow-up issue #82 added a terminal win/loss overlay for all gameplay modes. Normal runs show `Try Again` and `Main Menu`. Campaign losses add `Level Select`; Campaign wins also show `Next Level` when the next level has been unlocked by completion. `Try Again` restarts the same setup selection or campaign level directly, `Level Select` returns to Campaign level select, and `Main Menu` preserves the existing reset-to-setup behavior. The active-run command callbacks were extracted into `src/frontend/gameplayCommandActions.ts` to keep `src/frontend/gameApp.ts` below the file-size preference while adding the new lifecycle flow.
+
+Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after issue #82 is statements 95.17%, branches 90.67%, functions 98.43%, lines 95.09%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1844 lines, `src/backend/game/types.ts` is 578 lines, and `src/frontend/gameApp.ts` is 563 lines.
 
 ## Context and Orientation
 
@@ -167,6 +181,9 @@ Run all commands from `/home/caleb/EDHB` unless stated otherwise.
     plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png
     plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png
     plans/29-campaign/screenshots/fix-back-button-hover.png
+    plans/29-campaign/screenshots/fix-issue82-desktop-normal-loss-overlay.png
+    plans/29-campaign/screenshots/fix-issue82-desktop-campaign-win-overlay.png
+    plans/29-campaign/screenshots/fix-issue82-mobile-normal-loss-overlay.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
@@ -246,22 +263,22 @@ Final coverage:
 
     npm run coverage
     Test Files 15 passed (15)
-    Tests 164 passed (164)
-    Statements 95.40%
-    Branches 90.75%
-    Functions 98.68%
-    Lines 95.32%
+    Tests 166 passed (166)
+    Statements 95.17%
+    Branches 90.67%
+    Functions 98.43%
+    Lines 95.09%
 
 Final validation:
 
     npm run coverage:check
-    src/frontend: lines 95.37%, functions 98.99%, branches 90.23%
+    src/frontend: lines 94.99%, functions 98.59%, branches 90.12%
     src/backend: lines 95.25%, functions 98.11%, branches 91.56%
-    src: lines 95.33%, functions 98.68%, branches 90.76%
+    src: lines 95.09%, functions 98.44%, branches 90.67%
 
     npm run validate
     typecheck passed
-    unit tests passed: 15 files, 164 tests
+    unit tests passed: 15 files, 166 tests
     tooling tests passed: 10 tests
     Playwright E2E passed: 7 tests
     package build passed
@@ -272,9 +289,9 @@ Final validation:
 
 Final line-count review:
 
-    1770 src/frontend/styles.css
-     593 src/frontend/gameApp.ts
+    1844 src/frontend/styles.css
      578 src/backend/game/types.ts
+     563 src/frontend/gameApp.ts
      554 src/frontend/boardRenderer.ts
      483 src/frontend/setupController.ts
 

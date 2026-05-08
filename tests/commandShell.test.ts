@@ -48,6 +48,52 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("renders terminal overlays and routes end-of-run actions", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: { ...renderState.snapshot, status: "lost" }
+    });
+    expect(document.querySelector(".end-run-dialog")?.textContent).toContain("Run Failed");
+    click("button[data-action='end-run-try-again']");
+    expect(callbacks.retryRun).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".end-run-dialog")).toBeNull();
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "won",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    expect(document.querySelector(".end-run-dialog")?.textContent).toContain("Level 1 Complete");
+    click("button[data-action='end-run-next-level']");
+    expect(callbacks.startNextCampaignLevel).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    click("button[data-action='end-run-level-select']");
+    clickLoose(root, "end-run-main-menu");
+    expect(callbacks.returnToCampaignLevelSelect).toHaveBeenCalledTimes(1);
+    expect(callbacks.returnToMainMenu).toHaveBeenCalledTimes(1);
+
+    shell.destroy();
+  });
+
   it("routes pause only when enabled and ignores disabled buttons", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
@@ -229,12 +275,35 @@ function createCallbacks(): CommandShellCallbacks {
   return {
     togglePause: vi.fn(),
     resetRun: vi.fn(),
+    retryRun: vi.fn(),
+    startNextCampaignLevel: vi.fn(),
+    returnToCampaignLevelSelect: vi.fn(),
+    returnToMainMenu: vi.fn(),
     buildSelectedTower: vi.fn(),
     upgradeSelectedTower: vi.fn(),
     sellSelectedTower: vi.fn(),
     convertSelectedWall: vi.fn(),
     chooseTowerTargetMode: vi.fn(),
     chooseTowerType: vi.fn()
+  };
+}
+
+function makeCampaignView(): NonNullable<CommandShellRenderState["campaign"]> {
+  return {
+    loaded: true,
+    notice: "Loaded campaign levels.",
+    progressLabel: "1/20 complete",
+    levels: [
+      {
+        id: "campaign-level-02",
+        levelNumber: 2,
+        label: "Level 2",
+        status: "unlocked",
+        statusLabel: "Unlocked",
+        canStart: true,
+        preview: null
+      }
+    ]
   };
 }
 

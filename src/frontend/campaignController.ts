@@ -114,6 +114,13 @@ export class CampaignController {
     return nextLevel ? `${campaign.levelLabel} complete. ${nextLevel.label} unlocked.` : `${campaign.levelLabel} complete.`;
   }
 
+  /** Returns the next campaign level id when completion has unlocked it. */
+  getNextUnlockedLevelId(campaign: CampaignRunSnapshot): string | null {
+    const nextLevel = CAMPAIGN_LEVELS.find((level) => level.levelNumber === campaign.levelNumber + 1);
+
+    return nextLevel && isCampaignLevelUnlocked(this.progress, nextLevel.id) ? nextLevel.id : null;
+  }
+
   /** Converts loaded level data into a presentation card. */
   private toLevelCardView(level: CampaignLevelRuntime): CampaignLevelCardView {
     const completed = isCampaignLevelCompleted(this.progress, level.definition.id);

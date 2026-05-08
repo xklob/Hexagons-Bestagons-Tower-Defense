@@ -80,6 +80,10 @@ export interface CampaignViewState {
 export interface CommandShellCallbacks {
   togglePause(): void;
   resetRun(): void;
+  retryRun(): void;
+  startNextCampaignLevel(): void;
+  returnToCampaignLevelSelect(): void;
+  returnToMainMenu(): void;
   buildSelectedTower(): void;
   upgradeSelectedTower(): void;
   sellSelectedTower(): void;
@@ -184,6 +188,23 @@ export interface CommandShellSetupModel {
   validationMessage: string | null;
 }
 
+/** End-of-run action ids exposed by the terminal run overlay. */
+export type EndRunActionId = "next-level" | "try-again" | "level-select" | "main-menu";
+
+/** Presentation state for one terminal-run overlay action. */
+export interface EndRunActionView {
+  id: EndRunActionId;
+  label: string;
+  variant: "primary" | "secondary";
+}
+
+/** Presentation state for the win/loss overlay menu. */
+export interface EndRunOverlayView {
+  title: string;
+  message: string;
+  actions: readonly EndRunActionView[];
+}
+
 /** Presentation-ready model consumed by the DOM renderer. */
 export interface CommandShellViewModel {
   status: {
@@ -211,6 +232,7 @@ export interface CommandShellViewModel {
   towerCards: CommandShellTowerCard[];
   targetModes: CommandShellTargetModeRow[];
   setup: CommandShellSetupModel;
+  endRunOverlay: EndRunOverlayView | null;
 }
 
 /** Complete state needed to redraw board, path, selection, and active entities. */

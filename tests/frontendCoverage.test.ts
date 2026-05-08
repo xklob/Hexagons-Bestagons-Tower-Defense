@@ -224,6 +224,43 @@ describe("command-shell formatter and element branches", () => {
       ...renderState,
       placedTower: makePlacedTower("basic", "bullet", { upgradeCost: null, canAffordUpgrade: false })
     }).selected.actions[0]).toMatchObject({ label: "Max Level", enabled: false });
+    const lostOverlay = buildCommandShellViewModel({ ...renderState, snapshot: { ...snapshot, status: "lost" } }).endRunOverlay;
+    expect(lostOverlay).toMatchObject({ title: "Run Failed" });
+    expect(lostOverlay?.actions.map(({ id, variant }) => ({ id, variant }))).toEqual([
+      { id: "try-again", variant: "primary" },
+      { id: "main-menu", variant: "secondary" }
+    ]);
+    const campaignOverlay = buildCommandShellViewModel({
+      ...renderState,
+      snapshot: {
+        ...snapshot,
+        status: "won",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: {
+        loaded: true,
+        notice: null,
+        progressLabel: "1/20 complete",
+        levels: [
+          {
+            id: "campaign-level-02",
+            levelNumber: 2,
+            label: "Level 2",
+            status: "unlocked",
+            statusLabel: "Unlocked",
+            canStart: true,
+            preview: null
+          }
+        ]
+      }
+    }).endRunOverlay;
+    expect(campaignOverlay).toMatchObject({ title: "Level 1 Complete" });
+    expect(campaignOverlay?.actions.map(({ id, variant }) => ({ id, variant }))).toEqual([
+      { id: "next-level", variant: "primary" },
+      { id: "try-again", variant: "secondary" },
+      { id: "level-select", variant: "secondary" },
+      { id: "main-menu", variant: "secondary" }
+    ]);
 
     expect(createActionButton({ id: "danger-test", label: "Danger", enabled: false, variant: "danger" }).className).toBe("danger-action");
     expect(createActionButton({ id: "primary-test", label: "Primary", enabled: true, variant: "primary" }).className).toBe("primary-action");

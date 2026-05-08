@@ -281,10 +281,17 @@ describe("campaign frontend data", () => {
     expect(controller.createGameStateForLevel("missing")).toEqual({ kind: "blocked", notice: "Campaign level is unavailable." });
     expect(controller.createGameStateForLevel("campaign-level-03")).toEqual({ kind: "blocked", notice: "Level 3 is locked." });
     expect(controller.createGameStateForLevel("campaign-level-02")).toMatchObject({ kind: "started" });
+    expect(controller.getNextUnlockedLevelId({ levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 })).toBe(
+      "campaign-level-02"
+    );
+    expect(controller.getNextUnlockedLevelId({ levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 })).toBeNull();
 
     expect(controller.completeLevel({ levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 })).toBeNull();
     expect(controller.completeLevel({ levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 })).toBe(
       "Level 2 complete. Level 3 unlocked."
+    );
+    expect(controller.getNextUnlockedLevelId({ levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 })).toBe(
+      "campaign-level-03"
     );
     expect(controller.completeLevel({ levelId: "campaign-level-20", levelNumber: 20, levelLabel: "Level 20", totalLevels: 20 })).toBe(
       "Level 20 complete."
