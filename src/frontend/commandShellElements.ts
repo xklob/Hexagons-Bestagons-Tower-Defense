@@ -99,13 +99,16 @@ export function createTowerCard(tower: CommandShellTowerCard, className: string)
 }
 
 export function createStatusGrid(viewModel: CommandShellViewModel): HTMLElement {
-  return createStatsGrid([
+  const stats: CommandShellStat[] = [
     { label: "Status", value: viewModel.status.runStatus },
+    ...(viewModel.status.campaignLevel ? [{ label: "Level", value: viewModel.status.campaignLevel }] : []),
     { label: "Wave", value: viewModel.status.wave },
     { label: "Progress", value: viewModel.status.waveProgress },
     { label: "Next", value: viewModel.status.nextWave },
     { label: "Notice", value: viewModel.status.notice }
-  ]);
+  ];
+
+  return createStatsGrid(stats);
 }
 
 /** Creates the current wave and notice inspection section. */

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>EDHB - Tactical Campaign</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#ffddb8",
+                        "surface-bright": "#2f3a4c",
+                        "on-surface-variant": "#bbcac6",
+                        "outline-variant": "#3c4947",
+                        "on-primary-fixed-variant": "#005048",
+                        "on-background": "#d8e3fb",
+                        "tertiary": "#ffb95f",
+                        "surface-container-low": "#111c2d",
+                        "error-container": "#93000a",
+                        "tertiary-container": "#e49200",
+                        "on-secondary-container": "#ffaea8",
+                        "on-surface": "#d8e3fb",
+                        "on-primary-container": "#00423b",
+                        "on-tertiary": "#472a00",
+                        "on-tertiary-fixed-variant": "#653e00",
+                        "on-error-container": "#ffdad6",
+                        "primary": "#4fdbc8",
+                        "surface-container-high": "#1f2a3c",
+                        "surface-dim": "#081425",
+                        "inverse-primary": "#006b5f",
+                        "surface": "#081425",
+                        "primary-fixed-dim": "#4fdbc8",
+                        "error": "#ffb4ab",
+                        "secondary": "#ffb3ad",
+                        "on-primary-fixed": "#00201c",
+                        "on-secondary-fixed": "#410004",
+                        "on-secondary": "#68000a",
+                        "secondary-fixed-dim": "#ffb3ad",
+                        "surface-tint": "#4fdbc8",
+                        "outline": "#859490",
+                        "background": "#081425",
+                        "surface-container-highest": "#2a3548",
+                        "on-secondary-fixed-variant": "#930013",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#040e1f",
+                        "surface-variant": "#2a3548",
+                        "surface-container": "#152031",
+                        "on-primary": "#003731",
+                        "secondary-container": "#a40217",
+                        "secondary-fixed": "#ffdad7",
+                        "primary-fixed": "#71f8e4",
+                        "tertiary-fixed-dim": "#ffb95f",
+                        "primary-container": "#14b8a6",
+                        "on-tertiary-fixed": "#2a1700",
+                        "on-tertiary-container": "#543300",
+                        "inverse-on-surface": "#263143",
+                        "inverse-surface": "#d8e3fb"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sm": "8px",
+                        "xs": "4px",
+                        "gutter": "12px",
+                        "lg": "24px",
+                        "xl": "40px",
+                        "unit": "4px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["JetBrains Mono"],
+                        "body-base": ["Inter"],
+                        "data-mono": ["JetBrains Mono"],
+                        "display-lg": ["JetBrains Mono"],
+                        "headline-md": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["11px", { "lineHeight": "1.2", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "body-base": ["14px", { "lineHeight": "1.6", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "data-mono": ["13px", { "lineHeight": "1.4", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "display-lg": ["32px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["20px", { "lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #081425;
+            border-left: 1px solid #3c4947;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #4fdbc8;
+        }
+        .hex-bg {
+            background-image: radial-gradient(circle at center, #3c4947 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="bg-surface-dim text-on-surface h-screen w-screen overflow-hidden flex font-body-base selection:bg-primary selection:text-on-primary">
+<!-- Shared Component: SideNavBar -->
+<nav class="bg-surface-container dark:bg-surface-container docked left-0 h-full w-64 border-r border-outline-variant flat no shadows fixed left-0 top-0 flex flex-col z-40">
+<div class="p-lg border-b border-outline-variant">
+<div class="font-headline-md text-headline-md text-primary">STRAT-COM</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant mt-xs">SECTOR 07</div>
+</div>
+<div class="flex-1 overflow-y-auto py-sm flex flex-col gap-[1px] bg-outline-variant">
+<!-- Active Navigation -->
+<a class="bg-primary-container text-on-primary-container border-l-4 border-primary hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out flex items-center px-lg py-md gap-md" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">map</span>
+<span class="font-label-caps text-label-caps">CAMPAIGN</span>
+</a>
+<!-- Inactive Navigation -->
+<a class="bg-surface-container text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out flex items-center px-lg py-md gap-md border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined">radar</span>
+<span class="font-label-caps text-label-caps">OPERATIONS</span>
+</a>
+<a class="bg-surface-container text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out flex items-center px-lg py-md gap-md border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined">biotech</span>
+<span class="font-label-caps text-label-caps">SKUNKWORKS</span>
+</a>
+<a class="bg-surface-container text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out flex items-center px-lg py-md gap-md border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined">folder_open</span>
+<span class="font-label-caps text-label-caps">ARCHIVE</span>
+</a>
+<a class="bg-surface-container text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out flex items-center px-lg py-md gap-md border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined">tune</span>
+<span class="font-label-caps text-label-caps">SETTINGS</span>
+</a>
+</div>
+<div class="p-md border-t border-outline-variant bg-surface-container">
+<button class="w-full bg-primary text-on-primary font-label-caps text-label-caps py-sm px-md flex items-center justify-center gap-xs hover:bg-primary-fixed transition-colors border border-primary">
+                INITIATE
+            </button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-64 flex flex-col relative h-full">
+<!-- Background Overlay -->
+<div class="absolute inset-0 z-0 hex-bg opacity-20 pointer-events-none"></div>
+<!-- Shared Component: TopAppBar -->
+<header class="bg-surface dark:bg-surface flex justify-between items-center w-full px-lg py-sm relative z-10 border-b border-outline-variant">
+<div class="font-display-lg text-display-lg text-primary dark:text-primary tracking-tighter">
+                EDHB
+            </div>
+<nav class="hidden md:flex gap-lg h-full items-end">
+<a class="font-headline-md text-headline-md text-primary dark:text-primary border-b-2 border-primary hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors active:scale-95 duration-100 pb-xs px-xs" href="#">INTEL</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant border-b-2 border-transparent hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors active:scale-95 duration-100 pb-xs px-xs" href="#">ARSENAL</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant border-b-2 border-transparent hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors active:scale-95 duration-100 pb-xs px-xs" href="#">DASHBOARD</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant border-b-2 border-transparent hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors active:scale-95 duration-100 pb-xs px-xs" href="#">LOGS</a>
+</nav>
+<div class="flex gap-sm">
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center w-8 h-8 border border-outline-variant bg-surface-container hover:border-primary">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center w-8 h-8 border border-outline-variant bg-surface-container hover:border-primary">
+<span class="material-symbols-outlined text-[20px]">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 flex overflow-hidden p-gutter gap-gutter relative z-10">
+<!-- Center Canvas: Level Grid -->
+<section class="flex-1 flex flex-col overflow-hidden bg-surface-dim border border-outline-variant">
+<!-- Grid Header -->
+<div class="p-lg border-b border-outline-variant bg-surface flex justify-between items-end">
+<div>
+<h1 class="font-display-lg text-display-lg text-on-surface tracking-tight uppercase">Theater of Operations</h1>
+<p class="font-data-mono text-data-mono text-on-surface-variant mt-xs">SELECT TARGET VECTOR FOR DEPLOYMENT</p>
+</div>
+<div class="flex gap-sm">
+<div class="bg-surface-container border border-outline-variant px-sm py-xs flex items-center gap-xs">
+<span class="w-[8px] h-[8px] bg-primary"></span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">AVAILABLE</span>
+</div>
+<div class="bg-surface-container border border-outline-variant px-sm py-xs flex items-center gap-xs">
+<span class="w-[8px] h-[8px] bg-tertiary-container"></span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">CLEARED</span>
+</div>
+<div class="bg-surface-container border border-outline-variant px-sm py-xs flex items-center gap-xs">
+<span class="w-[8px] h-[8px] bg-error"></span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">HOSTILE</span>
+</div>
+</div>
+</div>
+<!-- Grid Scroll Area -->
+<div class="flex-1 overflow-y-auto p-lg custom-scrollbar">
+<div class="grid grid-cols-4 gap-unit">
+<!-- Card: Active/Selected -->
+<button class="group bg-surface relative border border-primary text-left p-sm flex flex-col gap-sm hover:bg-surface-bright transition-colors h-32 focus:outline-none">
+<div class="absolute inset-0 pointer-events-none shadow-[inset_0_0_12px_rgba(20,184,166,0.2)]"></div>
+<div class="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-primary -mt-[1px] -mr-[1px]"></div>
+<div class="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-primary -mb-[1px] -ml-[1px]"></div>
+<div class="flex justify-between items-start relative z-10">
+<span class="font-data-mono text-data-mono text-primary bg-primary/10 px-xs py-[2px] border border-primary/30">SEC-01</span>
+<span class="material-symbols-outlined text-primary text-[18px] animate-pulse" style="font-variation-settings: 'FILL' 1;">my_location</span>
+</div>
+<div class="flex-1 flex flex-col justify-end relative z-10">
+<div class="font-headline-md text-headline-md text-on-surface tracking-tight uppercase">ECHO BASE</div>
+<div class="font-label-caps text-label-caps text-primary truncate mt-[-2px]">INFILTRATION</div>
+</div>
+<div class="w-full h-[4px] bg-surface-variant relative z-10">
+<div class="h-full bg-primary w-full"></div>
+</div>
+</button>
+<!-- Card: Completed -->
+<button class="bg-surface border border-outline-variant text-left p-sm flex flex-col gap-sm hover:border-primary hover:bg-surface-bright transition-colors h-32">
+<div class="flex justify-between items-start">
+<span class="font-data-mono text-data-mono text-on-surface-variant">SEC-02</span>
+<span class="material-symbols-outlined text-tertiary-container text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex-1 flex flex-col justify-end">
+<div class="font-headline-md text-headline-md text-on-surface-variant tracking-tight uppercase">RIDGE LINE</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant truncate mt-[-2px]">ASSAULT</div>
+</div>
+<div class="w-full h-[4px] bg-surface-variant">
+<div class="h-full bg-tertiary-container w-full"></div>
+</div>
+</button>
+<!-- Card: Available -->
+<button class="bg-surface border border-outline-variant text-left p-sm flex flex-col gap-sm hover:border-primary hover:bg-surface-bright transition-colors h-32">
+<div class="flex justify-between items-start">
+<span class="font-data-mono text-data-mono text-on-surface-variant">SEC-03</span>
+<span class="material-symbols-outlined text-outline-variant text-[18px]">radio_button_unchecked</span>
+</div>
+<div class="flex-1 flex flex-col justify-end">
+<div class="font-headline-md text-headline-md text-on-surface tracking-tight uppercase">VALLEY CORE</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant truncate mt-[-2px]">RECON</div>
+</div>
+<div class="w-full h-[4px] bg-surface-variant">
+<div class="h-full bg-primary w-1/4"></div>
+</div>
+</button>
+<!-- Card: Locked/Restricted -->
+<button class="bg-surface-container opacity-60 border border-outline-variant text-left p-sm flex flex-col gap-sm cursor-not-allowed h-32">
+<div class="flex justify-between items-start">
+<span class="font-data-mono text-data-mono text-outline-variant">SEC-04</span>
+<span class="material-symbols-outlined text-outline-variant text-[18px]">lock</span>
+</div>
+<div class="flex-1 flex flex-col justify-end">
+<div class="font-headline-md text-headline-md text-outline-variant tracking-tight uppercase">UNKNOWN</div>
+<div class="font-label-caps text-label-caps text-outline-variant truncate mt-[-2px]">RESTRICTED</div>
+</div>
+<div class="w-full h-[4px] bg-surface-variant"></div>
+</button>
+<!-- Repeating Generic Cards to fill grid (16 more) -->
+<script>
+                            for(let i=5; i<=20; i++) {
+                                let statusIcon = i % 3 === 0 ? 'lock' : 'radio_button_unchecked';
+                                let statusClass = i % 3 === 0 ? 'opacity-60 bg-surface-container cursor-not-allowed' : 'bg-surface hover:border-primary hover:bg-surface-bright';
+                                let title = i % 3 === 0 ? 'UNKNOWN' : `ZONE ALPHA-${i}`;
+                                let type = i % 3 === 0 ? 'RESTRICTED' : 'DEFENSE';
+
+                                document.write(`
+                                <button class="border border-outline-variant text-left p-sm flex flex-col gap-sm h-32 transition-colors ${statusClass}">
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-data-mono text-data-mono text-on-surface-variant">SEC-${i.toString().padStart(2, '0')}</span>
+                                        <span class="material-symbols-outlined text-outline-variant text-[18px]">${statusIcon}</span>
+                                    </div>
+                                    <div class="flex-1 flex flex-col justify-end">
+                                        <div class="font-headline-md text-headline-md ${i%3===0 ? 'text-outline-variant' : 'text-on-surface'} tracking-tight uppercase">${title}</div>
+                                        <div class="font-label-caps text-label-caps text-on-surface-variant truncate mt-[-2px]">${type}</div>
+                                    </div>
+                                    <div class="w-full h-[4px] bg-surface-variant"></div>
+                                </button>
+                                `);
+                            }
+                        </script>
+</div>
+</div>
+</section>
+<!-- Right Panel: Tactical Intel -->
+<aside class="w-96 bg-surface border border-outline-variant flex flex-col shrink-0">
+<!-- Hero Image Area -->
+<div class="h-56 border-b border-outline-variant relative bg-surface-dim overflow-hidden group p-[1px]">
+<img class="w-full h-full object-cover mix-blend-luminosity opacity-50 group-hover:opacity-70 transition-opacity duration-500" data-alt="A top-down, brutalist satellite view of a heavily fortified military installation nested in a dark, rocky terrain. Rendered in a high-precision, tactical aesthetic with deep blacks, subtle greys, and stark teal accents. Digital crosshairs, grid lines, and targeting brackets overlay the concrete structures, simulating a live intelligence feed on a military commander's screen. The mood is tense, technical, and analytical." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUEfnjRJLSAqtaCDWB46s8KqlokHLdwW3f8sya5ubKTyWjJ66gH-icNMp7bXLqbPUE76LY3e1rU8Ziv2a3nPFO2UaQUJOfaQUTDk03MyoADgZIeaVamwsYhlndXX1mns4bbUn_JbVVGB3sPvb2MHPmJM35DESvWZmdobTRmCI3vD1QEqCkzkwcLgKKiLRtx1g3kbuRFe4LT6jmNzwJv7fCqH87dV5bEu9O2V_aaWiQmwN7K-pc_6rITNLUU6sTvmFax3mm0c1_MRI"/>
+<!-- Scanline overlay -->
+<div class="absolute inset-0 pointer-events-none opacity-20" style="background-image: linear-gradient(transparent 50%, rgba(0,0,0,0.5) 50%); background-size: 100% 4px;"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent"></div>
+<div class="absolute top-sm right-sm flex gap-[2px]">
+<span class="w-[4px] h-[12px] bg-primary animate-pulse"></span>
+<span class="w-[4px] h-[12px] bg-primary opacity-50"></span>
+<span class="w-[4px] h-[12px] bg-primary opacity-20"></span>
+</div>
+<div class="absolute bottom-md left-md right-md">
+<div class="font-label-caps text-label-caps text-primary border border-primary bg-surface/80 backdrop-blur-sm px-xs py-[2px] inline-flex items-center gap-[4px] mb-xs">
+<span class="w-1.5 h-1.5 bg-primary rounded-full animate-ping"></span> LIVE FEED
+                        </div>
+<h2 class="font-display-lg text-display-lg text-on-surface leading-none uppercase">ECHO BASE</h2>
+<div class="font-data-mono text-data-mono text-on-surface-variant mt-xs">COORD: 44.91°N, 12.04°E</div>
+</div>
+</div>
+<!-- Intel Content -->
+<div class="flex-1 overflow-y-auto p-md flex flex-col gap-lg custom-scrollbar bg-surface-container-low">
+<!-- Quick Stats -->
+<div class="grid grid-cols-2 gap-[1px] bg-outline-variant border border-outline-variant">
+<div class="bg-surface p-sm">
+<div class="font-label-caps text-label-caps text-on-surface-variant mb-xs">DIFFICULTY RATING</div>
+<div class="flex gap-[2px] mt-xs">
+<div class="h-[6px] flex-1 bg-error"></div>
+<div class="h-[6px] flex-1 bg-error"></div>
+<div class="h-[6px] flex-1 bg-error"></div>
+<div class="h-[6px] flex-1 bg-error opacity-20"></div>
+<div class="h-[6px] flex-1 bg-error opacity-20"></div>
+</div>
+</div>
+<div class="bg-surface p-sm">
+<div class="font-label-caps text-label-caps text-on-surface-variant mb-xs">HOSTILE PRESENCE</div>
+<div class="font-data-mono text-data-mono text-error font-bold">CLASS 4 / SEVERE</div>
+</div>
+<div class="bg-surface p-sm col-span-2 flex justify-between items-center">
+<div class="font-label-caps text-label-caps text-on-surface-variant">ENVIRONMENT</div>
+<div class="font-data-mono text-data-mono text-on-surface">TOXIC ASH</div>
+</div>
+</div>
+<!-- Objectives Component -->
+<div>
+<div class="flex items-center justify-between border-b border-outline-variant pb-xs mb-sm">
+<h3 class="font-headline-md text-headline-md text-primary uppercase">Primary Targets</h3>
+<span class="font-data-mono text-data-mono text-on-surface-variant">0/3</span>
+</div>
+<div class="flex flex-col gap-sm">
+<div class="flex items-start gap-sm bg-surface border border-outline-variant p-sm">
+<span class="material-symbols-outlined text-outline-variant text-[18px] mt-[2px]">check_box_outline_blank</span>
+<div class="font-body-base text-body-base text-on-surface leading-tight">Infiltrate main reactor control room without triggering central alarm system.</div>
+</div>
+<div class="flex items-start gap-sm bg-surface border border-outline-variant p-sm">
+<span class="material-symbols-outlined text-outline-variant text-[18px] mt-[2px]">check_box_outline_blank</span>
+<div class="font-body-base text-body-base text-on-surface leading-tight">Retrieve encrypted data core Beta-7 from the sub-level vault.</div>
+</div>
+<div class="flex items-start gap-sm bg-surface border border-outline-variant p-sm">
+<span class="material-symbols-outlined text-outline-variant text-[18px] mt-[2px]">check_box_outline_blank</span>
+<div class="font-body-base text-body-base text-on-surface leading-tight">Extract squad via secondary vent shaft before sector lockdown initiates.</div>
+</div>
+</div>
+</div>
+<!-- Lore Component -->
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface-variant border-b border-outline-variant pb-xs mb-sm uppercase">Intel Brief</h3>
+<div class="bg-surface border border-outline-variant p-sm border-l-4 border-l-outline-variant">
+<p class="font-data-mono text-data-mono text-on-surface-variant leading-relaxed text-[12px] uppercase">
+                                Sector 01 houses the remnants of the old world's geothermal network. Scans indicate heavy fortification by rogue automated units. The layout is claustrophobic, favoring close-quarters engagements. Proceed with extreme caution; structural integrity of the lower levels is severely compromised due to recent tectonic shifts.
+                            </p>
+</div>
+</div>
+</div>
+<!-- Action Bottom -->
+<div class="p-md border-t border-outline-variant bg-surface">
+<button class="w-full bg-primary text-on-primary font-headline-md text-headline-md py-sm flex items-center justify-center gap-sm hover:bg-primary-fixed transition-colors uppercase border border-primary relative group">
+<!-- Corner brackets for tactical feel -->
+<span class="absolute top-0 left-0 w-2 h-2 border-t border-l border-on-primary -m-[1px]"></span>
+<span class="absolute top-0 right-0 w-2 h-2 border-t border-r border-on-primary -m-[1px]"></span>
+<span class="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-on-primary -m-[1px]"></span>
+<span class="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-on-primary -m-[1px]"></span>
+<span class="material-symbols-outlined text-[20px]">rocket_launch</span>
+                        DEPLOY SQUAD
+                    </button>
+</div>
+</aside>
+</main>
+</div>
+</body></html>

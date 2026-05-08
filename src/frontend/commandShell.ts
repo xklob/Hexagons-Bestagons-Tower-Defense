@@ -51,15 +51,29 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private readonly buildTray = getRequiredElement<HTMLElement>("build-tray");
   private readonly mobilePanel = getRequiredElement<HTMLElement>("mobile-command-panel");
   private readonly mobileTabs = getRequiredElement<HTMLElement>("mobile-tabs");
+  private readonly endRunOverlay = element("section", "end-run-overlay");
   private activeSection: CommandShellSection = "build";
+  private renderedEndRunOverlayKey: string | null = null;
   private latestViewModel: CommandShellViewModel | null = null;
   private readonly handleClickBound = (event: MouseEvent) => this.handleClick(event);
+  private readonly handleEndRunClickBound = (event: MouseEvent) => this.handleEndRunClick(event);
+  private readonly handleEndRunPointerOutBound = (event: PointerEvent) => this.handleEndRunPointerHover(event, false);
+  private readonly handleEndRunPointerOverBound = (event: PointerEvent) => this.handleEndRunPointerHover(event, true);
+  private readonly handleEndRunPointerUpBound = (event: PointerEvent) => this.handleEndRunPointerUp(event);
 
   /** Creates a shell renderer inside the existing application root. */
   constructor(
     private readonly root: HTMLElement,
     private readonly callbacks: CommandShellCallbacks
   ) {
+    this.endRunOverlay.hidden = true;
+    this.endRunOverlay.setAttribute("aria-modal", "true");
+    this.endRunOverlay.setAttribute("role", "dialog");
+    this.endRunOverlay.addEventListener("click", this.handleEndRunClickBound);
+    this.endRunOverlay.addEventListener("pointerout", this.handleEndRunPointerOutBound);
+    this.endRunOverlay.addEventListener("pointerover", this.handleEndRunPointerOverBound);
+    this.endRunOverlay.addEventListener("pointerup", this.handleEndRunPointerUpBound);
+    this.root.append(this.endRunOverlay);
     this.root.addEventListener("click", this.handleClickBound);
   }
 
@@ -75,11 +89,17 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     this.renderBuildTray(viewModel);
     this.renderMobilePanel(viewModel);
     this.renderMobileTabs(viewModel);
+    this.renderEndRunOverlay(viewModel);
   }
 
   /** Removes the delegated click listener. */
   destroy(): void {
     this.root.removeEventListener("click", this.handleClickBound);
+    this.endRunOverlay.removeEventListener("click", this.handleEndRunClickBound);
+    this.endRunOverlay.removeEventListener("pointerout", this.handleEndRunPointerOutBound);
+    this.endRunOverlay.removeEventListener("pointerover", this.handleEndRunPointerOverBound);
+    this.endRunOverlay.removeEventListener("pointerup", this.handleEndRunPointerUpBound);
+    this.endRunOverlay.remove();
   }
 
   /** Routes button clicks to typed callbacks or local tab state. */
@@ -109,7 +129,12 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
 
     if (action === "reset") {
+      this.hideEndRunOverlay();
       this.callbacks.resetRun();
+      return;
+    }
+
+    if (this.routeEndRunAction(action)) {
       return;
     }
 
@@ -159,6 +184,116 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
   }
 
+  /** Routes modal pointer activation when a browser path does not synthesize click. */
+  private handleEndRunPointerUp(event: PointerEvent): void {
+    const action = this.findEndRunAction(event.target);
+
+    if (this.routeEndRunAction(action)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  private handleEndRunPointerHover(event: PointerEvent, hovered: boolean): void {
+    this.findEndRunButton(event.target)?.classList.toggle("is-hovered", hovered);
+  }
+
+  /** Keeps terminal-run actions keyboard accessible through normal click activation. */
+  private handleEndRunClick(event: MouseEvent): void {
+    const action = this.findEndRunAction(event.target);
+
+    if (this.routeEndRunAction(action)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  private findEndRunButton(target: EventTarget | null): HTMLButtonElement | null {
+    const button = target instanceof Element ? target.closest<HTMLButtonElement>(".end-run-overlay button[data-action]") : null;
+
+    return button && !button.disabled ? button : null;
+  }
+
+  private findEndRunAction(target: EventTarget | null): string | undefined {
+    return this.findEndRunButton(target)?.dataset.action;
+  }
+
+  private routeEndRunAction(action: string | undefined): boolean {
+    if (action === "end-run-next-level") {
+      this.hideEndRunOverlay();
+      this.callbacks.startNextCampaignLevel();
+      return true;
+    }
+
+    if (action === "end-run-try-again") {
+      this.hideEndRunOverlay();
+      this.callbacks.retryRun();
+      return true;
+    }
+
+    if (action === "end-run-level-select") {
+      this.hideEndRunOverlay();
+      this.callbacks.returnToCampaignLevelSelect();
+      return true;
+    }
+
+    if (action === "end-run-main-menu") {
+      this.hideEndRunOverlay();
+      this.callbacks.returnToMainMenu();
+      return true;
+    }
+
+    return false;
+  }
+
+  /** Renders the win/loss overlay above the board and command panels. */
+  private renderEndRunOverlay(viewModel: CommandShellViewModel): void {
+    if (!viewModel.endRunOverlay) {
+      this.hideEndRunOverlay();
+      return;
+    }
+
+    const overlayKey = this.getEndRunOverlayKey(viewModel.endRunOverlay);
+
+    if (this.renderedEndRunOverlayKey === overlayKey && !this.endRunOverlay.hidden) {
+      return;
+    }
+
+    this.renderedEndRunOverlayKey = overlayKey;
+    this.endRunOverlay.hidden = false;
+    this.endRunOverlay.setAttribute("aria-hidden", "false");
+    this.endRunOverlay.replaceChildren(
+      element("div", "end-run-dialog", [
+        createText("span", "Run Finished", "end-run-kicker"),
+        createText("h1", viewModel.endRunOverlay.title),
+        createText("p", viewModel.endRunOverlay.message, "end-run-message"),
+        element(
+          "div",
+          "end-run-actions",
+          viewModel.endRunOverlay.actions.map((action) =>
+            createButton(`${action.variant}-action`, action.label, `end-run-${action.id}`)
+          )
+        )
+      ])
+    );
+  }
+
+  /** Hides stale terminal-run UI before another screen owns the shell. */
+  private hideEndRunOverlay(): void {
+    this.renderedEndRunOverlayKey = null;
+    this.endRunOverlay.hidden = true;
+    this.endRunOverlay.setAttribute("aria-hidden", "true");
+    this.endRunOverlay.replaceChildren();
+  }
+
+  private getEndRunOverlayKey(overlay: NonNullable<CommandShellViewModel["endRunOverlay"]>): string {
+    return JSON.stringify({
+      title: overlay.title,
+      message: overlay.message,
+      actions: overlay.actions.map((action) => [action.id, action.label, action.variant])
+    });
+  }
+
   /** Renders the desktop header and run controls. */
   private renderTopRail(viewModel: CommandShellViewModel): void {
     this.topRail.replaceChildren(
@@ -180,7 +315,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   /** Renders compact mobile status chips. */
   private renderMobileStatus(viewModel: CommandShellViewModel): void {
     this.mobileStatus.replaceChildren(
-      createText("span", viewModel.status.wave),
+      createText("span", formatMobileWaveStatus(viewModel.status.campaignLevel, viewModel.status.wave)),
       createText("span", `Money ${viewModel.status.money}`),
       createText("span", `Lives ${viewModel.status.lives}`)
     );
@@ -210,6 +345,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
         element("div", "resource-strip", [
           createResource("Money", viewModel.status.money),
           createResource("Lives", viewModel.status.lives),
+          ...(viewModel.status.campaignLevel ? [createResource("Level", viewModel.status.campaignLevel)] : []),
           createResource(viewModel.status.wave, viewModel.status.waveProgress),
           createResource("Next", viewModel.status.nextWave)
         ]),
@@ -289,4 +425,12 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
 function labelSection(section: CommandShellSection): string {
   return section.charAt(0).toUpperCase() + section.slice(1);
+}
+
+function formatMobileWaveStatus(campaignLevel: string | null, wave: string): string {
+  if (!campaignLevel) {
+    return wave;
+  }
+
+  return `${campaignLevel.replace(/^Level\s+/i, "L")} ${wave.replace(/^Wave\s+/i, "W")}`;
 }

@@ -25,15 +25,16 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial tower-diversity, buildable-wall, initial enemy-diversity, basic tower-upgrades, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, pathfinding, projectile, laser, missile, boost, wall conversion, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
+EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial campaign progression, initial tower-diversity, buildable-wall, initial enemy-diversity, basic tower-upgrades, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, campaign level progression, pathfinding, projectile, laser, missile, boost, wall conversion, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
 - Tune the initial tower set, buildable wall cost/conversion role, enemy set, basic upgrade ladder, shield mechanics, and mixed twenty-wave sequence into a more coherent first balance pass.
+- Replace copied Campaign placeholder maps and simple ramp waves with intentionally authored level layouts, difficulty pacing, and completion goals.
 - Add status effects, sidegrades, super towers, neighbor-combination tower synergies, and richer upgrade branches through the same ordered tick pipeline.
 - Improve generated and authored map pathing rules with explicit terrain, blocked-tile policy, route-cost tests, richer validation, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.
-- Expand the hybrid frontend from its current generated/authored map setup, custom map editor, tower picker, selected-tower controls, targeting controls, and responsive command shell toward richer selection tools, desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
+- Expand the hybrid frontend from its current Campaign level select, generated/authored map setup, custom map editor, tower picker, selected-tower controls, targeting controls, and responsive command shell toward richer selection tools, desktop/mobile interaction polish, and debug overlays that stay on the command/snapshot boundary.
 - Use `.agents/skills/ui-mockups/SKILL.md` for meaningful UI additions, UI refactors, major responsive/layout changes, and design-direction choices so implementation starts from a selected mockup direction instead of an implicit layout guess.
 
 ## 6. Later Opportunities
@@ -43,7 +44,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 - Production-grade content authoring workflows beyond the current local-dev authored map editor and project JSON catalog.
 - Data-file scenario, wave, tower, enemy, and content formats.
 - Seeded map generation, player-facing persisted map libraries, and saved map slots.
-- Save/load and scenario serialization.
+- Production campaign save/load, campaign reset/slot management, and scenario serialization.
 - Performance profiling with larger waves, more towers, and more projectiles.
 
 ## 7. Explicit Non-Priorities

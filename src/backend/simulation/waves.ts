@@ -8,12 +8,11 @@
 
 import {
   getEnemyDefinition,
-  getWaveDefinition,
   getWaveEnemyCount,
-  type WaveDefinition,
   type WaveSpawnGroupDefinition
 } from "../game/content.js";
 import type { GameState } from "../game/types.js";
+import type { WaveDefinition } from "../game/content.js";
 import { isActiveEnemy, type EntityAllocator } from "./entities.js";
 import { pushNotice } from "./notices.js";
 
@@ -140,7 +139,7 @@ export function areAllWavesComplete(state: GameState): boolean {
 
 /** Initializes state for one wave without spawning enemies immediately. */
 function scheduleWave(state: GameState, waveIndex: number): void {
-  const wave = getWaveDefinition(waveIndex);
+  const wave = getRunWaveDefinition(state, waveIndex);
 
   if (!wave) {
     throw new Error(`Missing wave definition at index ${waveIndex}.`);
@@ -164,13 +163,18 @@ function getCurrentWaveOrThrow(state: GameState): WaveDefinition {
     throw new Error("Cannot spawn enemies without a current wave.");
   }
 
-  const wave = getWaveDefinition(state.wave.currentWaveIndex);
+  const wave = getRunWaveDefinition(state, state.wave.currentWaveIndex);
 
   if (!wave) {
     throw new Error(`Missing wave definition at index ${state.wave.currentWaveIndex}.`);
   }
 
   return wave;
+}
+
+/** Reads wave definitions from the active run so Campaign can use custom waves. */
+function getRunWaveDefinition(state: GameState, waveIndex: number): WaveDefinition | undefined {
+  return state.waves[waveIndex];
 }
 
 /** Returns the active spawn group or fails loudly for broken wave state. */

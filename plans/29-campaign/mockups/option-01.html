@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>EDHB - Main Menu</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Inter:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed": "#71f8e4",
+                    "background": "#081425",
+                    "on-secondary-container": "#ffaea8",
+                    "on-primary-fixed-variant": "#005048",
+                    "on-surface-variant": "#bbcac6",
+                    "on-primary": "#003731",
+                    "inverse-primary": "#006b5f",
+                    "on-error-container": "#ffdad6",
+                    "surface-tint": "#4fdbc8",
+                    "on-surface": "#d8e3fb",
+                    "surface-container-high": "#1f2a3c",
+                    "surface-dim": "#081425",
+                    "surface": "#081425",
+                    "secondary-fixed": "#ffdad7",
+                    "primary-fixed-dim": "#4fdbc8",
+                    "on-error": "#690005",
+                    "tertiary-container": "#e49200",
+                    "surface-bright": "#2f3a4c",
+                    "outline-variant": "#3c4947",
+                    "surface-container-lowest": "#040e1f",
+                    "primary-container": "#14b8a6",
+                    "error": "#ffb4ab",
+                    "inverse-surface": "#d8e3fb",
+                    "tertiary-fixed": "#ffddb8",
+                    "on-tertiary-fixed-variant": "#653e00",
+                    "on-primary-fixed": "#00201c",
+                    "secondary-fixed-dim": "#ffb3ad",
+                    "on-tertiary-container": "#543300",
+                    "surface-variant": "#2a3548",
+                    "on-tertiary": "#472a00",
+                    "secondary-container": "#a40217",
+                    "on-background": "#d8e3fb",
+                    "on-secondary-fixed-variant": "#930013",
+                    "on-tertiary-fixed": "#2a1700",
+                    "outline": "#859490",
+                    "on-secondary": "#68000a",
+                    "secondary": "#ffb3ad",
+                    "error-container": "#93000a",
+                    "on-primary-container": "#00423b",
+                    "surface-container-highest": "#2a3548",
+                    "inverse-on-surface": "#263143",
+                    "tertiary": "#ffb95f",
+                    "surface-container": "#152031",
+                    "on-secondary-fixed": "#410004",
+                    "surface-container-low": "#111c2d",
+                    "primary": "#4fdbc8",
+                    "tertiary-fixed-dim": "#ffb95f"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "sm": "8px",
+                    "gutter": "12px",
+                    "unit": "4px",
+                    "xs": "4px",
+                    "lg": "24px",
+                    "xl": "40px"
+            },
+            "fontFamily": {
+                    "label-caps": ["JetBrains Mono"],
+                    "body-base": ["Inter"],
+                    "data-mono": ["JetBrains Mono"],
+                    "display-lg": ["JetBrains Mono"],
+                    "headline-md": ["JetBrains Mono"]
+            },
+            "fontSize": {
+                    "label-caps": ["11px", {"lineHeight": "1.2", "letterSpacing": "0.1em", "fontWeight": "500"}],
+                    "body-base": ["14px", {"lineHeight": "1.6", "letterSpacing": "0em", "fontWeight": "400"}],
+                    "data-mono": ["13px", {"lineHeight": "1.4", "letterSpacing": "0em", "fontWeight": "400"}],
+                    "display-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-md": ["20px", {"lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "600"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body {
+            background-color: #0f172a;
+            background-image:
+                linear-gradient(30deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(150deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(30deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(150deg, #1e293b 12%, transparent 12.5%, transparent 87%, #1e293b 87.5%, #1e293b),
+                linear-gradient(60deg, #1e293b77 25%, transparent 25.5%, transparent 75%, #1e293b77 75%, #1e293b77),
+                linear-gradient(60deg, #1e293b77 25%, transparent 25.5%, transparent 75%, #1e293b77 75%, #1e293b77);
+            background-size: 80px 140px;
+            background-position: 0 0, 0 0, 40px 70px, 40px 70px, 0 0, 40px 70px;
+        }
+        .hex-grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: radial-gradient(circle at center, transparent 30%, #0f172a 90%);
+        }
+        .glow-effect {
+            box-shadow: inset 0 0 10px rgba(20, 184, 166, 0.2), 0 0 15px rgba(20, 184, 166, 0.1);
+        }
+        .scanline {
+            width: 100%;
+            height: 100px;
+            z-index: 50;
+            position: absolute;
+            pointer-events: none;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(20, 184, 166, 0.05) 50%, rgba(0,0,0,0) 100%);
+            opacity: 0.3;
+            top: 0;
+            animation: scanline 8s linear infinite;
+        }
+        @keyframes scanline {
+            0% { top: -100px; }
+            100% { top: 100%; }
+        }
+    </style>
+</head>
+<body class="text-on-background h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative font-body-base">
+<div class="hex-grid-overlay z-0"></div>
+<div class="scanline"></div>
+<div class="z-10 flex flex-col items-center justify-center w-full max-w-md gap-xl relative">
+<!-- Header / Logo Area -->
+<div class="text-center mb-xl border-b border-outline-variant pb-md w-full relative">
+<div class="absolute -bottom-[1px] left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-primary to-transparent opacity-50"></div>
+<h1 class="font-display-lg text-display-lg text-primary tracking-tighter mb-xs">EDHB</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant tracking-[0.2em]">TACTICAL DEPLOYMENT SYSTEM</p>
+<div class="mt-sm flex justify-center gap-unit">
+<div class="h-[4px] w-lg bg-primary"></div>
+<div class="h-[4px] w-[4px] bg-primary"></div>
+<div class="h-[4px] w-[4px] bg-outline-variant"></div>
+</div>
+</div>
+<!-- Menu Navigation -->
+<nav class="flex flex-col w-full gap-sm">
+<!-- CAMPAIGN - Highlighted Entry -->
+<button class="group relative w-full h-14 bg-primary text-on-primary-container font-headline-md text-headline-md uppercase tracking-widest flex items-center justify-center overflow-hidden hover:bg-surface-tint transition-colors duration-200 glow-effect border border-primary">
+<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-in-out"></div>
+<span class="relative z-10 flex items-center gap-sm">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">map</span>
+                    CAMPAIGN
+                </span>
+<div class="absolute right-md top-1/2 -translate-y-1/2 flex gap-1 opacity-50">
+<div class="h-2 w-1 bg-on-primary-container"></div>
+<div class="h-2 w-1 bg-on-primary-container"></div>
+<div class="h-2 w-1 bg-on-primary-container"></div>
+</div>
+</button>
+<!-- ARSENAL -->
+<button class="w-full h-12 bg-surface border border-outline-variant text-on-surface font-headline-md text-headline-md uppercase tracking-widest flex items-center justify-center hover:bg-surface-variant hover:border-primary/50 transition-colors duration-200">
+<span class="flex items-center gap-sm">
+<span class="material-symbols-outlined">radar</span>
+                    ARSENAL
+                </span>
+</button>
+<!-- SETTINGS -->
+<button class="w-full h-12 bg-surface border border-outline-variant text-on-surface font-headline-md text-headline-md uppercase tracking-widest flex items-center justify-center hover:bg-surface-variant hover:border-primary/50 transition-colors duration-200">
+<span class="flex items-center gap-sm">
+<span class="material-symbols-outlined">tune</span>
+                    SETTINGS
+                </span>
+</button>
+<div class="w-full h-[1px] bg-outline-variant my-sm"></div>
+<!-- EXIT -->
+<button class="w-full h-12 bg-surface border border-outline-variant text-on-surface-variant font-headline-md text-headline-md uppercase tracking-widest flex items-center justify-center hover:bg-surface-variant hover:text-error hover:border-error/50 transition-colors duration-200">
+<span class="flex items-center gap-sm">
+<span class="material-symbols-outlined">power_settings_new</span>
+                    EXIT
+                </span>
+</button>
+</nav>
+<!-- Status Footer -->
+<div class="absolute -bottom-xl w-full flex justify-between items-end px-md">
+<div class="flex flex-col gap-unit">
+<span class="font-data-mono text-data-mono text-primary/70">SYS.ONLINE</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">v2.4.1.99</span>
+</div>
+<div class="flex gap-unit">
+<div class="w-2 h-2 bg-primary"></div>
+<div class="w-2 h-2 bg-primary"></div>
+<div class="w-2 h-2 bg-outline-variant"></div>
+</div>
+</div>
+</div>
+<!-- Decorative Corner Elements -->
+<div class="absolute top-lg left-lg w-8 h-8 border-t-2 border-l-2 border-outline-variant z-0 opacity-50"></div>
+<div class="absolute top-lg right-lg w-8 h-8 border-t-2 border-r-2 border-outline-variant z-0 opacity-50"></div>
+<div class="absolute bottom-lg left-lg w-8 h-8 border-b-2 border-l-2 border-outline-variant z-0 opacity-50"></div>
+<div class="absolute bottom-lg right-lg w-8 h-8 border-b-2 border-r-2 border-outline-variant z-0 opacity-50"></div>
+</body></html>

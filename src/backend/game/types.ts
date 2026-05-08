@@ -9,6 +9,7 @@
  */
 
 import type { CombatEffectSnapshot, CombatEffectState } from "./combatEffectTypes.js";
+import type { WaveDefinition } from "./content.js";
 export type {
   CombatEffectKind,
   CombatEffectSnapshot,
@@ -56,6 +57,14 @@ export type TowerTargetMode =
 
 /** Stable string identifier for one authored wave in the default wave library. */
 export type WaveId = string;
+
+/** Campaign level identity copied into a run when level-select starts gameplay. */
+export interface CampaignRunState {
+  levelId: string;
+  levelNumber: number;
+  levelLabel: string;
+  totalLevels: number;
+}
 
 /** Coarse run lifecycle visible to callers through snapshots. */
 export type RunStatus = "ready" | "running" | "won" | "lost";
@@ -328,7 +337,9 @@ export interface GameState {
   status: RunStatus;
   board: BoardState;
   player: PlayerState;
+  waves: readonly WaveDefinition[];
   wave: WaveState;
+  campaign: CampaignRunState | null;
   enemies: EnemyState[];
   towers: TowerState[];
   projectiles: ProjectileState[];
@@ -540,6 +551,14 @@ export interface WaveSnapshot {
   progressRatio: number;
 }
 
+/** Copy-safe campaign level identity exposed only for campaign runs. */
+export interface CampaignRunSnapshot {
+  levelId: string;
+  levelNumber: number;
+  levelLabel: string;
+  totalLevels: number;
+}
+
 /** Complete immutable-facing view returned to external callers after each tick. */
 export interface RunSnapshot {
   tick: number;
@@ -548,6 +567,7 @@ export interface RunSnapshot {
   health: number;
   money: number;
   wave: WaveSnapshot;
+  campaign: CampaignRunSnapshot | null;
   board: BoardSnapshot;
   enemies: EnemySnapshot[];
   towers: TowerSnapshot[];

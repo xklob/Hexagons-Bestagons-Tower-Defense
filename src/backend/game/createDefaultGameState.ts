@@ -11,7 +11,14 @@ import { findPath } from "../simulation/pathing.js";
 import { createAuthoredBoard } from "./authoredMaps.js";
 import { DEFAULT_GAME_CONTENT } from "./content.js";
 import { createGeneratedBoard, DEFAULT_MAP_GENERATION_SETTINGS } from "./mapGeneration.js";
-import type { AuthoredMapDefinition, BoardState, GameState, MapGenerationSettings } from "./types.js";
+import type { AuthoredMapDefinition, BoardState, CampaignRunState, GameState, MapGenerationSettings } from "./types.js";
+import type { WaveDefinition } from "./content.js";
+
+/** Optional run content used by special flows such as Campaign level select. */
+export interface GameStateCreationOptions {
+  waves?: readonly WaveDefinition[];
+  campaign?: CampaignRunState | null;
+}
 
 /**
  * Creates a fresh mutable game state with a valid default path.
@@ -29,13 +36,19 @@ export function createDefaultGameState(): GameState {
  * The path is computed instead of hard-coded so generator changes fail loudly
  * if they accidentally remove all entrance-to-goal routes.
  */
-export function createGameState(settings: Partial<MapGenerationSettings> = DEFAULT_MAP_GENERATION_SETTINGS): GameState {
-  return createGameStateFromBoard(createGeneratedBoard(settings));
+export function createGameState(
+  settings: Partial<MapGenerationSettings> = DEFAULT_MAP_GENERATION_SETTINGS,
+  options: GameStateCreationOptions = {}
+): GameState {
+  return createGameStateFromBoard(createGeneratedBoard(settings), options);
 }
 
 /** Creates a fresh mutable game state for a validated authored map definition. */
-export function createGameStateFromAuthoredMap(definition: AuthoredMapDefinition): GameState {
-  return createGameStateFromBoard(createAuthoredBoard(definition));
+export function createGameStateFromAuthoredMap(
+  definition: AuthoredMapDefinition,
+  options: GameStateCreationOptions = {}
+): GameState {
+  return createGameStateFromBoard(createAuthoredBoard(definition), options);
 }
 
 /**
@@ -45,9 +58,10 @@ export function createGameStateFromAuthoredMap(definition: AuthoredMapDefinition
  * resources, wave sequence state, entity counters, and path computation cannot
  * drift between map sources.
  */
-function createGameStateFromBoard(board: BoardState): GameState {
+function createGameStateFromBoard(board: BoardState, options: GameStateCreationOptions): GameState {
   const initialPath = findPath(board, board.entranceTileId, board.goalTileId);
-  const { player, waves } = DEFAULT_GAME_CONTENT;
+  const { player } = DEFAULT_GAME_CONTENT;
+  const waves = cloneWaveDefinitions(options.waves ?? DEFAULT_GAME_CONTENT.waves);
 
   if (initialPath.length === 0) {
     throw new Error("Board must contain a valid entrance-to-goal path before a run can start.");
@@ -64,6 +78,7 @@ function createGameStateFromBoard(board: BoardState): GameState {
       health: player.health,
       money: player.money
     },
+    waves,
     wave: {
       status: "idle",
       currentWaveIndex: null,
@@ -74,6 +89,7 @@ function createGameStateFromBoard(board: BoardState): GameState {
       nextSpawnTimer: 0,
       nextWaveTimer: 0
     },
+    campaign: options.campaign ? { ...options.campaign } : null,
     enemies: [],
     towers: [],
     projectiles: [],
@@ -83,4 +99,12 @@ function createGameStateFromBoard(board: BoardState): GameState {
     notices: [],
     nextEntityNumber: 1
   };
+}
+
+/** Clones wave definitions so callers cannot mutate live run content after creation. */
+function cloneWaveDefinitions(waves: readonly WaveDefinition[]): readonly WaveDefinition[] {
+  return waves.map((wave) => ({
+    ...wave,
+    spawnGroups: wave.spawnGroups.map((spawnGroup) => ({ ...spawnGroup }))
+  }));
 }

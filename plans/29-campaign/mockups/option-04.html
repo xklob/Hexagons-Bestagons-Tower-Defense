@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>EDHB - Tactical Campaign</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-fixed": "#ffddb8",
+                    "surface-bright": "#2f3a4c",
+                    "on-surface-variant": "#bbcac6",
+                    "outline-variant": "#3c4947",
+                    "on-primary-fixed-variant": "#005048",
+                    "on-background": "#d8e3fb",
+                    "tertiary": "#ffb95f",
+                    "surface-container-low": "#111c2d",
+                    "error-container": "#93000a",
+                    "tertiary-container": "#e49200",
+                    "on-secondary-container": "#ffaea8",
+                    "on-surface": "#d8e3fb",
+                    "on-primary-container": "#00423b",
+                    "on-tertiary": "#472a00",
+                    "on-tertiary-fixed-variant": "#653e00",
+                    "on-error-container": "#ffdad6",
+                    "primary": "#4fdbc8",
+                    "surface-container-high": "#1f2a3c",
+                    "surface-dim": "#081425",
+                    "inverse-primary": "#006b5f",
+                    "surface": "#081425",
+                    "primary-fixed-dim": "#4fdbc8",
+                    "error": "#ffb4ab",
+                    "secondary": "#ffb3ad",
+                    "on-primary-fixed": "#00201c",
+                    "on-secondary-fixed": "#410004",
+                    "on-secondary": "#68000a",
+                    "secondary-fixed-dim": "#ffb3ad",
+                    "surface-tint": "#4fdbc8",
+                    "outline": "#859490",
+                    "background": "#081425",
+                    "surface-container-highest": "#2a3548",
+                    "on-secondary-fixed-variant": "#930013",
+                    "on-error": "#690005",
+                    "surface-container-lowest": "#040e1f",
+                    "surface-variant": "#2a3548",
+                    "surface-container": "#152031",
+                    "on-primary": "#003731",
+                    "secondary-container": "#a40217",
+                    "secondary-fixed": "#ffdad7",
+                    "primary-fixed": "#71f8e4",
+                    "tertiary-fixed-dim": "#ffb95f",
+                    "primary-container": "#14b8a6",
+                    "on-tertiary-fixed": "#2a1700",
+                    "on-tertiary-container": "#543300",
+                    "inverse-on-surface": "#263143",
+                    "inverse-surface": "#d8e3fb"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "sm": "8px",
+                    "xs": "4px",
+                    "gutter": "12px",
+                    "lg": "24px",
+                    "xl": "40px",
+                    "unit": "4px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "label-caps": [
+                            "JetBrains Mono"
+                    ],
+                    "body-base": [
+                            "Inter"
+                    ],
+                    "data-mono": [
+                            "JetBrains Mono"
+                    ],
+                    "display-lg": [
+                            "JetBrains Mono"
+                    ],
+                    "headline-md": [
+                            "JetBrains Mono"
+                    ]
+            },
+            "fontSize": {
+                    "label-caps": [
+                            "11px",
+                            {
+                                    "lineHeight": "1.2",
+                                    "letterSpacing": "0.1em",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "body-base": [
+                            "14px",
+                            {
+                                    "lineHeight": "1.6",
+                                    "letterSpacing": "0em",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "data-mono": [
+                            "13px",
+                            {
+                                    "lineHeight": "1.4",
+                                    "letterSpacing": "0em",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "display-lg": [
+                            "32px",
+                            {
+                                    "lineHeight": "1.2",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "headline-md": [
+                            "20px",
+                            {
+                                    "lineHeight": "1.4",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "600"
+                            }
+                    ]
+            }
+    },
+        },
+      }
+    </script>
+<style>
+        body { background-color: #081425; color: #d8e3fb; }
+        .blueprint-bg {
+            background-image:
+                linear-gradient(rgba(79, 219, 200, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79, 219, 200, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="blueprint-bg font-body-base text-body-base flex h-screen overflow-hidden">
+<!-- SideNavBar (Shared Component) -->
+<nav class="bg-surface-container dark:bg-surface-container border-r border-outline-variant fixed left-0 top-0 h-full flex flex-col z-40 w-64">
+<div class="p-lg border-b border-outline-variant">
+<h1 class="font-headline-md text-headline-md text-primary">STRAT-COM</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant mt-xs">SECTOR 07</p>
+</div>
+<div class="flex-1 overflow-y-auto py-sm">
+<a class="flex items-center px-lg py-sm bg-primary-container text-on-primary-container border-l-4 border-primary transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-sm" data-icon="map">map</span>
+<span class="font-label-caps text-label-caps">CAMPAIGN</span>
+</a>
+<a class="flex items-center px-lg py-sm text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-sm" data-icon="radar">radar</span>
+<span class="font-label-caps text-label-caps">OPERATIONS</span>
+</a>
+<a class="flex items-center px-lg py-sm text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-sm" data-icon="biotech">biotech</span>
+<span class="font-label-caps text-label-caps">SKUNKWORKS</span>
+</a>
+<a class="flex items-center px-lg py-sm text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-sm" data-icon="folder_open">folder_open</span>
+<span class="font-label-caps text-label-caps">ARCHIVE</span>
+</a>
+<a class="flex items-center px-lg py-sm text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright transition-all duration-200 ease-in-out border-l-4 border-transparent" href="#">
+<span class="material-symbols-outlined mr-sm" data-icon="tune">tune</span>
+<span class="font-label-caps text-label-caps">SETTINGS</span>
+</a>
+</div>
+<div class="p-lg border-t border-outline-variant">
+<button class="w-full bg-primary text-on-primary font-label-caps text-label-caps py-sm uppercase text-center border border-primary hover:bg-primary-container transition-colors">INITIATE</button>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 ml-64 flex flex-col h-full relative z-10">
+<!-- TopAppBar (Shared Component) -->
+<header class="bg-surface dark:bg-surface border-b border-outline-variant flex justify-between items-center w-full px-lg py-sm docked full-width top-0 z-30">
+<div class="flex items-center">
+<span class="font-display-lg text-display-lg text-primary dark:text-primary tracking-tighter mr-lg">EDHB</span>
+<nav class="hidden md:flex space-x-md">
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors px-sm py-xs active:scale-95 duration-100 border-b-2 border-transparent" href="#">INTEL</a>
+<a class="font-headline-md text-headline-md text-primary dark:text-primary border-b-2 border-primary px-sm py-xs active:scale-95 duration-100" href="#">ARSENAL</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors px-sm py-xs active:scale-95 duration-100 border-b-2 border-transparent" href="#">DASHBOARD</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors px-sm py-xs active:scale-95 duration-100 border-b-2 border-transparent" href="#">LOGS</a>
+</nav>
+</div>
+<div class="flex items-center space-x-sm text-primary dark:text-primary">
+<button class="p-xs hover:bg-surface-variant rounded-DEFAULT transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<button class="p-xs hover:bg-surface-variant rounded-DEFAULT transition-colors">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Canvas -->
+<div class="flex-1 overflow-y-auto p-lg">
+<div class="mb-lg flex justify-between items-end">
+<div>
+<h2 class="font-display-lg text-display-lg text-on-surface uppercase">Sector 07 Grid</h2>
+<p class="font-data-mono text-data-mono text-on-surface-variant mt-xs">SELECT TARGET VECTOR FOR DEPLOYMENT.</p>
+</div>
+<div class="font-data-mono text-data-mono text-primary border border-primary px-sm py-xs bg-primary/10">
+                    CLEARANCE: LEVEL 4
+                </div>
+</div>
+<!-- 4-Column Grid for 20 Level Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[1px] bg-outline-variant border border-outline-variant p-[1px]">
+<!-- Completed Level Card -->
+<div class="bg-surface relative group border border-transparent hover:border-primary transition-all duration-200 cursor-pointer overflow-hidden aspect-square flex flex-col">
+<div class="p-sm border-b border-outline-variant bg-surface-bright flex justify-between items-center z-10">
+<span class="font-data-mono text-data-mono text-on-surface">SEC-01</span>
+<span class="material-symbols-outlined text-tertiary" data-icon="check_circle" data-weight="fill">check_circle</span>
+</div>
+<div class="flex-1 relative p-sm flex flex-col justify-end z-10 bg-surface/80">
+<h3 class="font-headline-md text-headline-md text-primary uppercase mb-xs">Perimeter Alpha</h3>
+<div class="flex space-x-xs">
+<span class="h-1 w-4 bg-tertiary"></span>
+<span class="h-1 w-4 bg-tertiary"></span>
+<span class="h-1 w-4 bg-tertiary"></span>
+</div>
+</div>
+<!-- Schematic Background -->
+<div class="absolute inset-0 z-0 opacity-20 pointer-events-none" data-alt="A highly technical line-art blueprint of a sprawling industrial complex, drawn with precise cyan lines on a dark navy background. The style is strictly structural, resembling a military intelligence schematic or architectural blueprint. Lighting is flat, emphasizing the complex geometric vectors and intersecting nodes. The mood is clinical, calculated, and high-tech, perfect for a strategy game level preview." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBleUyWwwzzPqOFq5QuddN3VJka5NSRXi19l3F8H4xK2qIKkotXkQaDRSWFxBkyZzcQS8GJ2WelnE4Ji2rhCzX2adRfHb5UaTfDY0NlkOgQSCRdAL-TLw0tEwiABrkp06N9hEW0NuYDrdA5IxLfBey_V0EtUchQOmVh4rkqQgMJxsDl5FMpI5VWZlYdv2jVSMUfk6zKhz7d8dnTS7siT-xgovukhvweARwRpU0lQQJm2pcCGHo28XhJZ8ld8AttVtxVSAaU0Dv1Qks'); background-size: cover; background-position: center; mix-blend-mode: luminosity;"></div>
+</div>
+<!-- Active Level Card -->
+<div class="bg-surface relative group border border-primary transition-all duration-200 cursor-pointer overflow-hidden aspect-square flex flex-col shadow-[inset_0_0_10px_rgba(20,184,166,0.2)]">
+<div class="p-sm border-b border-primary bg-primary/10 flex justify-between items-center z-10">
+<span class="font-data-mono text-data-mono text-primary">SEC-02</span>
+<span class="material-symbols-outlined text-primary animate-pulse" data-icon="radio_button_checked">radio_button_checked</span>
+</div>
+<div class="flex-1 relative p-sm flex flex-col justify-end z-10 bg-surface/80">
+<h3 class="font-headline-md text-headline-md text-primary uppercase mb-xs">Nexus Point</h3>
+<div class="flex space-x-xs">
+<span class="h-1 w-4 bg-outline-variant"></span>
+<span class="h-1 w-4 bg-outline-variant"></span>
+<span class="h-1 w-4 bg-outline-variant"></span>
+</div>
+</div>
+<div class="absolute inset-0 z-0 opacity-40 pointer-events-none" data-alt="A highly technical line-art blueprint of a central power core structure, drawn with precise cyan lines on a dark navy background. The style is strictly structural, resembling a military intelligence schematic or architectural blueprint. Lighting is flat, emphasizing the complex geometric vectors and intersecting nodes. The mood is clinical, calculated, and high-tech, perfect for a strategy game level preview." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC15uuIeh5M__nkComLy09MkYkwTGKxmXt7yu-RNfDqitBLbMCm9Utms4ySUmxCEM04hz8uGS-H02cQLRoyj-QziqpfntAbJJvwKRnGvqELbmrfa9bwDmttwiHRVnydg8cLC6jXwAf448FleTLmzauw8HLLc8M1IBtTy6qFSc9AvZ73xMJqAmevkeuuQdDlb2-M4oW9BopsNsGGPdl_-DJIecCrGywt4evXq8scpEiz8pK7LD26AnXc0wzV8sap4b-Tx95oM7tKCRE'); background-size: cover; background-position: center; filter: sepia(100%) hue-rotate(130deg) saturate(300%) brightness(0.8);"></div>
+</div>
+<!-- Locked Level Card -->
+<div class="bg-surface relative overflow-hidden aspect-square flex flex-col">
+<div class="p-sm border-b border-outline-variant bg-surface-bright flex justify-between items-center z-10 opacity-50">
+<span class="font-data-mono text-data-mono text-on-surface-variant">SEC-03</span>
+<span class="material-symbols-outlined text-error" data-icon="lock">lock</span>
+</div>
+<div class="flex-1 relative p-sm flex flex-col justify-center items-center z-20 bg-error/10 border-t border-error/30 mt-auto">
+<span class="font-label-caps text-label-caps text-error border border-error px-xs py-[2px] bg-error-container/50">RESTRICTED</span>
+</div>
+<div class="absolute bottom-sm left-sm z-10 opacity-50">
+<h3 class="font-headline-md text-headline-md text-on-surface-variant uppercase mb-xs">Reactor Core</h3>
+</div>
+<div class="absolute inset-0 z-0 opacity-10 pointer-events-none bg-surface-dim"></div>
+</div>
+<!-- Locked Level Card -->
+<div class="bg-surface relative overflow-hidden aspect-square flex flex-col">
+<div class="p-sm border-b border-outline-variant bg-surface-bright flex justify-between items-center z-10 opacity-50">
+<span class="font-data-mono text-data-mono text-on-surface-variant">SEC-04</span>
+<span class="material-symbols-outlined text-error" data-icon="lock">lock</span>
+</div>
+<div class="flex-1 relative p-sm flex flex-col justify-center items-center z-20 bg-error/10 border-t border-error/30 mt-auto">
+<span class="font-label-caps text-label-caps text-error border border-error px-xs py-[2px] bg-error-container/50">RESTRICTED</span>
+</div>
+<div class="absolute bottom-sm left-sm z-10 opacity-50">
+<h3 class="font-headline-md text-headline-md text-on-surface-variant uppercase mb-xs">Orbital Array</h3>
+</div>
+<div class="absolute inset-0 z-0 opacity-10 pointer-events-none bg-surface-dim"></div>
+</div>
+<!-- Generate more locked cards to fill the grid (showing a subset for brevity) -->
+<!-- We need 20 total. I'll output the remaining 16 as locked to show the scale. -->
+<!-- Repeat Locked 16 times -->
+<script>
+                    // Just for the static HTML generation, simulating the loop.
+                    for(let i=5; i<=20; i++) {
+                        document.write(`
+                        <div class="bg-surface relative overflow-hidden aspect-square flex flex-col">
+                            <div class="p-sm border-b border-outline-variant bg-surface-bright flex justify-between items-center z-10 opacity-50">
+                                <span class="font-data-mono text-data-mono text-on-surface-variant">SEC-` + (i < 10 ? '0'+i : i) + `</span>
+                                <span class="material-symbols-outlined text-error" data-icon="lock">lock</span>
+                            </div>
+                            <div class="flex-1 relative p-sm flex flex-col justify-center items-center z-20 bg-error/10 border-t border-error/30 mt-auto">
+                                <span class="font-label-caps text-label-caps text-error border border-error px-xs py-[2px] bg-error-container/50">RESTRICTED</span>
+                            </div>
+                            <div class="absolute bottom-sm left-sm z-10 opacity-50">
+                                <h3 class="font-headline-md text-headline-md text-on-surface-variant uppercase mb-xs">CLASSIFIED</h3>
+                            </div>
+                            <div class="absolute inset-0 z-0 opacity-10 pointer-events-none bg-surface-dim"></div>
+                        </div>
+                        `);
+                    }
+                </script>
+</div>
+</div>
+</main>
+</body></html>

@@ -9,6 +9,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Application } from "pixi.js";
+import { CAMPAIGN_LEVELS } from "../src/index.js";
 import type { RunSnapshot, TileId, TowerTargetMode, TowerTypeId } from "../src/index.js";
 import { FrontendGameApp } from "../src/frontend/gameApp.js";
 import type { CommandShellCallbacks, CommandShellRenderState, SetupHubCallbacks } from "../src/frontend/types.js";
@@ -50,6 +51,8 @@ const doubles = vi.hoisted(() => {
 
   class FakeSetupHub {
     readonly renders: unknown[] = [];
+    showMenuCalls = 0;
+    showCampaignLevelSelectCalls = 0;
     destroyed = false;
 
     constructor(
@@ -61,7 +64,13 @@ const doubles = vi.hoisted(() => {
       this.renders.push(state);
     }
 
-    showMenu(): void {}
+    showMenu(): void {
+      this.showMenuCalls += 1;
+    }
+
+    showCampaignLevelSelect(): void {
+      this.showCampaignLevelSelectCalls += 1;
+    }
 
     isEditorPanelActive(): boolean {
       return false;
@@ -129,9 +138,10 @@ describe("FrontendGameApp coordinator", () => {
 
     expect(harness.setupHub.renders.length).toBeGreaterThan(0);
     expect(harness.shell.renders.length).toBe(0);
-    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, screen: "setup", selectedTileId: null, latestNotice: "Loaded project-authored maps." });
+    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, screen: "setup", selectedTileId: null, latestNotice: "Loaded campaign levels." });
     expect(harness.frontend.getTestTileScreenPoint("-1,0")).toEqual(expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }));
     expect(harness.frontend.getTestTileScreenPoint("missing" as TileId)).toBeNull();
+    expect(harness.frontend.readTestState().campaign.levels).toHaveLength(20);
 
     harness.frontend.destroy();
     expect(harness.board.destroyed).toBe(true);
@@ -330,6 +340,80 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
   });
 
+  it("starts unlocked campaign levels with campaign snapshot metadata", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.startCampaignLevel("campaign-level-01");
+
+    const state = harness.frontend.readTestState();
+    expect(state.screen).toBe("gameplay");
+    expect(state.snapshot.status).toBe("running");
+    expect(state.snapshot.campaign).toEqual({
+      levelId: "campaign-level-01",
+      levelNumber: 1,
+      levelLabel: "Level 1",
+      totalLevels: 20
+    });
+    expect(state.snapshot.wave.currentWaveId).toBe("campaign-level-01-wave-01");
+  });
+
+  it("restores a ready setup preview after campaign when the editor draft is invalid", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.chooseSetupMode("edit");
+    harness.setupHub.callbacks.chooseEditorTool("erase");
+    harness.clickTile("-1,0");
+    expect(harness.frontend.readTestState().setup.setupValidationMessage).toMatch(/Authored map/);
+
+    harness.setupHub.callbacks.startCampaignLevel("campaign-level-01");
+    expect(harness.frontend.readTestState().snapshot.campaign?.levelId).toBe("campaign-level-01");
+
+    harness.shell.callbacks.returnToMainMenu();
+    const state = harness.frontend.readTestState();
+
+    expect(state.screen).toBe("setup");
+    expect(state.snapshot.status).toBe("ready");
+    expect(state.snapshot.campaign).toBeNull();
+    expect(state.setup.isUnlocked).toBe(true);
+    expect(state.latestNotice).toMatch(/Authored map/);
+  });
+
+  it("routes terminal overlay actions for retry, next campaign level, and menus", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.startRun();
+    forceTerminalStatus(harness, "lost");
+
+    harness.shell.callbacks.retryRun();
+    expect(harness.frontend.readTestState()).toMatchObject({ screen: "gameplay", paused: false });
+    expect(harness.frontend.readTestState().snapshot.status).toBe("running");
+    expect(harness.frontend.readTestState().snapshot.campaign).toBeNull();
+
+    forceTerminalStatus(harness, "lost");
+    harness.shell.callbacks.returnToMainMenu();
+    expect(harness.frontend.readTestState().screen).toBe("setup");
+    expect(harness.setupHub.showMenuCalls).toBeGreaterThan(0);
+
+    harness.setupHub.callbacks.startCampaignLevel("campaign-level-01");
+    completeCurrentCampaignLevel(harness);
+    forceTerminalStatus(harness, "won");
+
+    harness.shell.callbacks.startNextCampaignLevel();
+    expect(harness.frontend.readTestState().snapshot.campaign?.levelId).toBe("campaign-level-02");
+
+    forceTerminalStatus(harness, "lost");
+    harness.shell.callbacks.retryRun();
+    expect(harness.frontend.readTestState().snapshot.campaign?.levelId).toBe("campaign-level-02");
+
+    forceTerminalStatus(harness, "lost");
+    harness.shell.callbacks.returnToCampaignLevelSelect();
+    expect(harness.frontend.readTestState().screen).toBe("setup");
+    expect(harness.setupHub.showCampaignLevelSelectCalls).toBeGreaterThan(0);
+  });
+
   it("surfaces setup load failures and start/reset validation failures", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new Error("offline");
@@ -337,7 +421,8 @@ describe("FrontendGameApp coordinator", () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
-    expect(harness.frontend.readTestState().latestNotice).toBe("Project maps unavailable: offline");
+    expect(harness.frontend.readTestState().latestNotice).toBe("Campaign unavailable: offline");
+    expect(harness.frontend.readTestState().campaign.notice).toBe("Campaign unavailable: offline");
 
     harness.setupHub.callbacks.chooseSetupMode("authored");
     harness.setupHub.callbacks.startRun();
@@ -421,6 +506,32 @@ function advanceRunningFrames(harness: AppHarness, frameCount: number): void {
   }
 }
 
+function forceTerminalStatus(harness: AppHarness, status: Extract<RunSnapshot["status"], "won" | "lost">): void {
+  const frontend = harness.frontend as unknown as {
+    snapshot: RunSnapshot;
+    render(): void;
+  };
+
+  frontend.snapshot = { ...frontend.snapshot, status };
+  frontend.render();
+}
+
+function completeCurrentCampaignLevel(harness: AppHarness): void {
+  const campaign = harness.frontend.readTestState().snapshot.campaign;
+
+  if (!campaign) {
+    throw new Error("Expected an active campaign run.");
+  }
+
+  const frontend = harness.frontend as unknown as {
+    campaignController: {
+      completeLevel(currentCampaign: NonNullable<RunSnapshot["campaign"]>): string | null;
+    };
+  };
+
+  frontend.campaignController.completeLevel(campaign);
+}
+
 function findLaserBuildTile(snapshot: RunSnapshot): TileId {
   const activeEnemy = snapshot.enemies.find((enemy) => !enemy.dead && !enemy.reachedGoal);
   const laserTower = snapshot.towerCatalog.find((tower) => tower.towerType === "laser");
@@ -457,6 +568,23 @@ function mockProjectFetches(): void {
 
     if (url.endsWith("/authored-maps/project-map.json")) {
       return responseJson(playableLineMap("project-map", "Project Map"));
+    }
+
+    if (url.endsWith("/campaign-levels/index.json")) {
+      return responseJson({
+        levels: CAMPAIGN_LEVELS.map((level) => ({
+          id: level.id,
+          levelNumber: level.levelNumber,
+          label: level.label,
+          file: level.mapFile
+        }))
+      });
+    }
+
+    const campaignLevel = CAMPAIGN_LEVELS.find((level) => url.endsWith(`/campaign-levels/${level.mapFile}`));
+
+    if (campaignLevel) {
+      return responseJson(playableLineMap(campaignLevel.id, campaignLevel.label));
     }
 
     if (url.endsWith("/__edhb/authored-maps") && init?.method === "POST") {

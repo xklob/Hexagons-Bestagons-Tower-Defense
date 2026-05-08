@@ -8,6 +8,7 @@
 
 import type {
   AuthoredMapDefinition,
+  BoardSnapshot,
   BoardTileSnapshot,
   MapGenerationSettings,
   RegularTowerTypeId,
@@ -56,10 +57,33 @@ export interface SetupViewState {
   isUnlocked: boolean;
 }
 
+/** Read-only state for one campaign level card in the setup hub. */
+export interface CampaignLevelCardView {
+  id: string;
+  levelNumber: number;
+  label: string;
+  status: "locked" | "unlocked" | "completed";
+  statusLabel: string;
+  canStart: boolean;
+  preview: BoardSnapshot | null;
+}
+
+/** Campaign level-select state rendered by the setup hub. */
+export interface CampaignViewState {
+  levels: readonly CampaignLevelCardView[];
+  loaded: boolean;
+  notice: string | null;
+  progressLabel: string;
+}
+
 /** DOM command-shell callbacks that submit user intent back to `FrontendGameApp`. */
 export interface CommandShellCallbacks {
   togglePause(): void;
   resetRun(): void;
+  retryRun(): void;
+  startNextCampaignLevel(): void;
+  returnToCampaignLevelSelect(): void;
+  returnToMainMenu(): void;
   buildSelectedTower(): void;
   upgradeSelectedTower(): void;
   sellSelectedTower(): void;
@@ -71,6 +95,7 @@ export interface CommandShellCallbacks {
 /** DOM setup-hub callbacks that submit pre-run intent back to `FrontendGameApp`. */
 export interface SetupHubCallbacks {
   startRun(): void;
+  startCampaignLevel(levelId: string): void;
   chooseMapShape(shape: MapGenerationSettings["shape"]): void;
   changeSetupRadius(delta: number): void;
   chooseSetupMode(mode: SetupMode): void;
@@ -89,6 +114,20 @@ export type CommandShellSection = "build" | "target" | "intel";
 /** Coarse frontend screen used to separate pre-run setup from gameplay UI. */
 export type FrontendScreen = "setup" | "gameplay";
 
+/** Source that created the active run controller. */
+export type ActiveRunSource = "setup" | "campaign";
+
+/** Read-only browser state exposed through the test bridge during Playwright runs. */
+export interface FrontendGameAppTestState {
+  snapshot: RunSnapshot;
+  paused: boolean;
+  screen: FrontendScreen;
+  selectedTileId: TileId | null;
+  latestNotice: string;
+  setup: SetupViewState;
+  campaign: CampaignViewState;
+}
+
 /** Complete state needed to redraw the DOM command shell from one render pass. */
 export interface CommandShellRenderState {
   snapshot: RunSnapshot;
@@ -99,6 +138,7 @@ export interface CommandShellRenderState {
   selectedTowerType: TowerTypeId;
   latestNotice: string;
   setup: SetupViewState;
+  campaign?: CampaignViewState;
 }
 
 /** Simple label/value pair shown in dense command-shell panels. */
@@ -148,6 +188,23 @@ export interface CommandShellSetupModel {
   validationMessage: string | null;
 }
 
+/** End-of-run action ids exposed by the terminal run overlay. */
+export type EndRunActionId = "next-level" | "try-again" | "level-select" | "main-menu";
+
+/** Presentation state for one terminal-run overlay action. */
+export interface EndRunActionView {
+  id: EndRunActionId;
+  label: string;
+  variant: "primary" | "secondary";
+}
+
+/** Presentation state for the win/loss overlay menu. */
+export interface EndRunOverlayView {
+  title: string;
+  message: string;
+  actions: readonly EndRunActionView[];
+}
+
 /** Presentation-ready model consumed by the DOM renderer. */
 export interface CommandShellViewModel {
   status: {
@@ -158,6 +215,7 @@ export interface CommandShellViewModel {
     wave: string;
     waveProgress: string;
     nextWave: string;
+    campaignLevel: string | null;
     notice: string;
     pauseEnabled: boolean;
   };
@@ -174,6 +232,7 @@ export interface CommandShellViewModel {
   towerCards: CommandShellTowerCard[];
   targetModes: CommandShellTargetModeRow[];
   setup: CommandShellSetupModel;
+  endRunOverlay: EndRunOverlayView | null;
 }
 
 /** Complete state needed to redraw board, path, selection, and active entities. */

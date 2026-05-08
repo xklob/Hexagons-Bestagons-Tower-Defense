@@ -9,7 +9,6 @@
 import {
   DEFAULT_GAME_CONTENT,
   REGULAR_TOWER_TYPES,
-  getWaveDefinition,
   getWaveEnemyCount,
   type WaveDefinition
 } from "./content.js";
@@ -43,6 +42,7 @@ export function buildSnapshot(state: GameState): RunSnapshot {
     health: state.player.health,
     money: state.player.money,
     wave: buildWaveSnapshot(state),
+    campaign: state.campaign === null ? null : { ...state.campaign },
     board: {
       mapSource: copyMapSource(state.board.mapSource),
       mapSettings: state.board.mapSettings === null ? null : { ...state.board.mapSettings },
@@ -82,9 +82,9 @@ function copyMapSource(mapSource: BoardMapSource): BoardMapSource {
 /** Copies wave sequencing and timer detail for frontend readouts and deterministic tests. */
 function buildWaveSnapshot(state: GameState): WaveSnapshot {
   const wave =
-    state.wave.currentWaveIndex === null ? undefined : getWaveDefinition(state.wave.currentWaveIndex);
+    state.wave.currentWaveIndex === null ? undefined : getRunWaveDefinition(state, state.wave.currentWaveIndex);
   const nextWaveIndex = getNextWaveIndex(state);
-  const nextWave = nextWaveIndex === null ? undefined : getWaveDefinition(nextWaveIndex);
+  const nextWave = nextWaveIndex === null ? undefined : getRunWaveDefinition(state, nextWaveIndex);
   const currentWaveEnemyCount = wave === undefined ? null : getWaveEnemyCount(wave);
   const activeEnemyCount = state.enemies.filter((enemy) => !enemy.dead && !enemy.reachedGoal).length;
   const spawnedEnemyCount = currentWaveEnemyCount === null ? 0 : currentWaveEnemyCount - state.wave.remainingEnemies;
@@ -114,6 +114,11 @@ function buildWaveSnapshot(state: GameState): WaveSnapshot {
     clearedEnemyCount,
     progressRatio
   };
+}
+
+/** Reads a wave from this run's content instead of the global default library. */
+function getRunWaveDefinition(state: GameState, waveIndex: number): WaveDefinition | undefined {
+  return state.waves[waveIndex];
 }
 
 /** Returns the next authored wave index that can still be scheduled, including wave one before start. */

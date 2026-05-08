@@ -13,7 +13,7 @@ import { RunController, createGameState } from "../src/index.js";
 import type { AuthoredMapDefinition } from "../src/index.js";
 import { SetupHub } from "../src/frontend/setupHub.js";
 import { SetupController } from "../src/frontend/setupController.js";
-import type { CommandShellRenderState, SetupHubCallbacks, SetupViewState } from "../src/frontend/types.js";
+import type { CampaignViewState, CommandShellRenderState, SetupHubCallbacks, SetupViewState } from "../src/frontend/types.js";
 
 describe("setup hub DOM routes", () => {
   beforeEach(() => {
@@ -31,6 +31,7 @@ describe("setup hub DOM routes", () => {
     expect(hub.isEditorPanelActive()).toBe(false);
     expect(root.textContent).toContain("HexagonsBestagons");
     expect(root.textContent).toContain("Start Game");
+    expect(root.textContent).toContain("Campaign");
     expect(root.textContent).toContain("New Game Settings");
     expect(root.textContent).toContain("Map Editor");
     expect(root.textContent).toContain("Authored Maps");
@@ -39,6 +40,35 @@ describe("setup hub DOM routes", () => {
     click("button[data-action='hub-panel'][data-panel='settings']");
     expect(callbacks.startRun).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseSetupMode).toHaveBeenCalledWith("generated");
+
+    hub.destroy();
+  });
+
+  it("renders campaign level select and routes unlocked level starts", () => {
+    const root = mountSetupHubDom();
+    const callbacks = createCallbacks();
+    const hub = new SetupHub(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller);
+
+    renderState.campaign = makeCampaignView(controller);
+    hub.render(renderState);
+    click("button[data-action='hub-panel'][data-panel='campaign']");
+    hub.render(renderState);
+
+    expect(root.textContent).toContain("Campaign");
+    expect(root.textContent).toContain("Level 1");
+    expect(root.textContent).toContain("Level 2");
+    expect(root.querySelector(".campaign-panel-header button[data-action='hub-panel'][data-panel='menu']")?.textContent).toBe(
+      "Back"
+    );
+    expect(root.querySelector(".campaign-panel > .setup-panel-footer")).toBeNull();
+
+    click("button[data-action='campaign-level'][data-level-id='campaign-level-01']");
+    expect(callbacks.startCampaignLevel).toHaveBeenCalledWith("campaign-level-01");
+
+    const lockedButton = root.querySelector<HTMLButtonElement>("button[data-action='campaign-level'][data-level-id='campaign-level-02']");
+    expect(lockedButton?.disabled).toBe(true);
 
     hub.destroy();
   });
@@ -172,6 +202,7 @@ function mountSetupHubDom(): HTMLElement {
 function createCallbacks(): SetupHubCallbacks {
   return {
     startRun: vi.fn(),
+    startCampaignLevel: vi.fn(),
     chooseMapShape: vi.fn(),
     changeSetupRadius: vi.fn(),
     chooseSetupMode: vi.fn(),
@@ -245,6 +276,37 @@ function playableLineMap(): AuthoredMapDefinition {
       { q: 0, r: 0 },
       { q: 1, r: 0 },
       { q: 2, r: 0 }
+    ]
+  };
+}
+
+/** Creates a small campaign view for setup-hub rendering tests. */
+function makeCampaignView(controller: RunController): CampaignViewState {
+  const preview = controller.getSnapshot().board;
+
+  return {
+    loaded: true,
+    notice: "Loaded campaign levels.",
+    progressLabel: "0/20 complete",
+    levels: [
+      {
+        id: "campaign-level-01",
+        levelNumber: 1,
+        label: "Level 1",
+        status: "unlocked",
+        statusLabel: "Unlocked",
+        canStart: true,
+        preview
+      },
+      {
+        id: "campaign-level-02",
+        levelNumber: 2,
+        label: "Level 2",
+        status: "locked",
+        statusLabel: "Locked",
+        canStart: false,
+        preview
+      }
     ]
   };
 }

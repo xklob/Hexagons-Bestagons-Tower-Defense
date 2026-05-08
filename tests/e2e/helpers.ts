@@ -6,7 +6,7 @@
  */
 
 import { expect, type Page } from "@playwright/test";
-import type { FrontendGameAppTestState } from "../../src/frontend/gameApp.js";
+import type { FrontendGameAppTestState } from "../../src/frontend/types.js";
 
 export type BrowserTestState = FrontendGameAppTestState;
 

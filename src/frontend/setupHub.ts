@@ -8,8 +8,9 @@
  * or mutates backend state directly.
  */
 
-import type { BoardSnapshot, BoardTileSnapshot, Vec2 } from "../index.js";
+import type { BoardSnapshot } from "../index.js";
 import { buildCommandShellViewModel } from "./commandShellState.js";
+import { createCampaignLevelSelectPanel } from "./campaignLevelSelect.js";
 import {
   EDITOR_TOOLS,
   MAP_SHAPES,
@@ -20,10 +21,11 @@ import {
   parseMapShape,
   parseSetupMode
 } from "./commandShellElements.js";
-import type { CommandShellRenderState, CommandShellViewModel, Renderer, SetupHubCallbacks } from "./types.js";
+import { createMapPreviewSvg, createPreviewLegend, createPreviewStat } from "./mapPreview.js";
+import type { CampaignViewState, CommandShellRenderState, CommandShellViewModel, Renderer, SetupHubCallbacks } from "./types.js";
 
 /** Secondary menu panels available from the simple first-screen menu. */
-type SetupHubPanel = "menu" | "settings" | "authored" | "editor";
+type SetupHubPanel = "menu" | "settings" | "authored" | "editor" | "campaign";
 
 /** Renders the pre-run menu and setup panels outside the gameplay command shell. */
 export class SetupHub implements Renderer<CommandShellRenderState> {
@@ -50,11 +52,12 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
   /** Returns the hub to its first-screen menu before the next render. */
   showMenu(): void {
-    this.activePanel = "menu";
+    this.showPanel("menu");
+  }
 
-    if (this.latestState) {
-      this.render(this.latestState);
-    }
+  /** Shows the campaign level-select panel before the next setup render. */
+  showCampaignLevelSelect(): void {
+    this.showPanel("campaign");
   }
 
   /** Removes the delegated click listener. */
@@ -64,6 +67,15 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
   isEditorPanelActive(): boolean {
     return this.activePanel === "editor";
+  }
+
+  /** Updates the active setup panel and redraws when setup state is available. */
+  private showPanel(panel: SetupHubPanel): void {
+    this.activePanel = panel;
+
+    if (this.latestState) {
+      this.render(this.latestState);
+    }
   }
 
   /** Routes hub button clicks to local panel state or setup callbacks. */
@@ -83,6 +95,16 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
     if (action === "start") {
       this.callbacks.startRun();
+      return;
+    }
+
+    if (action === "campaign-level") {
+      const levelId = button.dataset.levelId;
+
+      if (levelId) {
+        this.callbacks.startCampaignLevel(levelId);
+      }
+
       return;
     }
 
@@ -195,6 +217,10 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
       return this.createEditorPanel(viewModel);
     }
 
+    if (this.activePanel === "campaign") {
+      return createCampaignLevelSelectPanel(this.latestState?.campaign ?? stateFallbackCampaign());
+    }
+
     return this.createMainMenu(viewModel);
   }
 
@@ -206,6 +232,7 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
         createText("p", "Tactical hex defense simulator", "setup-menu-subtitle"),
         element("div", "setup-menu-actions", [
           createMenuButton("Start Game", "start", "icon-play"),
+          createMenuButton("Campaign", "hub-panel", "icon-map", { panel: "campaign" }),
           createMenuButton("New Game Settings", "hub-panel", "icon-settings", { panel: "settings" }),
           createMenuButton("Map Editor", "hub-panel", "icon-editor", { panel: "editor" }),
           createMenuButton("Authored Maps", "hub-panel", "icon-map", { panel: "authored" })
@@ -336,175 +363,19 @@ function createMenuButton(label: string, action: string, iconClass: string, data
   ]);
 }
 
-/** Creates the SVG mini-map shown beside generated-map settings. */
-function createMapPreviewSvg(board: BoardSnapshot): SVGSVGElement {
-  const svg = createSvgElement<SVGSVGElement>("svg", "setup-map-preview-svg");
-  svg.setAttribute("viewBox", "0 0 320 240");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${board.mapSource.label} generated map preview`);
-  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-
-  if (board.tiles.length === 0) {
-    const emptyText = createSvgElement<SVGTextElement>("text", "setup-preview-empty");
-    emptyText.setAttribute("x", "160");
-    emptyText.setAttribute("y", "124");
-    emptyText.setAttribute("text-anchor", "middle");
-    emptyText.textContent = "No map tiles";
-    svg.append(emptyText);
-    return svg;
-  }
-
-  const bounds = getPreviewBounds(board.tiles, board.tileRadius);
-  const scale = getPreviewScale(bounds);
-  const pathTileIds = new Set(board.currentPath);
-  const tilesById = new Map(board.tiles.map((tile) => [tile.id, tile]));
-  const routePoints = board.currentPath.flatMap((tileId) => {
-    const tile = tilesById.get(tileId);
-
-    return tile ? [formatPreviewPoint(toPreviewPoint(tile.center, bounds, scale))] : [];
-  });
-
-  if (routePoints.length > 1) {
-    const route = createSvgElement<SVGPolylineElement>("polyline", "setup-preview-route");
-    route.setAttribute("points", routePoints.join(" "));
-    svg.append(route);
-  }
-
-  for (const tile of [...board.tiles].sort(comparePreviewTiles)) {
-    const center = toPreviewPoint(tile.center, bounds, scale);
-    const polygon = createSvgElement<SVGPolygonElement>("polygon", getPreviewTileClass(tile, board, pathTileIds));
-    polygon.setAttribute("points", hexPolygonPoints(center, Math.max(4, board.tileRadius * scale * 0.84)));
-    polygon.setAttribute("data-tile-id", tile.id);
-    svg.append(polygon);
-  }
-
-  return svg;
-}
-
-/** Computes the board bounds including one tile radius of breathing room. */
-function getPreviewBounds(tiles: readonly BoardTileSnapshot[], tileRadius: number): { minX: number; minY: number; width: number; height: number } {
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-
-  for (const tile of tiles) {
-    minX = Math.min(minX, tile.center.x - tileRadius);
-    minY = Math.min(minY, tile.center.y - tileRadius);
-    maxX = Math.max(maxX, tile.center.x + tileRadius);
-    maxY = Math.max(maxY, tile.center.y + tileRadius);
-  }
-
-  return {
-    minX,
-    minY,
-    width: Math.max(1, maxX - minX),
-    height: Math.max(1, maxY - minY)
-  };
-}
-
-/** Returns a scale that fits the full board inside the preview view box. */
-function getPreviewScale(bounds: { width: number; height: number }): number {
-  const horizontalScale = 276 / bounds.width;
-  const verticalScale = 196 / bounds.height;
-
-  return Math.min(horizontalScale, verticalScale);
-}
-
-/** Converts a world-space tile center to SVG preview coordinates. */
-function toPreviewPoint(point: Vec2, bounds: { minX: number; minY: number; width: number; height: number }, scale: number): Vec2 {
-  const renderedWidth = bounds.width * scale;
-  const renderedHeight = bounds.height * scale;
-
-  return {
-    x: (320 - renderedWidth) / 2 + (point.x - bounds.minX) * scale,
-    y: (240 - renderedHeight) / 2 + (point.y - bounds.minY) * scale
-  };
-}
-
-/** Sorts tiles so upper rows draw first and later rows can overlap cleanly. */
-function comparePreviewTiles(a: BoardTileSnapshot, b: BoardTileSnapshot): number {
-  return a.center.y - b.center.y || a.center.x - b.center.x;
-}
-
-/** Builds semantic CSS classes for one preview tile. */
-function getPreviewTileClass(tile: BoardTileSnapshot, board: BoardSnapshot, pathTileIds: ReadonlySet<string>): string {
-  const classes = ["setup-preview-tile"];
-
-  if (pathTileIds.has(tile.id)) {
-    classes.push("is-path");
-  }
-
-  if (!tile.buildable) {
-    classes.push("is-fixed");
-  }
-
-  if (tile.blocked) {
-    classes.push("is-blocked");
-  }
-
-  if (tile.id === board.entranceTileId) {
-    classes.push("is-entrance");
-  }
-
-  if (tile.id === board.goalTileId) {
-    classes.push("is-goal");
-  }
-
-  return classes.join(" ");
-}
-
-/** Formats one SVG point with stable, compact decimals. */
-function formatPreviewPoint(point: Vec2): string {
-  return `${point.x.toFixed(2)},${point.y.toFixed(2)}`;
-}
-
-/** Returns six pointy-top hex vertices in the SVG point-list format. */
-function hexPolygonPoints(center: Vec2, radius: number): string {
-  const points: string[] = [];
-
-  for (let side = 0; side < 6; side += 1) {
-    const angle = (Math.PI / 180) * (60 * side - 30);
-    points.push(formatPreviewPoint({ x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }));
-  }
-
-  return points.join(" ");
-}
-
-/** Creates a namespaced SVG element with optional classes. */
-function createSvgElement<TElement extends SVGElement>(tagName: string, className = ""): TElement {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", tagName) as TElement;
-
-  if (className) {
-    node.setAttribute("class", className);
-  }
-
-  return node;
-}
-
-/** Creates the small legend explaining preview colors. */
-function createPreviewLegend(): HTMLElement {
-  return element("div", "setup-preview-legend", [
-    createPreviewLegendItem("Path", "is-path"),
-    createPreviewLegendItem("Buildable", "is-buildable"),
-    createPreviewLegendItem("Entrance", "is-entrance"),
-    createPreviewLegendItem("Goal", "is-goal")
-  ]);
-}
-
-/** Creates one color-key row for the map preview legend. */
-function createPreviewLegendItem(label: string, className: string): HTMLElement {
-  return element("span", "setup-preview-legend-item", [element("i", className), document.createTextNode(label)]);
-}
-
-/** Creates one compact map-preview metadata cell. */
-function createPreviewStat(label: string, value: string): HTMLElement {
-  return element("div", "", [createText("span", label), createText("strong", value)]);
-}
-
 /** Parses a setup-hub panel id from delegated button metadata. */
 function parseSetupHubPanel(value: string | undefined): SetupHubPanel | null {
-  return value === "menu" || value === "settings" || value === "authored" || value === "editor" ? value : null;
+  return value === "menu" || value === "settings" || value === "authored" || value === "editor" || value === "campaign" ? value : null;
+}
+
+/** Provides a defensive empty campaign state for unexpected early panel rendering. */
+function stateFallbackCampaign(): CampaignViewState {
+  return {
+    levels: [],
+    loaded: false,
+    notice: "Campaign levels are unavailable.",
+    progressLabel: "0/20 complete"
+  };
 }
 
 /** Formats generated map shape labels. */

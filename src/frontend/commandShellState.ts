@@ -26,6 +26,7 @@ import {
 } from "./selection.js";
 import type {
   CommandShellAction,
+  EndRunActionView,
   CommandShellRenderState,
   CommandShellStat,
   CommandShellTargetModeRow,
@@ -48,6 +49,7 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       wave: formatWaveLabel(state.snapshot.wave.currentWaveNumber, state.snapshot.wave.totalWaves),
       waveProgress: `${Math.round(state.snapshot.wave.progressRatio * 100)}%`,
       nextWave: formatNextWave(state),
+      campaignLevel: state.snapshot.campaign?.levelLabel ?? null,
       notice: state.latestNotice,
       pauseEnabled: state.snapshot.status === "running" || state.paused
     },
@@ -65,7 +67,8 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       projectWriteAvailable: state.setup.projectMapWriteAvailable,
       activeEditorTool: state.setup.editorTool,
       validationMessage: state.setup.setupValidationMessage
-    }
+    },
+    endRunOverlay: buildEndRunOverlay(state)
   };
 
   function buildSelectedModel(renderState: CommandShellRenderState): CommandShellViewModel["selected"] {
@@ -161,6 +164,61 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       }
     ];
   }
+}
+
+/** Builds the terminal run overlay, or null while the run is still active. */
+function buildEndRunOverlay(state: CommandShellRenderState): CommandShellViewModel["endRunOverlay"] {
+  if (state.snapshot.status !== "won" && state.snapshot.status !== "lost") {
+    return null;
+  }
+
+  const campaign = state.snapshot.campaign;
+  const won = state.snapshot.status === "won";
+  const nextLevel =
+    won && campaign
+      ? state.campaign?.levels.find((level) => level.levelNumber === campaign.levelNumber + 1 && level.canStart)
+      : undefined;
+  const actions: EndRunActionView[] = [];
+
+  if (nextLevel) {
+    actions.push({ id: "next-level", label: "Next Level", variant: "primary" });
+  }
+
+  actions.push({ id: "try-again", label: "Try Again", variant: nextLevel ? "secondary" : "primary" });
+
+  if (campaign) {
+    actions.push({ id: "level-select", label: "Level Select", variant: "secondary" });
+  }
+
+  actions.push({ id: "main-menu", label: "Main Menu", variant: "secondary" });
+
+  return {
+    title: formatEndRunTitle(won, campaign?.levelLabel ?? null),
+    message: formatEndRunMessage(won, campaign?.levelLabel ?? null, nextLevel?.label ?? null),
+    actions
+  };
+}
+
+/** Formats the terminal overlay title without leaking backend status ids. */
+function formatEndRunTitle(won: boolean, campaignLevelLabel: string | null): string {
+  if (campaignLevelLabel) {
+    return won ? `${campaignLevelLabel} Complete` : `${campaignLevelLabel} Failed`;
+  }
+
+  return won ? "Run Complete" : "Run Failed";
+}
+
+/** Formats concise next-action copy for terminal runs. */
+function formatEndRunMessage(won: boolean, campaignLevelLabel: string | null, nextLevelLabel: string | null): string {
+  if (nextLevelLabel) {
+    return `${campaignLevelLabel ?? "Campaign level"} is complete. Continue to ${nextLevelLabel}, replay, or leave the run.`;
+  }
+
+  if (won) {
+    return "Replay this run or return to setup.";
+  }
+
+  return "Try this run again or return to setup.";
 }
 
 /** Formats one run status id into compact user-facing copy. */

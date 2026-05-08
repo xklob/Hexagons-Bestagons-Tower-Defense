@@ -48,6 +48,188 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("renders terminal overlays and routes end-of-run actions", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: { ...renderState.snapshot, status: "lost" }
+    });
+    expect(document.querySelector(".end-run-dialog")?.textContent).toContain("Run Failed");
+    click("button[data-action='end-run-try-again']");
+    expect(callbacks.retryRun).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".end-run-dialog")).toBeNull();
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "won",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    expect(document.querySelector(".end-run-dialog")?.textContent).toContain("Level 1 Complete");
+    click("button[data-action='end-run-next-level']");
+    expect(callbacks.startNextCampaignLevel).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    click("button[data-action='end-run-level-select']");
+    clickLoose(root, "end-run-main-menu");
+    expect(callbacks.returnToCampaignLevelSelect).toHaveBeenCalledTimes(1);
+    expect(callbacks.returnToMainMenu).toHaveBeenCalledTimes(1);
+
+    shell.destroy();
+  });
+
+  it("routes terminal overlay actions from pointer activation", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: { ...renderState.snapshot, status: "lost" }
+    });
+    pointerUp("button[data-action='end-run-try-again']");
+    expect(callbacks.retryRun).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "won",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerUp("button[data-action='end-run-next-level']");
+    expect(callbacks.startNextCampaignLevel).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerUp("button[data-action='end-run-level-select']");
+    expect(callbacks.returnToCampaignLevelSelect).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerUp("button[data-action='end-run-main-menu']");
+    expect(callbacks.returnToMainMenu).toHaveBeenCalledTimes(1);
+
+    shell.destroy();
+  });
+
+  it("ignores non-action terminal overlay pointer and click events", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: { ...renderState.snapshot, status: "lost" }
+    });
+    const tryAgain = document.querySelector<HTMLButtonElement>("button[data-action='end-run-try-again']");
+
+    if (!tryAgain) {
+      throw new Error("Expected the terminal overlay to render Try Again.");
+    }
+
+    tryAgain.disabled = true;
+    pointerUp("button[data-action='end-run-try-again']");
+    dispatchOverlayEvent("pointerup");
+    dispatchOverlayEvent("click");
+
+    for (const callback of Object.values(callbacks)) {
+      expect(callback).not.toHaveBeenCalled();
+    }
+
+    shell.destroy();
+  });
+
+  it("tracks terminal overlay hover state from pointer movement", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerHover("button[data-action='end-run-level-select']", true);
+    expect(document.querySelector("button[data-action='end-run-level-select']")?.classList.contains("is-hovered")).toBe(true);
+
+    pointerHover("button[data-action='end-run-level-select']", false);
+    expect(document.querySelector("button[data-action='end-run-level-select']")?.classList.contains("is-hovered")).toBe(false);
+
+    shell.destroy();
+  });
+
+  it("keeps terminal overlay button nodes stable across unchanged renders", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+    const lostCampaignState = {
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost" as const,
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    };
+
+    shell.render(lostCampaignState);
+    const levelSelect = document.querySelector<HTMLButtonElement>("button[data-action='end-run-level-select']");
+    pointerHover("button[data-action='end-run-level-select']", true);
+
+    shell.render(lostCampaignState);
+    const rerenderedLevelSelect = document.querySelector<HTMLButtonElement>("button[data-action='end-run-level-select']");
+
+    expect(rerenderedLevelSelect).toBe(levelSelect);
+    expect(rerenderedLevelSelect?.classList.contains("is-hovered")).toBe(true);
+
+    shell.destroy();
+  });
+
   it("routes pause only when enabled and ignores disabled buttons", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
@@ -129,6 +311,10 @@ describe("command shell DOM routes", () => {
     expect(activeDesktopSection()).toBe("build");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
 
+    (shell as unknown as { activeSection: string }).activeSection = "invalid";
+    shell.render(makeRenderState(controller, null, "basic"));
+    expect(activeDesktopSection()).toBe("build");
+
     click("button[data-action='section'][data-section='build']");
     expect(activeDesktopSection()).toBe("build");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
@@ -143,6 +329,32 @@ describe("command shell DOM routes", () => {
     expect(activeDesktopSection()).toBe("intel");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Intel");
     expect(document.getElementById("detail-rail")?.textContent).toContain("Progress");
+
+    shell.destroy();
+  });
+
+  it("combines campaign level and wave into the three mobile status chips", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      }
+    });
+
+    const chips = Array.from(document.querySelectorAll("#mobile-status-row span"), (chip) => chip.textContent ?? "");
+
+    expect(chips).toHaveLength(3);
+    expect(chips[0]).toContain("L1");
+    expect(chips[0]).toContain("W");
+    expect(chips[1]).toMatch(/^Money /);
+    expect(chips[2]).toMatch(/^Lives /);
 
     shell.destroy();
   });
@@ -229,12 +441,35 @@ function createCallbacks(): CommandShellCallbacks {
   return {
     togglePause: vi.fn(),
     resetRun: vi.fn(),
+    retryRun: vi.fn(),
+    startNextCampaignLevel: vi.fn(),
+    returnToCampaignLevelSelect: vi.fn(),
+    returnToMainMenu: vi.fn(),
     buildSelectedTower: vi.fn(),
     upgradeSelectedTower: vi.fn(),
     sellSelectedTower: vi.fn(),
     convertSelectedWall: vi.fn(),
     chooseTowerTargetMode: vi.fn(),
     chooseTowerType: vi.fn()
+  };
+}
+
+function makeCampaignView(): NonNullable<CommandShellRenderState["campaign"]> {
+  return {
+    loaded: true,
+    notice: "Loaded campaign levels.",
+    progressLabel: "1/20 complete",
+    levels: [
+      {
+        id: "campaign-level-02",
+        levelNumber: 2,
+        label: "Level 2",
+        status: "unlocked",
+        statusLabel: "Unlocked",
+        canStart: true,
+        preview: null
+      }
+    ]
   };
 }
 
@@ -283,6 +518,36 @@ function click(selector: string): void {
   }
 
   button.click();
+}
+
+function pointerUp(selector: string): void {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+
+  if (!button) {
+    throw new Error(`Missing button for selector ${selector}.`);
+  }
+
+  button.dispatchEvent(new Event("pointerup", { bubbles: true, cancelable: true }));
+}
+
+function pointerHover(selector: string, hovered: boolean): void {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+
+  if (!button) {
+    throw new Error(`Missing button for selector ${selector}.`);
+  }
+
+  button.dispatchEvent(new Event(hovered ? "pointerover" : "pointerout", { bubbles: true, cancelable: true }));
+}
+
+function dispatchOverlayEvent(type: "click" | "pointerup"): void {
+  const overlay = document.querySelector<HTMLElement>(".end-run-overlay");
+
+  if (!overlay) {
+    throw new Error("Missing terminal overlay.");
+  }
+
+  overlay.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
 }
 
 function clickLoose(root: HTMLElement, action: string, dataset: Record<string, string> = {}): void {

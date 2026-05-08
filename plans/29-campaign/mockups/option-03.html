@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>EDHB - Campaign Operations</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#ffddb8",
+                        "surface-bright": "#2f3a4c",
+                        "on-surface-variant": "#bbcac6",
+                        "outline-variant": "#3c4947",
+                        "on-primary-fixed-variant": "#005048",
+                        "on-background": "#d8e3fb",
+                        "tertiary": "#ffb95f",
+                        "surface-container-low": "#111c2d",
+                        "error-container": "#93000a",
+                        "tertiary-container": "#e49200",
+                        "on-secondary-container": "#ffaea8",
+                        "on-surface": "#d8e3fb",
+                        "on-primary-container": "#00423b",
+                        "on-tertiary": "#472a00",
+                        "on-tertiary-fixed-variant": "#653e00",
+                        "on-error-container": "#ffdad6",
+                        "primary": "#4fdbc8",
+                        "surface-container-high": "#1f2a3c",
+                        "surface-dim": "#081425",
+                        "inverse-primary": "#006b5f",
+                        "surface": "#081425",
+                        "primary-fixed-dim": "#4fdbc8",
+                        "error": "#ffb4ab",
+                        "secondary": "#ffb3ad",
+                        "on-primary-fixed": "#00201c",
+                        "on-secondary-fixed": "#410004",
+                        "on-secondary": "#68000a",
+                        "secondary-fixed-dim": "#ffb3ad",
+                        "surface-tint": "#4fdbc8",
+                        "outline": "#859490",
+                        "background": "#081425",
+                        "surface-container-highest": "#2a3548",
+                        "on-secondary-fixed-variant": "#930013",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#040e1f",
+                        "surface-variant": "#2a3548",
+                        "surface-container": "#152031",
+                        "on-primary": "#003731",
+                        "secondary-container": "#a40217",
+                        "secondary-fixed": "#ffdad7",
+                        "primary-fixed": "#71f8e4",
+                        "tertiary-fixed-dim": "#ffb95f",
+                        "primary-container": "#14b8a6",
+                        "on-tertiary-fixed": "#2a1700",
+                        "on-tertiary-container": "#543300",
+                        "inverse-on-surface": "#263143",
+                        "inverse-surface": "#d8e3fb"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "sm": "8px",
+                        "xs": "4px",
+                        "gutter": "12px",
+                        "lg": "24px",
+                        "xl": "40px",
+                        "unit": "4px",
+                        "md": "16px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["JetBrains Mono"],
+                        "body-base": ["Inter"],
+                        "data-mono": ["JetBrains Mono"],
+                        "display-lg": ["JetBrains Mono"],
+                        "headline-md": ["JetBrains Mono"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["11px", { "lineHeight": "1.2", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "body-base": ["14px", { "lineHeight": "1.6", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "data-mono": ["13px", { "lineHeight": "1.4", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "display-lg": ["32px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["20px", { "lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .hex-bg {
+            background-color: #0f172a;
+            background-image: radial-gradient(#334155 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .glow-active {
+            box-shadow: inset 0 0 8px 2px rgba(20, 184, 166, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-base h-screen overflow-hidden flex flex-col hex-bg">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-surface border-b border-outline-variant flex justify-between items-center w-full px-lg py-sm shrink-0 z-50">
+<div class="flex items-center gap-lg">
+<button class="flex items-center gap-sm text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined font-data-mono text-data-mono">arrow_back</span>
+<span class="font-label-caps text-label-caps uppercase">MAIN MENU</span>
+</button>
+<div class="font-display-lg text-display-lg text-primary dark:text-primary tracking-tighter uppercase border-l border-outline-variant pl-lg">EDHB</div>
+</div>
+<nav class="hidden md:flex items-center gap-md">
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors px-md py-xs uppercase" href="#">INTEL</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors px-md py-xs uppercase" href="#">ARSENAL</a>
+<a class="font-headline-md text-headline-md text-primary dark:text-primary border-b-2 border-primary px-md py-xs uppercase" href="#">CAMPAIGN</a>
+<a class="font-headline-md text-headline-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-variant dark:hover:bg-surface-variant transition-colors px-md py-xs uppercase" href="#">LOGS</a>
+</nav>
+<div class="flex items-center gap-sm">
+<button class="p-xs text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined font-headline-md text-headline-md">settings</span>
+</button>
+<button class="p-xs text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined font-headline-md text-headline-md">account_circle</span>
+</button>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<aside class="bg-surface-container dark:bg-surface-container border-r border-outline-variant w-64 flex flex-col shrink-0 z-40 hidden md:flex">
+<div class="p-lg border-b border-outline-variant">
+<h2 class="font-headline-md text-headline-md text-primary uppercase">STRAT-COM</h2>
+<div class="font-label-caps text-label-caps text-on-surface-variant mt-xs">SECTOR 07</div>
+</div>
+<nav class="flex-1 overflow-y-auto py-md flex flex-col gap-unit">
+<a class="bg-primary-container text-on-primary-container border-l-4 border-primary px-lg py-sm flex items-center gap-md font-label-caps text-label-caps uppercase transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">map</span>
+                    CAMPAIGN
+                </a>
+<a class="text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright px-lg py-sm flex items-center gap-md font-label-caps text-label-caps uppercase transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">radar</span>
+                    OPERATIONS
+                </a>
+<a class="text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright px-lg py-sm flex items-center gap-md font-label-caps text-label-caps uppercase transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">biotech</span>
+                    SKUNKWORKS
+                </a>
+<a class="text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright px-lg py-sm flex items-center gap-md font-label-caps text-label-caps uppercase transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">folder_open</span>
+                    ARCHIVE
+                </a>
+<a class="text-on-surface-variant hover:bg-surface-bright dark:hover:bg-surface-bright px-lg py-sm flex items-center gap-md font-label-caps text-label-caps uppercase transition-all duration-200 ease-in-out mt-auto border-t border-outline-variant pt-md" href="#">
+<span class="material-symbols-outlined">tune</span>
+                    SETTINGS
+                </a>
+</nav>
+<div class="p-lg border-t border-outline-variant">
+<button class="w-full bg-primary text-on-primary font-label-caps text-label-caps uppercase py-sm px-md transition-colors hover:bg-primary-fixed">
+                    INITIATE
+                </button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 overflow-y-auto p-lg lg:p-xl flex flex-col gap-lg">
+<!-- Page Header -->
+<div class="flex justify-between items-end border-b border-outline-variant pb-sm mb-md">
+<div>
+<h1 class="font-display-lg text-display-lg text-on-surface uppercase mb-xs">Operation: Vanguard</h1>
+<p class="font-data-mono text-data-mono text-on-surface-variant uppercase">Select target sector to deploy units.</p>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right">
+<div class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-unit">Campaign Progress</div>
+<div class="font-headline-md text-headline-md text-primary">15%</div>
+</div>
+<div class="w-32 h-unit bg-surface-container-high">
+<div class="h-full bg-primary w-[15%]"></div>
+</div>
+</div>
+</div>
+<!-- Level Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-md">
+<!-- Level 1 (Selected/Active) -->
+<div class="bg-surface border border-primary glow-active flex flex-col group cursor-pointer relative overflow-hidden h-64">
+<div class="absolute inset-0 bg-primary opacity-5 z-0"></div>
+<div class="bg-surface-container-high border-b border-primary p-sm flex justify-between items-center z-10">
+<span class="font-headline-md text-headline-md text-primary uppercase">01</span>
+<span class="bg-primary-container text-on-primary-container font-label-caps text-label-caps px-unit py-xs uppercase">ACTIVE</span>
+</div>
+<div class="flex-1 p-sm flex flex-col justify-end z-10 bg-gradient-to-t from-surface to-transparent">
+<div class="font-data-mono text-data-mono text-on-surface uppercase mb-unit">Sector Alpha</div>
+<div class="flex justify-between items-center text-on-surface-variant font-label-caps text-label-caps">
+<span>Threat: LOW</span>
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">my_location</span>
+</div>
+</div>
+</div>
+<!-- Level 2 (Completed) -->
+<div class="bg-surface border border-outline-variant hover:border-outline flex flex-col group cursor-pointer relative overflow-hidden h-64 transition-colors">
+<div class="bg-surface-container-low border-b border-outline-variant p-sm flex justify-between items-center z-10 group-hover:bg-surface-container transition-colors">
+<span class="font-headline-md text-headline-md text-on-surface uppercase">02</span>
+<span class="text-tertiary font-label-caps text-label-caps uppercase flex items-center gap-xs">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+                            CLEARED
+                        </span>
+</div>
+<div class="flex-1 p-sm flex flex-col justify-end z-10 bg-gradient-to-t from-surface to-transparent">
+<div class="font-data-mono text-data-mono text-on-surface uppercase mb-unit">Sector Bravo</div>
+<div class="flex justify-between items-center text-on-surface-variant font-label-caps text-label-caps">
+<span>Score: 9400</span>
+<span class="material-symbols-outlined text-[16px]">military_tech</span>
+</div>
+</div>
+</div>
+<!-- Level 3 (Available) -->
+<div class="bg-surface border border-outline-variant hover:border-primary flex flex-col group cursor-pointer relative overflow-hidden h-64 transition-colors">
+<div class="bg-surface-container-low border-b border-outline-variant p-sm flex justify-between items-center z-10 group-hover:bg-surface-container transition-colors">
+<span class="font-headline-md text-headline-md text-on-surface uppercase">03</span>
+<span class="text-on-surface-variant font-label-caps text-label-caps uppercase">OPEN</span>
+</div>
+<div class="flex-1 p-sm flex flex-col justify-end z-10 bg-gradient-to-t from-surface to-transparent">
+<div class="font-data-mono text-data-mono text-on-surface uppercase mb-unit">Sector Charlie</div>
+<div class="flex justify-between items-center text-on-surface-variant font-label-caps text-label-caps">
+<span>Threat: MED</span>
+</div>
+</div>
+</div>
+<!-- Level 4-20 (Restricted) -->
+<!-- Repeating structure for brevity, simulating a larger grid -->
+<script>
+                    for(let i=4; i<=20; i++) {
+                        let num = i < 10 ? '0'+i : i;
+                        document.write(`
+                            <div class="bg-surface border border-outline-variant flex flex-col relative overflow-hidden h-64 opacity-50 cursor-not-allowed">
+                                <div class="bg-surface-container-lowest border-b border-outline-variant p-sm flex justify-between items-center z-10">
+                                    <span class="font-headline-md text-headline-md text-outline-variant uppercase">${num}</span>
+                                    <span class="text-error font-label-caps text-label-caps uppercase flex items-center gap-xs">
+                                        <span class="material-symbols-outlined text-[14px]">lock</span>
+                                        LOCKED
+                                    </span>
+                                </div>
+                                <div class="flex-1 p-sm flex flex-col justify-center items-center z-10">
+                                     <span class="material-symbols-outlined text-[32px] text-outline-variant">visibility_off</span>
+                                </div>
+                            </div>
+                        `);
+                    }
+                </script>
+</div>
+</main>
+</div>
+</body></html>

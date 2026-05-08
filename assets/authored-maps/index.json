@@ -6,6 +6,11 @@
       "file": "crooked-crossing.json"
     },
     {
+      "id": "hexagon-love",
+      "label": "Hexagon Love",
+      "file": "hexagon-love.json"
+    },
+    {
       "id": "training-pass",
       "label": "Training Pass",
       "file": "training-pass.json"
