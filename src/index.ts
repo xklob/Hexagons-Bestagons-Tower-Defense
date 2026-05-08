@@ -14,6 +14,13 @@ export {
   createGameStateFromAuthoredMap
 } from "./backend/game/createDefaultGameState.js";
 export {
+  CAMPAIGN_LEVELS,
+  CAMPAIGN_LEVEL_COUNT,
+  CAMPAIGN_WAVES_PER_LEVEL,
+  createGameStateFromCampaignLevel,
+  getCampaignLevelDefinition
+} from "./backend/game/campaign.js";
+export {
   createAuthoredBoard,
   MAX_AUTHORED_MAP_TILES,
   MIN_AUTHORED_MAP_TILES,
@@ -39,6 +46,12 @@ export { runScenario } from "./backend/game/scenario.js";
 export { findPath } from "./backend/simulation/pathing.js";
 export { findSegmentCircleIntersection } from "./backend/simulation/collision.js";
 export type {
+  GameStateCreationOptions
+} from "./backend/game/createDefaultGameState.js";
+export type {
+  CampaignLevelDefinition
+} from "./backend/game/campaign.js";
+export type {
   ScenarioCommand,
   ScenarioDefinition,
   ScenarioResult,
@@ -55,6 +68,8 @@ export type {
   BoostAttackDefinition,
   BuildTowerCommand,
   BulletAttackDefinition,
+  CampaignRunSnapshot,
+  CampaignRunState,
   CombatEffectKind,
   CombatEffectSnapshot,
   CombatEffectState,

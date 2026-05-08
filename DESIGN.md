@@ -84,9 +84,11 @@ Selected-tower UI should separate inspection from action when both cannot remain
 
 Use cards only for repeated items, modals, or focused tools. Avoid card-in-card layouts. Simulation panels should be dense but organized.
 
+Campaign level cards are a durable repeated-card use case. A level-select screen should keep the map preview, level number, lock/completion state, and action affordance inside one card, with no nested card frames. Desktop campaign grids should fit four cards per row when space allows; narrow layouts should step down to two columns, then one column on mobile. Locked cards should remain visible, clearly disabled, and darker than available cards so progression is understandable without making locked levels look broken. Completed states should be distinct from merely unlocked states without overpowering the primary playable action.
+
 ### Data Display
 
-Snapshot/debug views should show current tick when needed, health, money, wave state, wave percentage, selected tile, tower catalog stats, notices, and pathing status in restrained command panels.
+Snapshot/debug views should show current tick when needed, health, money, campaign level when applicable, wave state, wave percentage, selected tile, tower catalog stats, notices, and pathing status in restrained command panels.
 
 Player-facing tower distance and speed readouts should be expressed in board-relative display units when the raw simulation scale would be hard to connect to the visible hex grid. The current command shell uses one hex diameter as `10` display units.
 

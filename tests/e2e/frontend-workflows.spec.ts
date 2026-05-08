@@ -24,9 +24,16 @@ test("desktop setup hub starts as a simple menu and changes generated/authored m
   await openTestApp(page);
 
   await expect(page.locator("#setup-hub:visible")).toContainText("HexagonsBestagons");
+  await expect(page.locator('button[data-action="hub-panel"][data-panel="campaign"]:visible')).toContainText("Campaign");
   await expect(page.locator('button[data-action="hub-panel"][data-panel="settings"]:visible')).toContainText("New Game Settings");
   await expect(page.locator('button[data-action="hub-panel"][data-panel="editor"]:visible')).toContainText("Map Editor");
   await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toHaveCount(0);
+
+  await clickAction(page, "hub-panel", { panel: "campaign" });
+  await expect(page.locator('button[data-action="campaign-level"]:visible')).toHaveCount(20);
+  await expect(page.locator('button[data-action="campaign-level"][data-level-id="campaign-level-01"]:visible')).toBeEnabled();
+  await expect(page.locator('button[data-action="campaign-level"][data-level-id="campaign-level-02"]:visible')).toBeDisabled();
+  await clickAction(page, "hub-panel", { panel: "menu" });
 
   await clickAction(page, "hub-panel", { panel: "editor" });
   await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("edit");
@@ -71,7 +78,7 @@ test("mobile setup uses the stacked main menu and has no setup tab", async ({ pa
   await openTestApp(page, { width: 390, height: 844 });
 
   await expect(page.locator("#setup-hub:visible")).toContainText("Start Game");
-  await expect(page.locator("#setup-hub .setup-menu-button:visible")).toHaveCount(4);
+  await expect(page.locator("#setup-hub .setup-menu-button:visible")).toHaveCount(5);
   await expect(page.locator('button[data-action="section"][data-section="setup"]:visible')).toHaveCount(0);
 
   await clickAction(page, "hub-panel", { panel: "authored" });
@@ -85,6 +92,19 @@ test("mobile setup uses the stacked main menu and has no setup tab", async ({ pa
   await clickAction(page, "pause");
   await expect.poll(async () => (await readState(page)).paused).toBe(true);
   await expect(page.locator('button[data-action="pause"]:visible').first()).toHaveAttribute("title", "Resume");
+});
+
+test("campaign level select starts an unlocked level with current-level readout", async ({ page }) => {
+  await openTestApp(page);
+
+  await clickAction(page, "hub-panel", { panel: "campaign" });
+  await expect(page.locator('button[data-action="campaign-level"][data-level-id="campaign-level-01"]:visible')).toBeEnabled();
+  await expect(page.locator('button[data-action="campaign-level"][data-level-id="campaign-level-02"]:visible')).toBeDisabled();
+
+  await clickAction(page, "campaign-level", { levelId: "campaign-level-01" });
+  await expect.poll(async () => (await readState(page)).screen).toBe("gameplay");
+  await expect.poll(async () => (await readState(page)).snapshot.campaign?.levelId).toBe("campaign-level-01");
+  await expect(page.locator("#build-tray:visible")).toContainText("Level 1");
 });
 
 test("start, pause, resume, and reset are observable active-run workflows", async ({ page }) => {

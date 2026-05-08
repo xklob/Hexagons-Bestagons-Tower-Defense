@@ -180,6 +180,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   /** Renders compact mobile status chips. */
   private renderMobileStatus(viewModel: CommandShellViewModel): void {
     this.mobileStatus.replaceChildren(
+      ...(viewModel.status.campaignLevel ? [createText("span", viewModel.status.campaignLevel)] : []),
       createText("span", viewModel.status.wave),
       createText("span", `Money ${viewModel.status.money}`),
       createText("span", `Lives ${viewModel.status.lives}`)
@@ -210,6 +211,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
         element("div", "resource-strip", [
           createResource("Money", viewModel.status.money),
           createResource("Lives", viewModel.status.lives),
+          ...(viewModel.status.campaignLevel ? [createResource("Level", viewModel.status.campaignLevel)] : []),
           createResource(viewModel.status.wave, viewModel.status.waveProgress),
           createResource("Next", viewModel.status.nextWave)
         ]),

@@ -8,7 +8,8 @@
  */
 
 import type { RunSnapshot, TileId, Vec2 } from "../index.js";
-import type { FrontendGameApp, FrontendGameAppTestState } from "./gameApp.js";
+import type { FrontendGameApp } from "./gameApp.js";
+import type { FrontendGameAppTestState } from "./types.js";
 
 /** Read-only API exposed on `window.__EDHB_TEST__` during E2E runs. */
 export interface EdhbBrowserTestBridge {

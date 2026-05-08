@@ -1,0 +1,35 @@
+# Screenshot UX Review
+
+## Artifact Paths Reviewed
+
+- `plans/29-campaign/screenshots/before-desktop-menu.png` - 1440x900 baseline setup menu.
+- `plans/29-campaign/screenshots/before-desktop-gameplay.png` - 1440x900 baseline gameplay shell.
+- `plans/29-campaign/screenshots/before-narrow-menu.png` - narrow baseline setup menu.
+- `plans/29-campaign/screenshots/before-mobile-menu.png` - mobile baseline setup menu.
+- `plans/29-campaign/screenshots/after-desktop-menu.png` - 1440x900 setup menu with Campaign entry.
+- `plans/29-campaign/screenshots/after-desktop-level-select.png` - 1440x900 default campaign level select.
+- `plans/29-campaign/screenshots/after-desktop-level-select-unlocked-level2.png` - 1440x900 campaign progress state with Level 1 completed and Level 2 unlocked.
+- `plans/29-campaign/screenshots/after-desktop-campaign-gameplay.png` - 1440x900 campaign gameplay with current-level readout.
+- `plans/29-campaign/screenshots/after-narrow-level-select.png` - 900x820 two-column level select.
+- `plans/29-campaign/screenshots/after-mobile-level-select.png` - 390x844 one-column level select.
+- `plans/29-campaign/videos/before-menu-start-gameplay.webm` - baseline menu-to-gameplay workflow.
+- `plans/29-campaign/videos/after-campaign-level-start-unlock.webm` - campaign menu-to-level-select-to-gameplay workflow; unlock state is additionally covered by the Level 2 screenshot and tests.
+
+## Findings
+
+No blocking or obvious quality-bar findings remain.
+
+- The desktop setup menu keeps the prior centered composition and adds Campaign without crowding the button stack.
+- The desktop level-select grid shows four cards per row, clear progress, readable map previews, distinct unlocked/locked/completed states, and enough card padding. The scrollbar is visible but not covering card content.
+- The narrow layout steps down to two columns without text clipping, awkward wrapping, or card overlap.
+- The mobile layout stacks cards in one column, keeps the header/progress/card content readable, and preserves touch-sized card controls.
+- Campaign gameplay shows the new `Level` row in the bottom status strip without overlapping money, lives, wave, next-wave, tower cards, or the right command panel.
+- The video evidence confirms the visible Campaign path reaches gameplay with campaign enemies active and the current-level readout present.
+
+## Fixes Made During Review
+
+None were required after inspection.
+
+## Deferred Issues
+
+None.

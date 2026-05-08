@@ -48,6 +48,7 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       wave: formatWaveLabel(state.snapshot.wave.currentWaveNumber, state.snapshot.wave.totalWaves),
       waveProgress: `${Math.round(state.snapshot.wave.progressRatio * 100)}%`,
       nextWave: formatNextWave(state),
+      campaignLevel: state.snapshot.campaign?.levelLabel ?? null,
       notice: state.latestNotice,
       pauseEnabled: state.snapshot.status === "running" || state.paused
     },
