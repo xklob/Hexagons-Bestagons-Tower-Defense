@@ -735,6 +735,14 @@ button:disabled {
   align-self: stretch;
 }
 
+.campaign-back-button:enabled:hover,
+.campaign-back-button:enabled:focus-visible {
+  border-color: var(--cyan-strong);
+  color: var(--cyan-strong);
+  background: rgba(0, 219, 233, 0.08);
+  box-shadow: inset 0 0 18px rgba(0, 219, 233, 0.08);
+}
+
 .campaign-progress span,
 .campaign-level-card-top span,
 .campaign-level-card-bottom span {

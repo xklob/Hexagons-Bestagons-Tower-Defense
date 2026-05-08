@@ -26,6 +26,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - [x] (2026-05-08T01:35:00Z) Ran final validation: `npm run coverage`, `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review.
 - [x] (2026-05-08T02:08:00Z) Addressed GitHub issue #77 by moving the Campaign level-select Back button into the top header action area, shifting progress left, and capturing desktop/mobile follow-up screenshots.
 - [x] (2026-05-08T02:11:00Z) Re-ran `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review after the issue #77 fix.
+- [x] (2026-05-08T02:13:00Z) Added a hover/focus-visible highlight for the Campaign header Back button and captured `plans/29-campaign/screenshots/fix-back-button-hover.png`.
+- [x] (2026-05-08T02:16:00Z) Re-ran `npm run coverage:check`, `npm run validate`, and the code-file line-count review after the Back hover fix.
 
 ## Surprises & Discoveries
 
@@ -41,6 +43,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
   Evidence: Interim line count reported `src/frontend/gameApp.ts` at 665 lines. Extracting `src/frontend/setupAppActions.ts` and `src/frontend/frontendTestState.ts` reduced it to 593 lines.
 - Observation: The initial Campaign level-select footer placement made Back too hard to find on long level lists.
   Evidence: GitHub issue #77 reported that the Back button required scrolling to the bottom of the level-select window. Moving Back into the header beside progress keeps the exit control visible before the level grid on desktop and mobile.
+- Observation: The moved Campaign Back button also needed an explicit hover affordance.
+  Evidence: Level cards had a dedicated `:enabled:hover` / `:focus-visible` border and glow rule, while the header Back button inherited only the base secondary-action style. A scoped Back-button hover/focus rule now matches the Campaign card interaction language.
 
 ## Decision Log
 
@@ -74,7 +78,9 @@ Normal New Game behavior remains on the default wave list and does not display c
 
 Follow-up review fix #77 moved the level-select Back button from the bottom footer into the header action area and shifted the progress box left to make room, so users can return to the setup menu without scrolling through the campaign grid.
 
-Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage is statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1762 lines, `src/frontend/gameApp.ts` is 593 lines, and `src/backend/game/types.ts` is 578 lines.
+The Campaign header Back button now also has a hover and keyboard-focus highlight that changes the border and label to cyan, adds a subtle cyan fill, and uses an inset glow consistent with level-card hover states.
+
+Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage is statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1770 lines, `src/frontend/gameApp.ts` is 593 lines, and `src/backend/game/types.ts` is 578 lines.
 
 ## Context and Orientation
 
@@ -160,6 +166,7 @@ Run all commands from `/home/caleb/EDHB` unless stated otherwise.
     plans/29-campaign/screenshots/after-mobile-level-select.png
     plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png
     plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png
+    plans/29-campaign/screenshots/fix-back-button-hover.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
@@ -265,7 +272,7 @@ Final validation:
 
 Final line-count review:
 
-    1762 src/frontend/styles.css
+    1770 src/frontend/styles.css
      593 src/frontend/gameApp.ts
      578 src/backend/game/types.ts
      554 src/frontend/boardRenderer.ts
@@ -301,6 +308,7 @@ After visual artifacts:
     plans/29-campaign/screenshots/after-mobile-level-select.png
     plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png
     plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png
+    plans/29-campaign/screenshots/fix-back-button-hover.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
