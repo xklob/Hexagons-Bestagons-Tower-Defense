@@ -1303,15 +1303,23 @@ button:disabled {
 .end-run-actions .primary-action:enabled:hover,
 .end-run-actions .primary-action:enabled:focus-visible {
   border-color: var(--cyan-strong);
-  background: rgba(0, 219, 233, 0.18);
-  color: var(--text);
+  background: rgba(0, 219, 233, 0.32);
+  color: var(--cyan-strong);
+  box-shadow:
+    0 0 0 1px rgba(116, 245, 255, 0.2),
+    0 0 14px rgba(0, 219, 233, 0.18),
+    inset 0 0 24px rgba(0, 219, 233, 0.16);
 }
 
 .end-run-actions .secondary-action:enabled:hover,
 .end-run-actions .secondary-action:enabled:focus-visible {
-  border-color: rgba(116, 245, 255, 0.54);
-  background: rgba(0, 219, 233, 0.08);
-  color: var(--text);
+  border-color: var(--cyan-strong);
+  background: rgba(0, 219, 233, 0.24);
+  color: var(--cyan-strong);
+  box-shadow:
+    0 0 0 1px rgba(116, 245, 255, 0.2),
+    0 0 12px rgba(0, 219, 233, 0.16),
+    inset 0 0 24px rgba(0, 219, 233, 0.14);
 }
 
 .top-action-button,

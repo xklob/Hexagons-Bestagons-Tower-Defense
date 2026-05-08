@@ -32,6 +32,7 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - [x] (2026-05-08T02:38:00Z) Added terminal win/loss overlay actions for normal and Campaign runs, captured desktop/mobile overlay screenshots, and updated root product/design/architecture docs.
 - [x] (2026-05-08T02:40:00Z) Re-ran `npm run coverage`, `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review after the issue #82 overlay work.
 - [x] (2026-05-08T03:04:59Z) Fixed the issue #82 overlay action regression by routing modal controls from direct pointer activation, adding overlay button hover/cursor affordance, capturing pointer-action screenshots, and re-running full validation.
+- [x] (2026-05-08T03:15:31Z) Strengthened terminal overlay action hover/focus-visible highlights and captured primary/secondary hover screenshots.
 
 ## Surprises & Discoveries
 
@@ -57,6 +58,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
   Evidence: The first normal-run overlay screenshots showed `Main Menu` as a half-width secondary button when only two actions were present. The action-grid rule now spans the last even child across the dialog width, and the screenshots were recaptured.
 - Observation: The terminal overlay needed to handle pointer activation directly, not only root-delegated clicks.
   Evidence: Browser reproduction of the reported failed overlay showed pointerdown and pointerup events reaching the `Main Menu` button, but no synthesized click was emitted. Routing the overlay buttons from `pointerup` made the same raw pointer sequence return to setup/level select.
+- Observation: The initial overlay hover affordance still read too subtly compared with Campaign buttons.
+  Evidence: The base primary overlay button was already cyan, while secondary buttons only had a mild fill/border shift. The updated hover/focus-visible state adds a cyan border, brighter label, stronger fill, and glow without changing button dimensions.
 
 ## Decision Log
 
@@ -99,7 +102,9 @@ Follow-up issue #82 added a terminal win/loss overlay for all gameplay modes. No
 
 The issue #82 follow-up now routes terminal overlay buttons from direct pointer activation as well as normal click activation, so the modal does not depend on the browser synthesizing a click after pointerup. The overlay buttons also have scoped hover/focus-visible and cursor affordance matching the rest of the Campaign control language.
 
-Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after the issue #82 pointer-action follow-up is statements 95.24%, branches 90.73%, functions 98.44%, lines 95.15%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1862 lines, `src/backend/game/types.ts` is 578 lines, and `src/frontend/gameApp.ts` is 563 lines.
+The terminal overlay action hover/focus-visible states now use the same visible cyan highlight language as the Campaign Back button and level cards: brighter cyan border and label, cyan fill, and a contained glow. New screenshots cover both the primary `Try Again` action and the secondary `Level Select` action in hover state.
+
+Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after the issue #82 hover follow-up is statements 95.24%, branches 90.73%, functions 98.44%, lines 95.15%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1870 lines, `src/backend/game/types.ts` is 578 lines, and `src/frontend/gameApp.ts` is 563 lines.
 
 ## Context and Orientation
 
@@ -191,6 +196,8 @@ Run all commands from `/home/caleb/EDHB` unless stated otherwise.
     plans/29-campaign/screenshots/fix-issue82-mobile-normal-loss-overlay.png
     plans/29-campaign/screenshots/fix-issue82-overlay-pointer-actions.png
     plans/29-campaign/screenshots/fix-issue82-level-select-after-pointer.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-primary-hover.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-secondary-hover.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
@@ -296,7 +303,7 @@ Final validation:
 
 Final line-count review:
 
-    1862 src/frontend/styles.css
+    1870 src/frontend/styles.css
      578 src/backend/game/types.ts
      563 src/frontend/gameApp.ts
      554 src/frontend/boardRenderer.ts
@@ -338,6 +345,8 @@ After visual artifacts:
     plans/29-campaign/screenshots/fix-issue82-mobile-normal-loss-overlay.png
     plans/29-campaign/screenshots/fix-issue82-overlay-pointer-actions.png
     plans/29-campaign/screenshots/fix-issue82-level-select-after-pointer.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-primary-hover.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-secondary-hover.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
