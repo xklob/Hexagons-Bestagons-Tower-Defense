@@ -18,6 +18,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/game/createDefaultGameState.ts` - Generated or authored board, player, wave-sequence metadata, and initial state construction.
 - `src/backend/game/types.ts` - Shared command, state, entity, tower attack, projectile, combat-effect, notice, and snapshot types.
 - `src/backend/game/enemyShields.ts` - Shared enemy shield helpers used by combat and snapshots for support-shield aggregation and damage absorption.
+- `src/backend/game/combatEffectTypes.ts` - Shared short-lived combat-effect state and snapshot types for laser beams, missile explosions, enemy death bursts, and shield-break bursts.
 - `src/backend/game/snapshot.ts` - Converts mutable state into read-only snapshot data.
 - `src/backend/game/towerTargeting.ts` - Supported tower target modes, default targeting-state construction, and targeting-state cloning.
 - `src/backend/game/towerStats.ts` - Shared placed-tower stat helpers used by combat and snapshots, including boost-adjusted fire rate and level-based upgrade stats.
@@ -41,6 +42,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/frontend/main.ts` - Thin browser startup entry point that initializes Pixi inside the DOM battlefield region and hands the shell and setup-hub roots to the frontend app coordinator.
 - `src/frontend/gameApp.ts` - Frontend coordinator that owns the browser `RunController`, setup/gameplay screen state, fixed-step ticker, canvas pointer routing, selected tile/tower state, setup-controller wiring, and Pixi/DOM renderer calls.
 - `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and combat effects.
+- `src/frontend/particleEffectRenderer.ts` - Pixi particle renderer that turns snapshot combat effects into deterministic `ParticleContainer` bursts without mutating gameplay state.
 - `src/frontend/setupHub.ts` - DOM setup-hub renderer that owns the centered first-screen menu, generated settings panel with snapshot-backed map preview, authored-map panel, editor panel, and setup utility actions before gameplay starts.
 - `src/frontend/commandShell.ts` - DOM gameplay command-shell renderer that owns top rail, right detail rail with desktop build/target/intel tabs, bottom build tray, mobile command panel, and mobile tabs while routing button intent through typed callbacks.
 - `src/frontend/commandShellElements.ts` - DOM element, label, and parser helpers for command-shell controls.
@@ -95,7 +97,7 @@ External callers enqueue commands. The backend simulation consumes those command
 8. Pressing `Start Game` locks the selected generated or authored map for that browser session, creates the run state, switches to the gameplay screen, enqueues `startRun`, and advances through the public controller. Resetting from gameplay unlocks setup and returns to the main-menu setup hub.
 9. Pixi board input applies editor tools while the setup screen is open in edit mode and selects tiles during gameplay. Gameplay command-shell buttons enqueue `GameCommand` values such as `buildTower`, `convertWall`, `upgradeTower`, `sellTower`, and `setTowerTargetMode`. Double-clicking a valid empty board tile during gameplay asks `FrontendGameApp` to build a wall through the same `buildTower` command boundary.
 10. `FrontendGameApp` advances the controller with `FIXED_DT` only while the browser is on the gameplay screen and active, and uses `RunController.applyQueuedCommands()` for paused commands so placement and economy can update without moving enemies, cooling towers, firing towers, or aging effects.
-11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`.
+11. `BoardRenderer` redraws board cells, paths, towers, enemies, projectiles, combat effects, selected-tile highlights, and range previews from the latest `RunSnapshot`. Its particle renderer uses only `RunSnapshot.combatEffects` to draw missile explosion, enemy death, and shield-break bursts; those particles are visual feedback and do not drive simulation state.
 12. `CommandShellState` builds a presentation view model from the latest `RunSnapshot` plus frontend setup and selection state. `SetupHub` renders setup panels from that model before gameplay starts. `CommandShell` renders the gameplay model into desktop and mobile DOM regions, including top-right pause/reset controls, tower cards, selected details, wall conversion options, target modes, status, desktop sidebar tabs, and implemented build/target/intel sections.
 13. Human-facing notice text is created in frontend formatter helpers from structured `SimulationNotice` codes and setup validation errors.
 14. During Playwright runs only, `src/frontend/testBridge.ts` can expose read-only snapshot state and tile screen coordinates when the URL contains `?edhbTest=1`. Tests still submit commands by clicking DOM controls and Pixi canvas tiles; the bridge must not mutate state or bypass `FrontendGameApp`.
@@ -125,8 +127,8 @@ External callers enqueue commands. The backend simulation consumes those command
 4. A support-target pair grants one stack. Multiple support enemies stack. A depleted stack does not recharge.
 5. A stack is active only when its granting support is still active and the target is inside that support's current range. If the target leaves range, the stack is inactive but kept with its remaining HP. If it re-enters range, the remaining stack becomes active again.
 6. `src/backend/simulation/combat.ts` captures active support ids at the start of damage application so a support killed by one damage packet still protects allies for the rest of that tick.
-7. Damage consumes active support-bonus shield first, then innate shield, then health. After damage, rewards, and cleanup, expired support stacks are removed from surviving enemies.
-8. `RunSnapshot.enemies` exposes innate shield HP, active support shield HP, and support aura radius so the Pixi renderer can draw bars and rings without importing gameplay content.
+7. Damage consumes active support-bonus shield first, then innate shield, then health. When a shield pool is depleted by damage, combat records a short-lived shield-break effect before later cleanup phases run. After damage, rewards, and cleanup, expired support stacks are removed from surviving enemies.
+8. `RunSnapshot.enemies` exposes innate shield HP, active support shield HP, and support aura radius so the Pixi renderer can draw bars and rings without importing gameplay content. `RunSnapshot.combatEffects` separately exposes shield-break bursts so the frontend can show depletion moments without duplicating shield rules.
 
 ### Build, Convert, Upgrade, Sell, and Reroute
 
@@ -181,13 +183,13 @@ External callers enqueue commands. The backend simulation consumes those command
 8. Steering preserves projectile speed magnitude and mutates only missile `velocity` and `targetEnemyId`. It does not move projectiles, apply damage, create effects, alter towers, alter enemies, alter commands, or perform cleanup.
 9. New missiles created later in the same tick keep their route-aware launch velocity for their first movement step, then begin steering on later ticks.
 10. Collision checks each projectile movement segment against active enemy collision circles.
-11. The earliest intersected enemy receives direct bullet damage or triggers a missile splash around the hit point.
+11. The earliest intersected enemy receives direct bullet damage or triggers a missile splash around the hit point. Missile splash records a short-lived explosion effect for renderers before splash damage is queued.
 
 ### Laser and Boost Towers
 
 1. A laser tower selects an active enemy in range and builds a beam segment from the tower through that target out to tower range.
 2. Every active enemy whose collision circle intersects the beam segment receives damage in the same ordered damage queue used by projectile hits.
-3. The laser attack also creates a short-lived combat-effect record for frontend rendering.
+3. The laser attack also creates a short-lived combat-effect record for frontend rendering. Enemy deaths caused by any damage source create separate death-burst effects during damage application before dead enemies are removed.
 4. A boost tower does not select enemies or deal damage.
 5. When a nearby non-boost tower fires, the simulation checks in-range boost towers and applies the strongest fire-rate multiplier to the cooldown reset. Boosts do not stack and do not change already-running cooldowns.
 6. The same boost-adjusted fire-rate helper feeds placed tower snapshots and upgrade previews so the frontend can show current and next actual fire rate without reimplementing boost rules.

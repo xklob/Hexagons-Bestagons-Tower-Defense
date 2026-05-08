@@ -8,6 +8,22 @@
  * inspect `RunSnapshot` values.
  */
 
+import type { CombatEffectSnapshot, CombatEffectState } from "./combatEffectTypes.js";
+export type {
+  CombatEffectKind,
+  CombatEffectSnapshot,
+  CombatEffectState,
+  EnemyDeathCombatEffectSnapshot,
+  EnemyDeathCombatEffectState,
+  ExplosionCombatEffectSnapshot,
+  ExplosionCombatEffectState,
+  LaserCombatEffectSnapshot,
+  LaserCombatEffectState,
+  ShieldBreakCombatEffectSnapshot,
+  ShieldBreakCombatEffectState,
+  ShieldBreakKind
+} from "./combatEffectTypes.js";
+
 /** Stable string identifier for any runtime entity such as an enemy, tower, or projectile. */
 export type EntityId = string;
 
@@ -25,9 +41,6 @@ export type TowerAttackKind = "bullet" | "laser" | "missile" | "boost" | "wall";
 
 /** Projectile behavior families that can travel through the simulation. */
 export type ProjectileKind = "bullet" | "missile";
-
-/** Short-lived combat visuals exposed to renderers without giving them game-rule authority. */
-export type CombatEffectKind = "laser" | "explosion";
 
 /** Supported enemy catalog entries for the current simulation slice. */
 export type EnemyTypeId = "drone" | "fast" | "shielded" | "support" | "boss";
@@ -245,32 +258,6 @@ export interface ProjectileState {
   splashRadius?: number;
   destroyed: boolean;
 }
-
-/** Short-lived line effect produced by a laser attack. */
-export interface LaserCombatEffectState {
-  id: EntityId;
-  effectType: "laser";
-  sourceTowerId: EntityId;
-  start: Vec2;
-  end: Vec2;
-  width: number;
-  age: number;
-  maxAge: number;
-}
-
-/** Short-lived radial effect produced by a missile explosion. */
-export interface ExplosionCombatEffectState {
-  id: EntityId;
-  effectType: "explosion";
-  sourceTowerId: EntityId;
-  position: Vec2;
-  radius: number;
-  age: number;
-  maxAge: number;
-}
-
-/** All transient combat effects that renderers may draw for feedback. */
-export type CombatEffectState = LaserCombatEffectState | ExplosionCombatEffectState;
 
 /** Coarse wave-sequence lifecycle visible through snapshots. */
 export type WaveStatus = "idle" | "waiting" | "spawning" | "complete";
@@ -506,30 +493,6 @@ export interface ProjectileSnapshot {
   splashRadius: number | null;
   destroyed: boolean;
 }
-
-/** Copy-safe line effect view exposed for rendering laser attacks. */
-export interface LaserCombatEffectSnapshot {
-  id: EntityId;
-  effectType: "laser";
-  sourceTowerId: EntityId;
-  start: Vec2;
-  end: Vec2;
-  width: number;
-  progressRatio: number;
-}
-
-/** Copy-safe radial effect view exposed for rendering missile explosions. */
-export interface ExplosionCombatEffectSnapshot {
-  id: EntityId;
-  effectType: "explosion";
-  sourceTowerId: EntityId;
-  position: Vec2;
-  radius: number;
-  progressRatio: number;
-}
-
-/** All transient combat effect snapshots available to renderers. */
-export type CombatEffectSnapshot = LaserCombatEffectSnapshot | ExplosionCombatEffectSnapshot;
 
 /** Copy-safe tower catalog entry exposed so UI can describe available builds. */
 export interface TowerCatalogEntrySnapshot {

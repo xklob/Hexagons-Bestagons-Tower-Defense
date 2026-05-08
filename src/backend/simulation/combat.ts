@@ -14,13 +14,17 @@ import { selectTowerTarget } from "./targeting.js";
 import { add, copyVec2, distance, normalize, scale, subtract } from "../math/vector.js";
 import {
   consumeActiveSupportShieldDamage,
+  getActiveSupportShieldTotals,
   getActiveSupportShieldSourceIds
 } from "../game/enemyShields.js";
 import { getEffectiveFireRate } from "../game/towerStats.js";
-import type { EnemyState, GameState, ProjectileState, TowerState } from "../game/types.js";
+import type { EnemyState, GameState, ProjectileState, ShieldBreakKind, TowerState } from "../game/types.js";
 
 const LASER_EFFECT_MAX_AGE = 0.18;
 const EXPLOSION_EFFECT_MAX_AGE = 0.24;
+const SHIELD_BREAK_EFFECT_MAX_AGE = 0.34;
+const ENEMY_DEATH_EFFECT_MAX_AGE = 0.42;
+const BOSS_DEATH_EFFECT_MAX_AGE = 0.76;
 
 /** Reduces each tower cooldown by the elapsed tick time without going below zero. */
 export function updateTowerCooldowns(state: GameState, dt: number): void {
@@ -328,17 +332,28 @@ export function applyDamage(state: GameState): void {
       continue;
     }
 
+    const supportShieldHpBefore = getActiveSupportShieldTotals(state.enemies, enemy).hp;
     let remainingDamage = consumeActiveSupportShieldDamage(
       state.enemies,
       enemy,
       packet.amount,
       activeSupportIdsAtDamageStart
     );
+    const supportShieldHpAfter = getActiveSupportShieldTotals(state.enemies, enemy).hp;
 
+    if (supportShieldHpBefore > 0 && supportShieldHpAfter === 0) {
+      addShieldBreakEffect(state, packet.sourceId, enemy, "support");
+    }
+
+    const baseShieldHpBefore = enemy.baseShieldHp;
     if (remainingDamage > 0 && enemy.baseShieldHp > 0) {
       const absorbed = Math.min(enemy.baseShieldHp, remainingDamage);
       enemy.baseShieldHp -= absorbed;
       remainingDamage -= absorbed;
+    }
+
+    if (baseShieldHpBefore > 0 && enemy.baseShieldHp === 0) {
+      addShieldBreakEffect(state, packet.sourceId, enemy, "base");
     }
 
     if (remainingDamage <= 0) {
@@ -349,6 +364,7 @@ export function applyDamage(state: GameState): void {
 
     if (enemy.hp <= 0) {
       enemy.dead = true;
+      addEnemyDeathEffect(state, packet.sourceId, enemy);
       // Rewards are deferred so money changes happen in the dedicated reward system.
       state.pendingRewards.push({
         sourceId: packet.sourceId,
@@ -358,6 +374,42 @@ export function applyDamage(state: GameState): void {
   }
 
   state.damagePackets = [];
+}
+
+/** Records a short burst at an enemy when one of its shield pools is depleted. */
+function addShieldBreakEffect(
+  state: GameState,
+  sourceId: string,
+  enemy: EnemyState,
+  shieldKind: ShieldBreakKind
+): void {
+  state.combatEffects.push({
+    id: nextEntityId(state, "effect"),
+    effectType: "shieldBreak",
+    sourceId,
+    shieldKind,
+    enemyType: enemy.enemyType,
+    position: copyVec2(enemy.position),
+    radius: enemy.radius * (shieldKind === "support" ? 2.5 : 2.2),
+    age: 0,
+    maxAge: SHIELD_BREAK_EFFECT_MAX_AGE
+  });
+}
+
+/** Records a death burst before cleanup removes the defeated enemy from state. */
+function addEnemyDeathEffect(state: GameState, sourceId: string, enemy: EnemyState): void {
+  const isBoss = enemy.enemyType === "boss";
+
+  state.combatEffects.push({
+    id: nextEntityId(state, "effect"),
+    effectType: "enemyDeath",
+    sourceId,
+    enemyType: enemy.enemyType,
+    position: copyVec2(enemy.position),
+    radius: enemy.radius * (isBoss ? 3.8 : 2.6),
+    age: 0,
+    maxAge: isBoss ? BOSS_DEATH_EFFECT_MAX_AGE : ENEMY_DEATH_EFFECT_MAX_AGE
+  });
 }
 
 /** Pays all queued rewards to the player and clears the reward queue. */

@@ -1,8 +1,9 @@
 /**
  * Coverage-focused tests for the Pixi board renderer.
  *
- * The renderer is tested with a fake Pixi `Graphics` implementation so Vitest
- * can exercise draw decisions without requiring a WebGL or canvas runtime.
+ * The renderer is tested with fake Pixi `Graphics` and particle classes so
+ * Vitest can exercise draw decisions without requiring a WebGL or canvas
+ * runtime.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,19 +66,95 @@ const pixi = vi.hoisted(() => {
     }
   }
 
+  class FakeParticle {
+    x = 0;
+    y = 0;
+    scaleX = 1;
+    scaleY = 1;
+    anchorX = 0;
+    anchorY = 0;
+    rotation = 0;
+    tint = 0xffffff;
+    alpha = 1;
+    color = 0xffffffff;
+    texture: unknown;
+
+    constructor(options: { texture: unknown; anchorX?: number; anchorY?: number; tint?: number; alpha?: number; scaleX?: number; scaleY?: number; rotation?: number }) {
+      this.texture = options.texture;
+      this.anchorX = options.anchorX ?? 0;
+      this.anchorY = options.anchorY ?? 0;
+      this.tint = options.tint ?? 0xffffff;
+      this.alpha = options.alpha ?? 1;
+      this.scaleX = options.scaleX ?? 1;
+      this.scaleY = options.scaleY ?? 1;
+      this.rotation = options.rotation ?? 0;
+    }
+  }
+
+  class FakeParticleContainer {
+    readonly calls: Array<{ name: string; args: unknown[] }> = [];
+    readonly particleChildren: FakeParticle[] = [];
+    blendMode = "normal";
+    destroyed = false;
+
+    constructor(readonly options: unknown) {}
+
+    addParticle(...particles: FakeParticle[]): FakeParticle {
+      this.calls.push({ name: "addParticle", args: particles });
+      this.particleChildren.push(...particles);
+      return particles[0]!;
+    }
+
+    removeParticle(...particles: FakeParticle[]): FakeParticle {
+      this.calls.push({ name: "removeParticle", args: particles });
+
+      for (const particle of particles) {
+        const index = this.particleChildren.indexOf(particle);
+
+        if (index >= 0) {
+          this.particleChildren.splice(index, 1);
+        }
+      }
+
+      return particles[0]!;
+    }
+
+    update(): void {
+      this.calls.push({ name: "update", args: [] });
+    }
+
+    destroy(): void {
+      this.destroyed = true;
+      this.calls.push({ name: "destroy", args: [] });
+    }
+  }
+
   return {
+    FakeParticle,
+    FakeParticleContainer,
     FakeGraphics,
+    particleContainers: [] as FakeParticleContainer[],
     instances: [] as FakeGraphics[]
   };
 });
 
 vi.mock("pixi.js", () => ({
   Container: class FakeContainer {},
+  Particle: pixi.FakeParticle,
+  ParticleContainer: class extends pixi.FakeParticleContainer {
+    constructor(options: unknown) {
+      super(options);
+      pixi.particleContainers.push(this);
+    }
+  },
   Graphics: class extends pixi.FakeGraphics {
     constructor() {
       super();
       pixi.instances.push(this);
     }
+  },
+  Texture: {
+    WHITE: { id: "white-texture" }
   }
 }));
 
@@ -91,10 +168,12 @@ import {
   drawTowerBody,
   drawTowerGhost
 } from "../src/frontend/boardRenderer.js";
+import { ParticleEffectRenderer } from "../src/frontend/particleEffectRenderer.js";
 
 describe("board renderer", () => {
   beforeEach(() => {
     pixi.instances.length = 0;
+    pixi.particleContainers.length = 0;
   });
 
   it("renders board, path, selection, tower, projectile, combat, and enemy layers", () => {
@@ -141,6 +220,7 @@ describe("board renderer", () => {
 
     renderer.destroy();
     expect(pixi.instances.every((graphics) => graphics.destroyed)).toBe(true);
+    expect(pixi.particleContainers.every((container) => container.destroyed)).toBe(true);
   });
 
   it("draws all tower, enemy, support, meter, and combat variants", () => {
@@ -199,6 +279,138 @@ describe("board renderer", () => {
     expect(chooseTileFill({ ...tile, buildable: true, blocked: false }, false, false)).toBe(COLORS.tileBuildable);
     expect(chooseTileFill({ ...tile, buildable: false, blocked: false }, false, false)).toBe(COLORS.tile);
   });
+
+  it("creates, updates, and removes particle bursts for snapshot combat effects", () => {
+    const stage = { addChild: vi.fn() };
+    const renderer = new ParticleEffectRenderer(stage as never);
+    const layout = { offsetX: 0, offsetY: 0, scale: 2, tileRadius: 28 };
+    const snapshot = buildBusySnapshot();
+
+    renderer.render(
+      {
+        ...snapshot,
+        combatEffects: [
+          {
+            id: "explosion-effect",
+            effectType: "explosion",
+            sourceTowerId: "tower",
+            position: { x: 1, y: 2 },
+            radius: 12,
+            progressRatio: 0.25
+          },
+          {
+            id: "death-effect",
+            effectType: "enemyDeath",
+            sourceId: "tower",
+            enemyType: "boss",
+            position: { x: 2, y: 3 },
+            radius: 40,
+            progressRatio: 0.1
+          },
+          {
+            id: "drone-death-effect",
+            effectType: "enemyDeath",
+            sourceId: "tower",
+            enemyType: "drone",
+            position: { x: 3, y: 4 },
+            radius: 16,
+            progressRatio: 0.2
+          },
+          {
+            id: "fast-death-effect",
+            effectType: "enemyDeath",
+            sourceId: "tower",
+            enemyType: "fast",
+            position: { x: 4, y: 5 },
+            radius: 14,
+            progressRatio: 0.3
+          },
+          {
+            id: "shielded-death-effect",
+            effectType: "enemyDeath",
+            sourceId: "tower",
+            enemyType: "shielded",
+            position: { x: 5, y: 6 },
+            radius: 18,
+            progressRatio: 0.4
+          },
+          {
+            id: "support-death-effect",
+            effectType: "enemyDeath",
+            sourceId: "tower",
+            enemyType: "support",
+            position: { x: 6, y: 7 },
+            radius: 18,
+            progressRatio: 0.5
+          },
+          {
+            id: "shield-effect",
+            effectType: "shieldBreak",
+            sourceId: "tower",
+            shieldKind: "support",
+            enemyType: "shielded",
+            position: { x: 4, y: 5 },
+            radius: 20,
+            progressRatio: 0.5
+          },
+          {
+            id: "base-shield-effect",
+            effectType: "shieldBreak",
+            sourceId: "tower",
+            shieldKind: "base",
+            enemyType: "shielded",
+            position: { x: 5, y: 6 },
+            radius: 18,
+            progressRatio: 0.35
+          },
+          {
+            id: "laser-effect",
+            effectType: "laser",
+            sourceTowerId: "tower",
+            start: { x: 0, y: 0 },
+            end: { x: 10, y: 20 },
+            width: 3,
+            progressRatio: 0.25
+          }
+        ]
+      },
+      layout
+    );
+
+    const particleContainer = pixi.particleContainers[0];
+
+    expect(stage.addChild).toHaveBeenCalledWith(particleContainer);
+    expect(particleContainer?.blendMode).toBe("add");
+    expect(particleContainer?.particleChildren.length).toBeGreaterThan(0);
+    expect(particleContainer?.particleChildren.some((particle) => particle.x !== 0 || particle.y !== 0)).toBe(true);
+    expect(particleContainer?.particleChildren.some((particle) => particle.scaleX > particle.scaleY * 2)).toBe(true);
+    expect(particleContainer?.particleChildren.some((particle) => particle.tint === 0xffffff)).toBe(true);
+
+    renderer.render(
+      {
+        ...snapshot,
+        combatEffects: [
+          {
+            id: "explosion-effect",
+            effectType: "explosion",
+            sourceTowerId: "tower",
+            position: { x: 1, y: 2 },
+            radius: 12,
+            progressRatio: 0.75
+          }
+        ]
+      },
+      layout
+    );
+
+    renderer.render({ ...snapshot, combatEffects: [] }, layout);
+
+    expect(particleContainer?.particleChildren).toHaveLength(0);
+    expect(particleContainer?.calls.map((call) => call.name)).toEqual(expect.arrayContaining(["addParticle", "removeParticle", "update"]));
+
+    renderer.destroy();
+    expect(particleContainer?.destroyed).toBe(true);
+  });
 });
 
 function buildBusySnapshot(): RunSnapshot {
@@ -245,14 +457,18 @@ function buildBusySnapshot(): RunSnapshot {
     ],
     combatEffects: [
       {
+        id: "laser-effect",
         effectType: "laser",
+        sourceTowerId: "tower-laser",
         start: { x: 0, y: 0 },
         end: { x: 20, y: 10 },
         width: 2,
         progressRatio: 0.4
       },
       {
+        id: "explosion-effect",
         effectType: "explosion",
+        sourceTowerId: "tower-missile",
         position: { x: 4, y: 8 },
         radius: 12,
         progressRatio: 0.2

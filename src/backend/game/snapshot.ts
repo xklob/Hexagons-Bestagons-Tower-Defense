@@ -323,10 +323,35 @@ function toCombatEffectSnapshot(effect: GameState["combatEffects"][number]): Com
     };
   }
 
+  if (effect.effectType === "explosion") {
+    return {
+      id: effect.id,
+      effectType: effect.effectType,
+      sourceTowerId: effect.sourceTowerId,
+      position: { ...effect.position },
+      radius: effect.radius,
+      progressRatio
+    };
+  }
+
+  if (effect.effectType === "enemyDeath") {
+    return {
+      id: effect.id,
+      effectType: effect.effectType,
+      sourceId: effect.sourceId,
+      enemyType: effect.enemyType,
+      position: { ...effect.position },
+      radius: effect.radius,
+      progressRatio
+    };
+  }
+
   return {
     id: effect.id,
     effectType: effect.effectType,
-    sourceTowerId: effect.sourceTowerId,
+    sourceId: effect.sourceId,
+    shieldKind: effect.shieldKind,
+    enemyType: effect.enemyType,
     position: { ...effect.position },
     radius: effect.radius,
     progressRatio
