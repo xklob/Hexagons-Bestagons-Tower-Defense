@@ -38,7 +38,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 
 ## 6. Later Opportunities
 
-- Feature-complete browser play loop, responsive desktop/mobile UX polish, animation, audio, and VFX.
+- Feature-complete browser play loop, responsive desktop/mobile UX polish, richer animation, audio, and expanded VFX.
 - Replay viewer or simulation debugger.
 - Production-grade content authoring workflows beyond the current local-dev authored map editor and project JSON catalog.
 - Data-file scenario, wave, tower, enemy, and content formats.

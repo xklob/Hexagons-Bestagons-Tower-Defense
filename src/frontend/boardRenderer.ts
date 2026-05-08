@@ -17,6 +17,7 @@ import {
   COLORS
 } from "./constants.js";
 import { drawHex, toScreen, type BoardLayout } from "./lib.js";
+import { ParticleEffectRenderer } from "./particleEffectRenderer.js";
 import type { BoardRenderState, Renderer } from "./types.js";
 
 /** Enemy snapshot shape used by local drawing helpers. */
@@ -33,6 +34,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
   private readonly rangeLayer = new Graphics();
   private readonly selectionLayer = new Graphics();
   private readonly entityLayer = new Graphics();
+  private readonly particleRenderer: ParticleEffectRenderer;
 
   /** Creates board layers inside the Pixi battlefield canvas. */
   constructor(
@@ -40,6 +42,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     private readonly screen: { width: number; height: number }
   ) {
     stage.addChild(this.boardLayer, this.pathLayer, this.rangeLayer, this.selectionLayer, this.entityLayer);
+    this.particleRenderer = new ParticleEffectRenderer(stage);
   }
 
   /** Redraws all board-owned layers from the latest snapshot and selection state. */
@@ -53,6 +56,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     this.drawPath(state.snapshot, layout);
     this.drawSelection(state, layout);
     this.drawEntities(state.snapshot, layout);
+    this.particleRenderer.render(state.snapshot, layout);
 
     return layout;
   }
@@ -64,6 +68,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     this.rangeLayer.destroy();
     this.selectionLayer.destroy();
     this.entityLayer.destroy();
+    this.particleRenderer.destroy();
   }
 
   /** Draws board cells and path-aware tile outlines. */
@@ -384,6 +389,10 @@ export function drawCombatEffect(
       .moveTo(start.x, start.y)
       .lineTo(end.x, end.y)
       .stroke({ color: COLORS.text, alpha: 0.18 + alpha * 0.32, width: Math.max(1, effect.width * layout.scale * 0.34) });
+    return;
+  }
+
+  if (effect.effectType !== "explosion") {
     return;
   }
 

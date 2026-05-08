@@ -98,7 +98,7 @@ Use a consistent spacing rhythm. Adjacent command panels should have a deliberat
 
 ## 6. Motion & Interaction Notes
 
-Motion should be crisp and readable. Projectile and enemy movement should communicate simulation state, not hide it. Invalid builds should produce immediate feedback based on `SimulationNotice` codes from the simulation.
+Motion should be crisp and readable. Projectile and enemy movement should communicate simulation state, not hide it. Combat particles are allowed for missile detonations, enemy deaths, and shield breaks, but they should read as bright neon spark streaks flying outward from the event center, with white-hot cores and warm or semantic glow colors. They should still stay restrained enough to reinforce what happened without obscuring routes, health bars, shield bars, projectiles, resources, or command controls. Invalid builds should produce immediate feedback based on `SimulationNotice` codes from the simulation.
 
 Double-clicking a valid empty board tile is a durable shortcut for auto-building a wall through the same backend command boundary as the Build button. Single-click selection must remain stable, editor-mode clicks must remain editor tools, and wall conversion controls should appear only after selecting a placed wall.
 
