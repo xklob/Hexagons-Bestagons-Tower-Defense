@@ -23,6 +23,8 @@
 - `plans/29-campaign/screenshots/fix-issue82-overlay-primary-hover.png` - desktop Campaign loss overlay with the primary `Try Again` action hovered.
 - `plans/29-campaign/screenshots/fix-issue82-overlay-secondary-hover.png` - desktop Campaign loss overlay with the secondary `Level Select` action highlighted.
 - `plans/29-campaign/screenshots/fix-issue82-overlay-main-menu-hover.png` - desktop Campaign loss overlay with the secondary `Main Menu` action highlighted.
+- `plans/29-campaign/screenshots/fix-issue82-overlay-level-select-hover-agent-browser.png` - live-game Campaign loss overlay with `Level Select` highlighted after stabilizing unchanged overlay renders.
+- `plans/29-campaign/screenshots/fix-issue82-overlay-main-menu-hover-agent-browser.png` - live-game Campaign loss overlay with `Main Menu` highlighted after stabilizing unchanged overlay renders.
 - `plans/29-campaign/videos/before-menu-start-gameplay.webm` - baseline menu-to-gameplay workflow.
 - `plans/29-campaign/videos/after-campaign-level-start-unlock.webm` - campaign menu-to-level-select-to-gameplay workflow; unlock state is additionally covered by the Level 2 screenshot and tests.
 
@@ -38,7 +40,7 @@ No blocking or obvious quality-bar findings remain.
 - The Back hover-state screenshot shows the header Back button now gets a clear cyan border, label color, subtle fill, and inset glow matching the Campaign card hover language.
 - The issue #82 overlay screenshots show the run-end dialog centered above a dimmed board and command shell on desktop and mobile. Text fits the dialog, primary actions span the full width, secondary actions have consistent padding, and Campaign-only actions appear only in the Campaign win state.
 - The issue #82 pointer-action follow-up shows the Campaign loss overlay still centered and readable after the functional fix, with action buttons staying within the dialog bounds and returning to the level-select grid after a pointer activation.
-- The overlay hover screenshots show both secondary action buttons now invert to a bright cyan fill with dark text and glow, without resizing or moving the dialog content.
+- The overlay hover screenshots show both secondary action buttons now invert to a bright cyan fill with dark text and glow, without resizing or moving the dialog content. The final `agent-browser` captures confirm those highlights hold in the live game while the command shell continues rendering.
 - Campaign gameplay shows the new `Level` row in the bottom status strip without overlapping money, lives, wave, next-wave, tower cards, or the right command panel.
 - The video evidence confirms the visible Campaign path reaches gameplay with campaign enemies active and the current-level readout present.
 
@@ -49,6 +51,7 @@ No blocking or obvious quality-bar findings remain.
 - Added the terminal win/loss overlay for issue #82 and adjusted the action grid after review so normal-run two-action overlays do not leave Main Menu half-width.
 - Routed terminal overlay actions from direct pointer activation and added overlay button hover/cursor affordance so the modal controls behave and read like clickable buttons even when a pointer path does not synthesize a click.
 - Strengthened the overlay action hover/focus-visible treatment, and added a pointer-driven hover class, so both `Level Select` and `Main Menu` visibly highlight.
+- Stabilized unchanged terminal overlay renders so the game loop no longer replaces hovered action buttons every frame.
 
 ## Deferred Issues
 

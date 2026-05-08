@@ -53,6 +53,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private readonly mobileTabs = getRequiredElement<HTMLElement>("mobile-tabs");
   private readonly endRunOverlay = element("section", "end-run-overlay");
   private activeSection: CommandShellSection = "build";
+  private renderedEndRunOverlayKey: string | null = null;
   private latestViewModel: CommandShellViewModel | null = null;
   private readonly handleClickBound = (event: MouseEvent) => this.handleClick(event);
   private readonly handleEndRunClickBound = (event: MouseEvent) => this.handleEndRunClick(event);
@@ -252,6 +253,13 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       return;
     }
 
+    const overlayKey = this.getEndRunOverlayKey(viewModel.endRunOverlay);
+
+    if (this.renderedEndRunOverlayKey === overlayKey && !this.endRunOverlay.hidden) {
+      return;
+    }
+
+    this.renderedEndRunOverlayKey = overlayKey;
     this.endRunOverlay.hidden = false;
     this.endRunOverlay.setAttribute("aria-hidden", "false");
     this.endRunOverlay.replaceChildren(
@@ -272,9 +280,18 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
   /** Hides stale terminal-run UI before another screen owns the shell. */
   private hideEndRunOverlay(): void {
+    this.renderedEndRunOverlayKey = null;
     this.endRunOverlay.hidden = true;
     this.endRunOverlay.setAttribute("aria-hidden", "true");
     this.endRunOverlay.replaceChildren();
+  }
+
+  private getEndRunOverlayKey(overlay: NonNullable<CommandShellViewModel["endRunOverlay"]>): string {
+    return JSON.stringify({
+      title: overlay.title,
+      message: overlay.message,
+      actions: overlay.actions.map((action) => [action.id, action.label, action.variant])
+    });
   }
 
   /** Renders the desktop header and run controls. */

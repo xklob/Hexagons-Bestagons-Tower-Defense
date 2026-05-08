@@ -34,6 +34,7 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - [x] (2026-05-08T03:04:59Z) Fixed the issue #82 overlay action regression by routing modal controls from direct pointer activation, adding overlay button hover/cursor affordance, capturing pointer-action screenshots, and re-running full validation.
 - [x] (2026-05-08T03:15:31Z) Strengthened terminal overlay action hover/focus-visible highlights and captured primary/secondary hover screenshots.
 - [x] (2026-05-08T04:50:28Z) Fixed the secondary terminal overlay hover state by adding pointer-driven hover tracking, switching secondary hover to a bright cyan fill, and capturing separate `Level Select` and `Main Menu` highlight evidence.
+- [x] (2026-05-08T05:09:15Z) Reproduced the still-broken secondary overlay hover in the running game, found that repeated overlay DOM replacement detached hovered buttons, stabilized unchanged overlay rendering, and captured fresh `agent-browser` hover evidence for `Level Select` and `Main Menu`.
 
 ## Surprises & Discoveries
 
@@ -63,6 +64,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
   Evidence: The base primary overlay button was already cyan, while secondary buttons only had a mild fill/border shift. The updated hover/focus-visible state adds a cyan border, brighter label, stronger fill, and glow without changing button dimensions.
 - Observation: The screenshot workflow drops native `:hover` before capture, and the previous secondary treatment was too subtle in manual testing.
   Evidence: `Level Select` and `Main Menu` now also receive an explicit `is-hovered` class from pointer movement, and their hover/focus-visible style inverts the button to bright cyan fill with dark text.
+- Observation: The terminal overlay hover state was still being broken by repeated DOM replacement, not by the hover CSS itself.
+  Evidence: Before the fix, Playwright's `locator.hover()` saw the `Level Select` button detach during hover attempts, and screenshots showed dark secondary buttons even while the pointer was over them. `CommandShell.renderEndRunOverlay` now keeps the dialog DOM stable while the overlay title, message, and actions are unchanged.
 
 ## Decision Log
 
@@ -105,9 +108,9 @@ Follow-up issue #82 added a terminal win/loss overlay for all gameplay modes. No
 
 The issue #82 follow-up now routes terminal overlay buttons from direct pointer activation as well as normal click activation, so the modal does not depend on the browser synthesizing a click after pointerup. The overlay buttons also have scoped hover/focus-visible and cursor affordance matching the rest of the Campaign control language.
 
-The terminal overlay action hover/focus-visible states now use an unmistakable cyan highlight language. Primary actions brighten their cyan border, fill, label, and glow. Secondary actions now invert to a bright cyan fill with dark text and glow. Pointer movement also toggles an `is-hovered` class so `Level Select` and `Main Menu` hold the visual state reliably. New screenshots cover `Level Select` and `Main Menu` highlighted separately.
+The terminal overlay action hover/focus-visible states now use an unmistakable cyan highlight language. Primary actions brighten their cyan border, fill, label, and glow. Secondary actions now invert to a bright cyan fill with dark text and glow. Pointer movement also toggles an `is-hovered` class, and unchanged end-run overlay renders now reuse the existing dialog DOM so `Level Select` and `Main Menu` hold the visual state reliably while the game loop continues to render. New screenshots cover `Level Select` and `Main Menu` highlighted separately.
 
-Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after the issue #82 hover follow-up is statements 95.25%, branches 90.73%, functions 98.45%, lines 95.17%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1872 lines, `src/backend/game/types.ts` is 578 lines, and `src/frontend/gameApp.ts` is 563 lines.
+Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after the issue #82 hover follow-up is statements 95.27%, branches 90.75%, functions 98.46%, lines 95.18%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1872 lines, `src/backend/game/types.ts` is 578 lines, `src/frontend/gameApp.ts` is 563 lines, and `src/frontend/commandShell.ts` is 429 lines.
 
 ## Context and Orientation
 
@@ -202,6 +205,8 @@ Run all commands from `/home/caleb/EDHB` unless stated otherwise.
     plans/29-campaign/screenshots/fix-issue82-overlay-primary-hover.png
     plans/29-campaign/screenshots/fix-issue82-overlay-secondary-hover.png
     plans/29-campaign/screenshots/fix-issue82-overlay-main-menu-hover.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-level-select-hover-agent-browser.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-main-menu-hover-agent-browser.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
@@ -281,22 +286,22 @@ Final coverage:
 
     npm run coverage
     Test Files 15 passed (15)
-    Tests 169 passed (169)
-    Statements 95.25%
-    Branches 90.73%
-    Functions 98.45%
-    Lines 95.17%
+    Tests 170 passed (170)
+    Statements 95.27%
+    Branches 90.75%
+    Functions 98.46%
+    Lines 95.18%
 
 Final validation:
 
     npm run coverage:check
-    src/frontend: lines 95.12%, functions 98.63%, branches 90.23%
+    src/frontend: lines 95.14%, functions 98.63%, branches 90.26%
     src/backend: lines 95.25%, functions 98.11%, branches 91.56%
-    src: lines 95.17%, functions 98.46%, branches 90.73%
+    src: lines 95.19%, functions 98.46%, branches 90.75%
 
     npm run validate
     typecheck passed
-    unit tests passed: 15 files, 169 tests
+    unit tests passed: 15 files, 170 tests
     tooling tests passed: 10 tests
     Playwright E2E passed: 7 tests
     package build passed
@@ -312,6 +317,7 @@ Final line-count review:
      563 src/frontend/gameApp.ts
      554 src/frontend/boardRenderer.ts
      483 src/frontend/setupController.ts
+     429 src/frontend/commandShell.ts
 
 No hand-written non-test TypeScript, JavaScript, HTML, or CSS file is over the repo preference threshold.
 

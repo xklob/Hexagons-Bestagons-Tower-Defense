@@ -201,6 +201,35 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("keeps terminal overlay button nodes stable across unchanged renders", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+    const lostCampaignState = {
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost" as const,
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    };
+
+    shell.render(lostCampaignState);
+    const levelSelect = document.querySelector<HTMLButtonElement>("button[data-action='end-run-level-select']");
+    pointerHover("button[data-action='end-run-level-select']", true);
+
+    shell.render(lostCampaignState);
+    const rerenderedLevelSelect = document.querySelector<HTMLButtonElement>("button[data-action='end-run-level-select']");
+
+    expect(rerenderedLevelSelect).toBe(levelSelect);
+    expect(rerenderedLevelSelect?.classList.contains("is-hovered")).toBe(true);
+
+    shell.destroy();
+  });
+
   it("routes pause only when enabled and ignores disabled buttons", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
