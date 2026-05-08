@@ -333,6 +333,32 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("combines campaign level and wave into the three mobile status chips", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      }
+    });
+
+    const chips = Array.from(document.querySelectorAll("#mobile-status-row span"), (chip) => chip.textContent ?? "");
+
+    expect(chips).toHaveLength(3);
+    expect(chips[0]).toContain("L1");
+    expect(chips[0]).toContain("W");
+    expect(chips[1]).toMatch(/^Money /);
+    expect(chips[2]).toMatch(/^Lives /);
+
+    shell.destroy();
+  });
+
   it("ignores malformed delegated action metadata without calling callbacks", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();

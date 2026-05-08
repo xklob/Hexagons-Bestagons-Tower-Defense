@@ -67,6 +67,7 @@ export class FrontendGameApp {
   private latestLayout!: BoardLayout;
   private selectedTowerType: TowerTypeId = "basic";
   private lastAutoShellRenderTick = -1;
+  private latestReadySetupSelection: SetupSelection = { kind: "generated", settings: { ...DEFAULT_MAP_GENERATION_SETTINGS } };
   private readonly gameplayActions = new GameplayCommandActions({
     getScreen: () => this.activeScreen,
     getSnapshot: () => this.snapshot,
@@ -142,6 +143,7 @@ export class FrontendGameApp {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.latestNotice = `Campaign unavailable: ${message}`;
+      this.campaignController.recordLoadFailure(this.latestNotice);
     }
 
     this.render();
@@ -504,10 +506,12 @@ export class FrontendGameApp {
 
     if (!selection) {
       this.latestNotice = this.setupController.getSetupValidationMessage() ?? this.latestNotice;
+      this.restoreReadySetupPreview();
       this.render();
       return;
     }
 
+    this.latestReadySetupSelection = selection;
     this.replaceControllerForSelection(selection);
     this.activeRunSource = "setup";
     this.selectedTileId = null;
@@ -515,6 +519,15 @@ export class FrontendGameApp {
     this.accumulator = 0;
     this.latestNotice = "Ready";
     this.render();
+  }
+
+  /** Restores the latest valid setup preview when the active setup draft cannot rebuild. */
+  private restoreReadySetupPreview(): void {
+    this.replaceControllerForSelection(this.latestReadySetupSelection);
+    this.activeRunSource = "setup";
+    this.selectedTileId = null;
+    this.paused = false;
+    this.accumulator = 0;
   }
 
   private replaceControllerForSelection(selection: SetupSelection): void {

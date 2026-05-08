@@ -315,8 +315,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   /** Renders compact mobile status chips. */
   private renderMobileStatus(viewModel: CommandShellViewModel): void {
     this.mobileStatus.replaceChildren(
-      ...(viewModel.status.campaignLevel ? [createText("span", viewModel.status.campaignLevel)] : []),
-      createText("span", viewModel.status.wave),
+      createText("span", formatMobileWaveStatus(viewModel.status.campaignLevel, viewModel.status.wave)),
       createText("span", `Money ${viewModel.status.money}`),
       createText("span", `Lives ${viewModel.status.lives}`)
     );
@@ -426,4 +425,12 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
 function labelSection(section: CommandShellSection): string {
   return section.charAt(0).toUpperCase() + section.slice(1);
+}
+
+function formatMobileWaveStatus(campaignLevel: string | null, wave: string): string {
+  if (!campaignLevel) {
+    return wave;
+  }
+
+  return `${campaignLevel.replace(/^Level\s+/i, "L")} ${wave.replace(/^Wave\s+/i, "W")}`;
 }

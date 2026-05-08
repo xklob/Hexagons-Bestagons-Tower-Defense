@@ -358,6 +358,28 @@ describe("FrontendGameApp coordinator", () => {
     expect(state.snapshot.wave.currentWaveId).toBe("campaign-level-01-wave-01");
   });
 
+  it("restores a ready setup preview after campaign when the editor draft is invalid", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.chooseSetupMode("edit");
+    harness.setupHub.callbacks.chooseEditorTool("erase");
+    harness.clickTile("-1,0");
+    expect(harness.frontend.readTestState().setup.setupValidationMessage).toMatch(/Authored map/);
+
+    harness.setupHub.callbacks.startCampaignLevel("campaign-level-01");
+    expect(harness.frontend.readTestState().snapshot.campaign?.levelId).toBe("campaign-level-01");
+
+    harness.shell.callbacks.returnToMainMenu();
+    const state = harness.frontend.readTestState();
+
+    expect(state.screen).toBe("setup");
+    expect(state.snapshot.status).toBe("ready");
+    expect(state.snapshot.campaign).toBeNull();
+    expect(state.setup.isUnlocked).toBe(true);
+    expect(state.latestNotice).toMatch(/Authored map/);
+  });
+
   it("routes terminal overlay actions for retry, next campaign level, and menus", async () => {
     const harness = createHarness();
 
@@ -400,6 +422,7 @@ describe("FrontendGameApp coordinator", () => {
 
     await harness.frontend.initialize();
     expect(harness.frontend.readTestState().latestNotice).toBe("Campaign unavailable: offline");
+    expect(harness.frontend.readTestState().campaign.notice).toBe("Campaign unavailable: offline");
 
     harness.setupHub.callbacks.chooseSetupMode("authored");
     harness.setupHub.callbacks.startRun();

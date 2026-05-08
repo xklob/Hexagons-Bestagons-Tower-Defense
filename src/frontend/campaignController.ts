@@ -66,6 +66,12 @@ export class CampaignController {
     return this.notice;
   }
 
+  /** Records a failed campaign asset load for the level-select panel. */
+  recordLoadFailure(notice: string): void {
+    this.levels = [];
+    this.notice = notice;
+  }
+
   /** Builds read-only campaign state for setup-hub rendering and tests. */
   getViewState(): CampaignViewState {
     return {
