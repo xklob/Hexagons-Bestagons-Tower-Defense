@@ -56,6 +56,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private latestViewModel: CommandShellViewModel | null = null;
   private readonly handleClickBound = (event: MouseEvent) => this.handleClick(event);
   private readonly handleEndRunClickBound = (event: MouseEvent) => this.handleEndRunClick(event);
+  private readonly handleEndRunPointerOutBound = (event: PointerEvent) => this.handleEndRunPointerHover(event, false);
+  private readonly handleEndRunPointerOverBound = (event: PointerEvent) => this.handleEndRunPointerHover(event, true);
   private readonly handleEndRunPointerUpBound = (event: PointerEvent) => this.handleEndRunPointerUp(event);
 
   /** Creates a shell renderer inside the existing application root. */
@@ -67,6 +69,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     this.endRunOverlay.setAttribute("aria-modal", "true");
     this.endRunOverlay.setAttribute("role", "dialog");
     this.endRunOverlay.addEventListener("click", this.handleEndRunClickBound);
+    this.endRunOverlay.addEventListener("pointerout", this.handleEndRunPointerOutBound);
+    this.endRunOverlay.addEventListener("pointerover", this.handleEndRunPointerOverBound);
     this.endRunOverlay.addEventListener("pointerup", this.handleEndRunPointerUpBound);
     this.root.append(this.endRunOverlay);
     this.root.addEventListener("click", this.handleClickBound);
@@ -91,6 +95,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   destroy(): void {
     this.root.removeEventListener("click", this.handleClickBound);
     this.endRunOverlay.removeEventListener("click", this.handleEndRunClickBound);
+    this.endRunOverlay.removeEventListener("pointerout", this.handleEndRunPointerOutBound);
+    this.endRunOverlay.removeEventListener("pointerover", this.handleEndRunPointerOverBound);
     this.endRunOverlay.removeEventListener("pointerup", this.handleEndRunPointerUpBound);
     this.endRunOverlay.remove();
   }
@@ -187,6 +193,10 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
   }
 
+  private handleEndRunPointerHover(event: PointerEvent, hovered: boolean): void {
+    this.findEndRunButton(event.target)?.classList.toggle("is-hovered", hovered);
+  }
+
   /** Keeps terminal-run actions keyboard accessible through normal click activation. */
   private handleEndRunClick(event: MouseEvent): void {
     const action = this.findEndRunAction(event.target);
@@ -197,10 +207,14 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     }
   }
 
-  private findEndRunAction(target: EventTarget | null): string | undefined {
+  private findEndRunButton(target: EventTarget | null): HTMLButtonElement | null {
     const button = target instanceof Element ? target.closest<HTMLButtonElement>(".end-run-overlay button[data-action]") : null;
 
-    return button && !button.disabled ? button.dataset.action : undefined;
+    return button && !button.disabled ? button : null;
+  }
+
+  private findEndRunAction(target: EventTarget | null): string | undefined {
+    return this.findEndRunButton(target)?.dataset.action;
   }
 
   private routeEndRunAction(action: string | undefined): boolean {

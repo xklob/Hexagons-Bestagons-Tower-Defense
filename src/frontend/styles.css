@@ -1301,6 +1301,7 @@ button:disabled {
 }
 
 .end-run-actions .primary-action:enabled:hover,
+.end-run-actions .primary-action:enabled.is-hovered,
 .end-run-actions .primary-action:enabled:focus-visible {
   border-color: var(--cyan-strong);
   background: rgba(0, 219, 233, 0.32);
@@ -1312,14 +1313,15 @@ button:disabled {
 }
 
 .end-run-actions .secondary-action:enabled:hover,
+.end-run-actions .secondary-action:enabled.is-hovered,
 .end-run-actions .secondary-action:enabled:focus-visible {
   border-color: var(--cyan-strong);
-  background: rgba(0, 219, 233, 0.24);
-  color: var(--cyan-strong);
+  background: var(--cyan-strong);
+  color: var(--field-deep);
   box-shadow:
     0 0 0 1px rgba(116, 245, 255, 0.2),
-    0 0 12px rgba(0, 219, 233, 0.16),
-    inset 0 0 24px rgba(0, 219, 233, 0.14);
+    0 0 18px rgba(0, 219, 233, 0.24),
+    inset 0 0 18px rgba(255, 255, 255, 0.16);
 }
 
 .top-action-button,

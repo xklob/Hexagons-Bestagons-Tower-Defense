@@ -176,6 +176,31 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("tracks terminal overlay hover state from pointer movement", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerHover("button[data-action='end-run-level-select']", true);
+    expect(document.querySelector("button[data-action='end-run-level-select']")?.classList.contains("is-hovered")).toBe(true);
+
+    pointerHover("button[data-action='end-run-level-select']", false);
+    expect(document.querySelector("button[data-action='end-run-level-select']")?.classList.contains("is-hovered")).toBe(false);
+
+    shell.destroy();
+  });
+
   it("routes pause only when enabled and ignores disabled buttons", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
@@ -448,6 +473,16 @@ function pointerUp(selector: string): void {
   }
 
   button.dispatchEvent(new Event("pointerup", { bubbles: true, cancelable: true }));
+}
+
+function pointerHover(selector: string, hovered: boolean): void {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+
+  if (!button) {
+    throw new Error(`Missing button for selector ${selector}.`);
+  }
+
+  button.dispatchEvent(new Event(hovered ? "pointerover" : "pointerout", { bubbles: true, cancelable: true }));
 }
 
 function dispatchOverlayEvent(type: "click" | "pointerup"): void {
