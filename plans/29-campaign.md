@@ -31,6 +31,7 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - [x] (2026-05-08T02:23:18Z) Inspected GitHub issue #82 and ran a follow-up coverage baseline: 164 tests passed; statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%.
 - [x] (2026-05-08T02:38:00Z) Added terminal win/loss overlay actions for normal and Campaign runs, captured desktop/mobile overlay screenshots, and updated root product/design/architecture docs.
 - [x] (2026-05-08T02:40:00Z) Re-ran `npm run coverage`, `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review after the issue #82 overlay work.
+- [x] (2026-05-08T03:04:59Z) Fixed the issue #82 overlay action regression by routing modal controls from direct pointer activation, adding overlay button hover/cursor affordance, capturing pointer-action screenshots, and re-running full validation.
 
 ## Surprises & Discoveries
 
@@ -54,6 +55,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
   Evidence: Before issue #82, `gameApp.ts` was 593 lines. Moving active-run command callbacks into `src/frontend/gameplayCommandActions.ts` kept `gameApp.ts` at 563 lines after adding the overlay flow.
 - Observation: Screenshot review caught a real overlay layout polish issue.
   Evidence: The first normal-run overlay screenshots showed `Main Menu` as a half-width secondary button when only two actions were present. The action-grid rule now spans the last even child across the dialog width, and the screenshots were recaptured.
+- Observation: The terminal overlay needed to handle pointer activation directly, not only root-delegated clicks.
+  Evidence: Browser reproduction of the reported failed overlay showed pointerdown and pointerup events reaching the `Main Menu` button, but no synthesized click was emitted. Routing the overlay buttons from `pointerup` made the same raw pointer sequence return to setup/level select.
 
 ## Decision Log
 
@@ -94,7 +97,9 @@ The Campaign header Back button now also has a hover and keyboard-focus highligh
 
 Follow-up issue #82 added a terminal win/loss overlay for all gameplay modes. Normal runs show `Try Again` and `Main Menu`. Campaign losses add `Level Select`; Campaign wins also show `Next Level` when the next level has been unlocked by completion. `Try Again` restarts the same setup selection or campaign level directly, `Level Select` returns to Campaign level select, and `Main Menu` preserves the existing reset-to-setup behavior. The active-run command callbacks were extracted into `src/frontend/gameplayCommandActions.ts` to keep `src/frontend/gameApp.ts` below the file-size preference while adding the new lifecycle flow.
 
-Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after issue #82 is statements 95.17%, branches 90.67%, functions 98.43%, lines 95.09%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1844 lines, `src/backend/game/types.ts` is 578 lines, and `src/frontend/gameApp.ts` is 563 lines.
+The issue #82 follow-up now routes terminal overlay buttons from direct pointer activation as well as normal click activation, so the modal does not depend on the browser synthesizing a click after pointerup. The overlay buttons also have scoped hover/focus-visible and cursor affordance matching the rest of the Campaign control language.
+
+Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage after the issue #82 pointer-action follow-up is statements 95.24%, branches 90.73%, functions 98.44%, lines 95.15%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1862 lines, `src/backend/game/types.ts` is 578 lines, and `src/frontend/gameApp.ts` is 563 lines.
 
 ## Context and Orientation
 
@@ -184,6 +189,8 @@ Run all commands from `/home/caleb/EDHB` unless stated otherwise.
     plans/29-campaign/screenshots/fix-issue82-desktop-normal-loss-overlay.png
     plans/29-campaign/screenshots/fix-issue82-desktop-campaign-win-overlay.png
     plans/29-campaign/screenshots/fix-issue82-mobile-normal-loss-overlay.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-pointer-actions.png
+    plans/29-campaign/screenshots/fix-issue82-level-select-after-pointer.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
@@ -263,22 +270,22 @@ Final coverage:
 
     npm run coverage
     Test Files 15 passed (15)
-    Tests 166 passed (166)
-    Statements 95.17%
-    Branches 90.67%
-    Functions 98.43%
-    Lines 95.09%
+    Tests 168 passed (168)
+    Statements 95.24%
+    Branches 90.73%
+    Functions 98.44%
+    Lines 95.15%
 
 Final validation:
 
     npm run coverage:check
-    src/frontend: lines 94.99%, functions 98.59%, branches 90.12%
+    src/frontend: lines 95.10%, functions 98.61%, branches 90.23%
     src/backend: lines 95.25%, functions 98.11%, branches 91.56%
-    src: lines 95.09%, functions 98.44%, branches 90.67%
+    src: lines 95.16%, functions 98.45%, branches 90.73%
 
     npm run validate
     typecheck passed
-    unit tests passed: 15 files, 166 tests
+    unit tests passed: 15 files, 168 tests
     tooling tests passed: 10 tests
     Playwright E2E passed: 7 tests
     package build passed
@@ -289,7 +296,7 @@ Final validation:
 
 Final line-count review:
 
-    1844 src/frontend/styles.css
+    1862 src/frontend/styles.css
      578 src/backend/game/types.ts
      563 src/frontend/gameApp.ts
      554 src/frontend/boardRenderer.ts
@@ -326,6 +333,11 @@ After visual artifacts:
     plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png
     plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png
     plans/29-campaign/screenshots/fix-back-button-hover.png
+    plans/29-campaign/screenshots/fix-issue82-desktop-normal-loss-overlay.png
+    plans/29-campaign/screenshots/fix-issue82-desktop-campaign-win-overlay.png
+    plans/29-campaign/screenshots/fix-issue82-mobile-normal-loss-overlay.png
+    plans/29-campaign/screenshots/fix-issue82-overlay-pointer-actions.png
+    plans/29-campaign/screenshots/fix-issue82-level-select-after-pointer.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 

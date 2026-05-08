@@ -94,6 +94,88 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("routes terminal overlay actions from pointer activation", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: { ...renderState.snapshot, status: "lost" }
+    });
+    pointerUp("button[data-action='end-run-try-again']");
+    expect(callbacks.retryRun).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "won",
+        campaign: { levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerUp("button[data-action='end-run-next-level']");
+    expect(callbacks.startNextCampaignLevel).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerUp("button[data-action='end-run-level-select']");
+    expect(callbacks.returnToCampaignLevelSelect).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      snapshot: {
+        ...renderState.snapshot,
+        status: "lost",
+        campaign: { levelId: "campaign-level-02", levelNumber: 2, levelLabel: "Level 2", totalLevels: 20 }
+      },
+      campaign: makeCampaignView()
+    });
+    pointerUp("button[data-action='end-run-main-menu']");
+    expect(callbacks.returnToMainMenu).toHaveBeenCalledTimes(1);
+
+    shell.destroy();
+  });
+
+  it("ignores non-action terminal overlay pointer and click events", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render({
+      ...renderState,
+      snapshot: { ...renderState.snapshot, status: "lost" }
+    });
+    const tryAgain = document.querySelector<HTMLButtonElement>("button[data-action='end-run-try-again']");
+
+    if (!tryAgain) {
+      throw new Error("Expected the terminal overlay to render Try Again.");
+    }
+
+    tryAgain.disabled = true;
+    pointerUp("button[data-action='end-run-try-again']");
+    dispatchOverlayEvent("pointerup");
+    dispatchOverlayEvent("click");
+
+    for (const callback of Object.values(callbacks)) {
+      expect(callback).not.toHaveBeenCalled();
+    }
+
+    shell.destroy();
+  });
+
   it("routes pause only when enabled and ignores disabled buttons", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
@@ -174,6 +256,10 @@ describe("command shell DOM routes", () => {
     shell.render(makeRenderState(controller, null, "basic"));
     expect(activeDesktopSection()).toBe("build");
     expect(document.getElementById("mobile-command-panel")?.textContent).toContain("Construct Tower");
+
+    (shell as unknown as { activeSection: string }).activeSection = "invalid";
+    shell.render(makeRenderState(controller, null, "basic"));
+    expect(activeDesktopSection()).toBe("build");
 
     click("button[data-action='section'][data-section='build']");
     expect(activeDesktopSection()).toBe("build");
@@ -352,6 +438,26 @@ function click(selector: string): void {
   }
 
   button.click();
+}
+
+function pointerUp(selector: string): void {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+
+  if (!button) {
+    throw new Error(`Missing button for selector ${selector}.`);
+  }
+
+  button.dispatchEvent(new Event("pointerup", { bubbles: true, cancelable: true }));
+}
+
+function dispatchOverlayEvent(type: "click" | "pointerup"): void {
+  const overlay = document.querySelector<HTMLElement>(".end-run-overlay");
+
+  if (!overlay) {
+    throw new Error("Missing terminal overlay.");
+  }
+
+  overlay.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
 }
 
 function clickLoose(root: HTMLElement, action: string, dataset: Record<string, string> = {}): void {

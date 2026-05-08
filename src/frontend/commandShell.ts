@@ -55,6 +55,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   private activeSection: CommandShellSection = "build";
   private latestViewModel: CommandShellViewModel | null = null;
   private readonly handleClickBound = (event: MouseEvent) => this.handleClick(event);
+  private readonly handleEndRunClickBound = (event: MouseEvent) => this.handleEndRunClick(event);
+  private readonly handleEndRunPointerUpBound = (event: PointerEvent) => this.handleEndRunPointerUp(event);
 
   /** Creates a shell renderer inside the existing application root. */
   constructor(
@@ -64,6 +66,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
     this.endRunOverlay.hidden = true;
     this.endRunOverlay.setAttribute("aria-modal", "true");
     this.endRunOverlay.setAttribute("role", "dialog");
+    this.endRunOverlay.addEventListener("click", this.handleEndRunClickBound);
+    this.endRunOverlay.addEventListener("pointerup", this.handleEndRunPointerUpBound);
     this.root.append(this.endRunOverlay);
     this.root.addEventListener("click", this.handleClickBound);
   }
@@ -86,6 +90,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
   /** Removes the delegated click listener. */
   destroy(): void {
     this.root.removeEventListener("click", this.handleClickBound);
+    this.endRunOverlay.removeEventListener("click", this.handleEndRunClickBound);
+    this.endRunOverlay.removeEventListener("pointerup", this.handleEndRunPointerUpBound);
     this.endRunOverlay.remove();
   }
 
@@ -121,27 +127,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       return;
     }
 
-    if (action === "end-run-next-level") {
-      this.hideEndRunOverlay();
-      this.callbacks.startNextCampaignLevel();
-      return;
-    }
-
-    if (action === "end-run-try-again") {
-      this.hideEndRunOverlay();
-      this.callbacks.retryRun();
-      return;
-    }
-
-    if (action === "end-run-level-select") {
-      this.hideEndRunOverlay();
-      this.callbacks.returnToCampaignLevelSelect();
-      return;
-    }
-
-    if (action === "end-run-main-menu") {
-      this.hideEndRunOverlay();
-      this.callbacks.returnToMainMenu();
+    if (this.routeEndRunAction(action)) {
       return;
     }
 
@@ -189,6 +175,60 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
       return;
     }
+  }
+
+  /** Routes modal pointer activation when a browser path does not synthesize click. */
+  private handleEndRunPointerUp(event: PointerEvent): void {
+    const action = this.findEndRunAction(event.target);
+
+    if (this.routeEndRunAction(action)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  /** Keeps terminal-run actions keyboard accessible through normal click activation. */
+  private handleEndRunClick(event: MouseEvent): void {
+    const action = this.findEndRunAction(event.target);
+
+    if (this.routeEndRunAction(action)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  private findEndRunAction(target: EventTarget | null): string | undefined {
+    const button = target instanceof Element ? target.closest<HTMLButtonElement>(".end-run-overlay button[data-action]") : null;
+
+    return button && !button.disabled ? button.dataset.action : undefined;
+  }
+
+  private routeEndRunAction(action: string | undefined): boolean {
+    if (action === "end-run-next-level") {
+      this.hideEndRunOverlay();
+      this.callbacks.startNextCampaignLevel();
+      return true;
+    }
+
+    if (action === "end-run-try-again") {
+      this.hideEndRunOverlay();
+      this.callbacks.retryRun();
+      return true;
+    }
+
+    if (action === "end-run-level-select") {
+      this.hideEndRunOverlay();
+      this.callbacks.returnToCampaignLevelSelect();
+      return true;
+    }
+
+    if (action === "end-run-main-menu") {
+      this.hideEndRunOverlay();
+      this.callbacks.returnToMainMenu();
+      return true;
+    }
+
+    return false;
   }
 
   /** Renders the win/loss overlay above the board and command panels. */
