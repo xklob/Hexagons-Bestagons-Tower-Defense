@@ -20,11 +20,13 @@ export function createCampaignLevelSelectPanel(campaign: CampaignViewState): HTM
           createText("h1", "Campaign"),
           createText("p", campaign.loaded ? "Select an unlocked level to begin." : "Campaign levels are loading.", "setup-menu-subtitle")
         ]),
-        element("div", "campaign-progress", [createText("span", "Progress"), createText("strong", campaign.progressLabel)])
+        element("div", "campaign-header-actions", [
+          element("div", "campaign-progress", [createText("span", "Progress"), createText("strong", campaign.progressLabel)]),
+          createButton("secondary-action campaign-back-button", "Back", "hub-panel", true, false, { panel: "menu" })
+        ])
       ]),
       createCampaignContent(campaign),
-      createText("p", campaign.notice ?? "", "setup-menu-notice"),
-      element("div", "setup-panel-footer", [createButton("secondary-action", "Back", "hub-panel", true, false, { panel: "menu" })])
+      createText("p", campaign.notice ?? "", "setup-menu-notice")
     ])
   ]);
 }

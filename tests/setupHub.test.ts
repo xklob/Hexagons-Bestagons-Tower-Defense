@@ -59,6 +59,10 @@ describe("setup hub DOM routes", () => {
     expect(root.textContent).toContain("Campaign");
     expect(root.textContent).toContain("Level 1");
     expect(root.textContent).toContain("Level 2");
+    expect(root.querySelector(".campaign-panel-header button[data-action='hub-panel'][data-panel='menu']")?.textContent).toBe(
+      "Back"
+    );
+    expect(root.querySelector(".campaign-panel > .setup-panel-footer")).toBeNull();
 
     click("button[data-action='campaign-level'][data-level-id='campaign-level-01']");
     expect(callbacks.startCampaignLevel).toHaveBeenCalledWith("campaign-level-01");

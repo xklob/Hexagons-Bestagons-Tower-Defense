@@ -713,6 +713,13 @@ button:disabled {
   text-align: left;
 }
 
+.campaign-header-actions {
+  display: grid;
+  grid-template-columns: minmax(144px, 1fr) minmax(96px, auto);
+  align-items: stretch;
+  gap: var(--gap-2);
+}
+
 .campaign-progress {
   display: grid;
   gap: 4px;
@@ -721,6 +728,11 @@ button:disabled {
   border: 1px solid var(--border-soft);
   background: rgba(13, 21, 21, 0.78);
   text-align: right;
+}
+
+.campaign-back-button {
+  min-width: 96px;
+  align-self: stretch;
 }
 
 .campaign-progress span,
@@ -1684,6 +1696,10 @@ button:disabled {
 
   .campaign-panel-header {
     grid-template-columns: 1fr;
+  }
+
+  .campaign-header-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
   }
 
   .campaign-progress {

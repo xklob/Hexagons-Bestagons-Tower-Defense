@@ -12,6 +12,8 @@
 - `plans/29-campaign/screenshots/after-desktop-campaign-gameplay.png` - 1440x900 campaign gameplay with current-level readout.
 - `plans/29-campaign/screenshots/after-narrow-level-select.png` - 900x820 two-column level select.
 - `plans/29-campaign/screenshots/after-mobile-level-select.png` - 390x844 one-column level select.
+- `plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png` - 1280x900 level select after moving Back into the header.
+- `plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png` - 390x844 mobile level select after moving Back into the header.
 - `plans/29-campaign/videos/before-menu-start-gameplay.webm` - baseline menu-to-gameplay workflow.
 - `plans/29-campaign/videos/after-campaign-level-start-unlock.webm` - campaign menu-to-level-select-to-gameplay workflow; unlock state is additionally covered by the Level 2 screenshot and tests.
 
@@ -23,12 +25,13 @@ No blocking or obvious quality-bar findings remain.
 - The desktop level-select grid shows four cards per row, clear progress, readable map previews, distinct unlocked/locked/completed states, and enough card padding. The scrollbar is visible but not covering card content.
 - The narrow layout steps down to two columns without text clipping, awkward wrapping, or card overlap.
 - The mobile layout stacks cards in one column, keeps the header/progress/card content readable, and preserves touch-sized card controls.
+- The issue #77 follow-up screenshots show the Back button in the top header beside progress on desktop and mobile, so returning to the setup menu no longer requires scrolling through level cards.
 - Campaign gameplay shows the new `Level` row in the bottom status strip without overlapping money, lives, wave, next-wave, tower cards, or the right command panel.
 - The video evidence confirms the visible Campaign path reaches gameplay with campaign enemies active and the current-level readout present.
 
 ## Fixes Made During Review
 
-None were required after inspection.
+- Moved the Campaign level-select Back button from the bottom footer into the header action area and shifted the progress box left to make room, addressing GitHub issue #77.
 
 ## Deferred Issues
 

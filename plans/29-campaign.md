@@ -24,6 +24,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
 - [x] (2026-05-08T01:25:00Z) Updated root control docs, captured after screenshots and video, and saved the screenshot UX review at `plans/29-campaign/screenshot-ux-review.md`.
 - [x] (2026-05-08T01:32:00Z) Strengthened coverage for campaign client/controller, level select, and setup-action branches after final coverage showed the frontend branch gate below 90%.
 - [x] (2026-05-08T01:35:00Z) Ran final validation: `npm run coverage`, `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review.
+- [x] (2026-05-08T02:08:00Z) Addressed GitHub issue #77 by moving the Campaign level-select Back button into the top header action area, shifting progress left, and capturing desktop/mobile follow-up screenshots.
+- [x] (2026-05-08T02:11:00Z) Re-ran `npm run coverage:check`, `npm run validate`, `git diff --check`, and the code-file line-count review after the issue #77 fix.
 
 ## Surprises & Discoveries
 
@@ -37,6 +39,8 @@ This matters because EDHB currently has separate generated/authored setup and a 
   Evidence: `npm run coverage` reported aggregate branches at 90.24% but `src/frontend` branches at 89.38%. Focused campaign client/controller, level-select, and setup-action tests raised final grouped frontend branch coverage to 90.23%.
 - Observation: `src/frontend/gameApp.ts` crossed the file-size preference during implementation and needed an in-scope split before final validation.
   Evidence: Interim line count reported `src/frontend/gameApp.ts` at 665 lines. Extracting `src/frontend/setupAppActions.ts` and `src/frontend/frontendTestState.ts` reduced it to 593 lines.
+- Observation: The initial Campaign level-select footer placement made Back too hard to find on long level lists.
+  Evidence: GitHub issue #77 reported that the Back button required scrolling to the bottom of the level-select window. Moving Back into the header beside progress keeps the exit control visible before the level grid on desktop and mobile.
 
 ## Decision Log
 
@@ -68,7 +72,9 @@ Implemented Campaign v1 end to end. The shipped slice adds twenty checked-in cam
 
 Normal New Game behavior remains on the default wave list and does not display campaign metadata. Campaign maps stay out of the normal `assets/authored-maps/index.json` catalog, preserving the existing Authored Maps workflow. Root docs were updated to describe the new current product behavior, roadmap implications, level-select design guidance, and architecture boundaries.
 
-Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage is statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1746 lines, `src/frontend/gameApp.ts` is 593 lines, and `src/backend/game/types.ts` is 578 lines.
+Follow-up review fix #77 moved the level-select Back button from the bottom footer into the header action area and shifted the progress box left to make room, so users can return to the setup menu without scrolling through the campaign grid.
+
+Validation completed successfully. Baseline coverage before source implementation was statements 95.58%, branches 91.08%, functions 99.25%, lines 95.49%. Final coverage is statements 95.40%, branches 90.75%, functions 98.68%, lines 95.32%; all headline deltas are below two percentage points, and `npm run coverage:check` passes the 90% frontend/backend/source grouped gates. `npm run validate` passes typecheck, unit/tooling tests, Playwright E2E, package build, and frontend build. `git diff --check` passes. The final line-count review found no over-limit hand-written non-test code files: `src/frontend/styles.css` is 1762 lines, `src/frontend/gameApp.ts` is 593 lines, and `src/backend/game/types.ts` is 578 lines.
 
 ## Context and Orientation
 
@@ -152,6 +158,8 @@ Run all commands from `/home/caleb/EDHB` unless stated otherwise.
     plans/29-campaign/screenshots/after-desktop-campaign-gameplay.png
     plans/29-campaign/screenshots/after-narrow-level-select.png
     plans/29-campaign/screenshots/after-mobile-level-select.png
+    plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png
+    plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
@@ -257,7 +265,7 @@ Final validation:
 
 Final line-count review:
 
-    1746 src/frontend/styles.css
+    1762 src/frontend/styles.css
      593 src/frontend/gameApp.ts
      578 src/backend/game/types.ts
      554 src/frontend/boardRenderer.ts
@@ -291,6 +299,8 @@ After visual artifacts:
     plans/29-campaign/screenshots/after-desktop-campaign-gameplay.png
     plans/29-campaign/screenshots/after-narrow-level-select.png
     plans/29-campaign/screenshots/after-mobile-level-select.png
+    plans/29-campaign/screenshots/fix-issue77-desktop-level-select.png
+    plans/29-campaign/screenshots/fix-issue77-mobile-level-select.png
     plans/29-campaign/videos/after-campaign-level-start-unlock.webm
     plans/29-campaign/screenshot-ux-review.md
 
