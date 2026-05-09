@@ -33,6 +33,14 @@ Players can currently inspect a selected tower to learn its level, but the battl
 - [x] (2026-05-09T04:33Z) Recorded the selected directions: Basic uses Round 2 Option 4, Laser uses Round 2 Option 5, and Missile uses Round 3 Option 12.
 - [x] (2026-05-09T04:33Z) Replaced regular-tower pips with tower-specific accent drawing in `src/frontend/towerRenderer.ts`; Boost uses a gold nested-corner fallback until a distinct Boost direction is selected.
 - [x] (2026-05-09T04:36Z) Ran focused tests, final coverage, grouped coverage gates, full validation, screenshot capture/review, `git diff --check`, and code-file line-count review for the selected accent implementation.
+- [x] (2026-05-09T04:58Z) Moved Laser armor fang plates inward so max-level spikes stay inside the tower tile boundary, and filled the Basic level-1 vertex hexagons.
+- [x] (2026-05-09T04:58Z) Created a Basic-only mockup round with five alternate progressions for levels 2 through 5 under `plans/31-tower-level-indicators/mockups/basic-progressions/`.
+- [x] (2026-05-09T05:07Z) Captured and reviewed a desktop runtime screenshot for the Laser inward-adjustment and Basic filled-vertex refinement.
+- [x] (2026-05-09T05:14Z) User selected Basic Progression Option 1, Inward Echoes, for levels 2 through 5.
+- [x] (2026-05-09T05:14Z) Implemented Inward Echoes for Basic tower levels 2 through 5 and updated focused renderer coverage.
+- [x] (2026-05-09T05:18Z) Updated `PRODUCT.md` and `DESIGN.md` so the durable product and design docs describe Basic Inward Echoes instead of the prior fractal vertex treatment.
+- [x] (2026-05-09T05:18Z) Captured and reviewed desktop, tablet, and mobile runtime screenshots for Basic Inward Echoes.
+- [x] (2026-05-09T05:18Z) Ran focused tests, final coverage, grouped coverage gates, full validation, screenshot review, `git diff --check`, and code-file line-count review for Basic Inward Echoes.
 
 ## Surprises & Discoveries
 
@@ -90,10 +98,19 @@ Players can currently inspect a selected tower to learn its level, but the battl
 - Decision: Use a gold nested-corner fallback for Boost until a distinct Boost option is selected.
   Rationale: Boost was not included in the latest selection, but leaving only Boost on the rejected pip language would make regular-tower indicators inconsistent.
   Date/Author: 2026-05-09 / Codex.
+- Decision: Keep the Basic tower's level-1 vertex-hex concept, but reopen levels 2 through 5 for another mockup round.
+  Rationale: The user likes the level-1 base, wants the small vertex hexagons filled, and does not like the current higher-level fractal progression.
+  Date/Author: 2026-05-09 / User.
+- Decision: Move Laser armor fang plates inward without changing their shape language.
+  Rationale: The max-level Laser spikes extended beyond the tile boundary; the user wants them closer to the tower center while otherwise preserving the design.
+  Date/Author: 2026-05-09 / User.
+- Decision: Use Basic Progression Option 1, Inward Echoes, for Basic tower levels 2 through 5.
+  Rationale: This is the user's selected follow-up from the Basic-only mockup round. It preserves the approved filled level-1 vertex hexes and grows level density inward so the Basic tower stays compact.
+  Date/Author: 2026-05-09 / User.
 
 ## Outcomes & Retrospective
 
-The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield now draws compact, color-matched tower-level accents on regular placed towers from snapshot level data instead of body pips. Basic towers use fractal vertex hexes, laser towers use armor fang plates, missile towers use nested corner shields, and boost towers use the same compact nested-corner fallback in gold until a distinct Boost treatment is selected. Regular non-wall tower interiors use the dark board tile color, with semantic tower color carried by the outline and level accents.
+The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield now draws compact, color-matched tower-level accents on regular placed towers from snapshot level data instead of body pips. Basic towers use filled level-1 vertex hexagons and the selected Inward Echoes progression for levels 2 through 5. Laser towers use inward armor fang plates, missile towers use nested corner shields, and boost towers use the same compact nested-corner fallback in gold until a distinct Boost treatment is selected. Regular non-wall tower interiors use the dark board tile color, with semantic tower color carried by the outline and level accents.
 
 ## Context and Orientation
 
@@ -117,7 +134,7 @@ Fifth, update documentation. In `PRODUCT.md`, record that the Pixi battlefield n
 
 Finally, validate and capture after evidence. Repeat `npm run coverage`, compare against the baseline, run `npm run coverage:check`, run the focused renderer tests, run `npm run validate`, run `git diff --check`, capture matching after screenshots and videos, inspect the before/after evidence with `review-ui-screenshots`, and run the code-file line-count review from `CODESTYLE.md`. If the line-count review finds an over-limit or risky non-test file, recommend a follow-up and do not implement that follow-up without explicit user approval.
 
-The current selected implementation uses `plans/31-tower-level-indicators/mockups/index.html` and the prior Round 2 favorites as references. `plans/31-tower-level-indicators/mockups/decision.md` records Basic, Laser, and Missile selections; Boost remains pending and currently uses the gold nested-corner fallback.
+The current selected implementation uses `plans/31-tower-level-indicators/mockups/index.html`, the prior Round 2 favorites, and `plans/31-tower-level-indicators/mockups/basic-progressions/index.html` as references. `plans/31-tower-level-indicators/mockups/decision.md` records the current tower selections and the still-pending Boost direction. Basic levels 2 through 5 now use Basic Progression Option 1, Inward Echoes.
 
 ## Concrete Steps
 
@@ -238,7 +255,10 @@ Mockup artifacts:
 - `plans/31-tower-level-indicators/mockups/index.html` - local browser picker for twelve Round 3 options with per-tower assignment controls.
 - `plans/31-tower-level-indicators/mockups/index.md` - text summary of the twelve Round 3 options.
 - `plans/31-tower-level-indicators/mockups/stitch-prompt.md` - prompt/spec used to frame the Round 3 mockup round.
-- `plans/31-tower-level-indicators/mockups/decision.md` - records the prior Round 2 favorites and the pending Basic, Laser, Missile, and Boost selections.
+- `plans/31-tower-level-indicators/mockups/decision.md` - records the prior Round 2 favorites, selected Basic, Laser, and Missile directions, and pending Boost direction.
+- `plans/31-tower-level-indicators/mockups/basic-progressions/index.html` - local browser picker for five Basic tower level-progressions that preserve the approved level-1 base; Option 1 is marked as selected.
+- `plans/31-tower-level-indicators/mockups/basic-progressions/index.md` - text summary of the five Basic progression options and the selected Option 1 direction.
+- `plans/31-tower-level-indicators/mockups/basic-progressions/prompt.md` - prompt/spec used to frame the Basic progression mockup round.
 
 Dark base verification screenshots:
 
@@ -299,6 +319,44 @@ Selected-accent screenshots:
 - `plans/31-tower-level-indicators/screenshots/selected-accents-mobile.png` at 390x844, same state with the mobile bottom panel visible.
 
 Selected-accent screenshot UX review: appended to `plans/31-tower-level-indicators/screenshot-ux-review.md`; no findings. The first screenshot attempt was recaptured because it included a rejected-build notice from setup; final artifacts show a clean `Ready` notice.
+
+Basic/Laser refinement verification commands completed on 2026-05-09T05:07Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 8 tests passed.
+- `npm run typecheck`: passed.
+- `npm run coverage`: passed with 175 tests across 15 files. Lines 95.31%, functions 98.51%, branches 90.73%, statements 95.39%.
+- `npm run coverage:check`: passed grouped 90% gates for `src/frontend/**`, `src/backend/**`, and aggregate `src/**`.
+- `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build.
+- `git diff --check`: passed before browser capture.
+- Browser preview at `http://127.0.0.1:5173/?edhbTest=1` loaded through `agent-browser`; Basic and Laser towers were built through real UI controls while paused.
+- The browser session was closed and the Vite dev server on port 5173 was stopped after capture.
+- Code-file line-count review found no over-limit non-test source files in the changed runtime path. `src/frontend/towerRenderer.ts` is 368 lines, and `plans/31-tower-level-indicators/mockups/basic-progressions/index.html` is 496 lines. `tests/frontendRenderer.test.ts` is 677 lines; tests are exempt under `CODESTYLE.md`.
+
+Basic/Laser refinement screenshot:
+
+- `plans/31-tower-level-indicators/screenshots/basic-laser-refinement-desktop.png` at 1440x900, paused gameplay with the filled Basic level-1 vertex hexes and the adjusted Laser tower visible.
+
+Basic/Laser refinement screenshot UX review: appended to `plans/31-tower-level-indicators/screenshot-ux-review.md`; no findings. The max-level Laser boundary is covered by the focused renderer test because the quick browser scenario renders affordable level-1 towers.
+
+Basic Inward Echoes validation commands completed on 2026-05-09T05:18Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 8 tests passed.
+- `npm run typecheck`: passed.
+- `npm run coverage`: passed with 175 tests across 15 files. Lines 95.30%, functions 98.51%, branches 90.71%, statements 95.39%.
+- `npm run coverage:check`: passed grouped 90% gates for `src/frontend/**`, `src/backend/**`, and aggregate `src/**`.
+- `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build.
+- `git diff --check`: passed.
+- Browser preview at `http://127.0.0.1:5173/?edhbTest=1` loaded through `agent-browser`; a Basic tower was built and upgraded to level 4 through real gameplay controls while paused.
+- The browser session was closed and the Vite dev server on port 5173 was stopped after capture.
+- Code-file line-count review found no over-limit non-test source files in the changed runtime path. `src/frontend/towerRenderer.ts` is 364 lines, and `plans/31-tower-level-indicators/mockups/basic-progressions/index.html` is 498 lines. `tests/frontendRenderer.test.ts` is 684 lines; tests are exempt under `CODESTYLE.md`.
+
+Basic Inward Echoes screenshots:
+
+- `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-desktop.png` at 1440x900, paused gameplay with a selected level-4 Basic tower using Inward Echoes.
+- `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-tablet.png` at 820x900, same state after resizing.
+- `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-mobile.png` at 390x844, same state with the mobile bottom panel visible.
+
+Basic Inward Echoes screenshot UX review: appended to `plans/31-tower-level-indicators/screenshot-ux-review.md`; no findings. The focused renderer test covers exact Basic accent counts through level 5 and confirms max Basic accent extent stays within the tile radius.
 
 ## Interfaces and Dependencies
 

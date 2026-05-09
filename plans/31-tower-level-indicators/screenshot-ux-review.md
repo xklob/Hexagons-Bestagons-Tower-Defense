@@ -128,3 +128,53 @@ Recaptured the selected-accent screenshots after an initial setup attempt left a
 ### Deferred Issues
 
 Boost still uses a gold Nested Corner Shields fallback because the user has not selected a distinct Boost-specific level-accent direction yet.
+
+## Basic/Laser Refinement Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/basic-laser-refinement-desktop.png` at 1440x900, paused gameplay with a level-1 Basic tower and a selected level-1 Laser tower visible.
+
+### Review
+
+The intended runtime change is limited to filling the Basic level-1 vertex hexagons and moving the Laser armor fang geometry closer to the tower center. The desktop capture shows the Basic tower's six vertex hexes reading as filled teal nodes instead of hollow corner marks, while the tower body remains dark and board-colored. The selected Laser tower continues to render with the same blue armor-fang language and does not introduce route, range-ring, HUD, or command-panel overlap in the live canvas.
+
+The max-level Laser boundary is covered by the focused renderer test because the quick browser scenario renders affordable level-1 towers. The Basic levels 2 through 5 visual direction remains under mockup review.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+Basic levels 2 through 5 are awaiting user selection from the new Basic progression mockup page. Boost still needs a distinct final level-accent direction.
+
+## Basic Inward Echoes Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-desktop.png` at 1440x900, paused gameplay with a selected level-4 Basic tower.
+- `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-tablet.png` at 820x900, same paused gameplay state after resizing.
+- `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-mobile.png` at 390x844, same paused gameplay state with the mobile bottom panel visible.
+
+### Review
+
+The intended change is the selected Option 1, Inward Echoes, progression for Basic tower levels 2 through 5. The desktop and tablet captures show the approved filled level-1 vertex hexes plus inward echo nodes for the upgraded Basic tower; the marks remain inside the tower body and do not compete with neighboring tile outlines, the selected range ring, the route, or the command panel. The mobile capture keeps the level-4 Basic tower readable above the bottom sheet, and the selected-tower panel still exposes the level readout and upgrade/sell controls without new clipping or overlap.
+
+The focused renderer test covers the exact level-by-level counts through level 5 and confirms the max Basic accent extent stays within the tile radius. Browser screenshots use level 4 because the UI-driven quick scenario can afford three Basic upgrades from the default starting money.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+Boost still needs a distinct final level-accent direction.

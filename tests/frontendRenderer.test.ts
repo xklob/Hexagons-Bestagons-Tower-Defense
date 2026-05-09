@@ -324,20 +324,31 @@ describe("board renderer", () => {
     const tileRadius = 40;
 
     const basicLevelOne = new pixi.FakeGraphics();
+    const basicLevelTwo = new pixi.FakeGraphics();
     const basicLevelThree = new pixi.FakeGraphics();
+    const basicLevelFour = new pixi.FakeGraphics();
     const basicLevelFive = new pixi.FakeGraphics();
 
     drawTowerLevelAccents(basicLevelOne as never, makeTowerBody("bullet", { level: 1 }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelTwo as never, makeTowerBody("bullet", { level: 2 }), center, tileRadius);
     drawTowerLevelAccents(basicLevelThree as never, makeTowerBody("bullet", { level: 3 }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelFour as never, makeTowerBody("bullet", { level: 4 }), center, tileRadius);
     drawTowerLevelAccents(basicLevelFive as never, makeTowerBody("bullet", { level: 5 }), center, tileRadius);
 
     expect(countCalls(basicLevelOne.calls, "poly")).toBe(6);
-    expect(countCalls(basicLevelThree.calls, "poly")).toBeGreaterThan(countCalls(basicLevelOne.calls, "poly"));
-    expect(countCalls(basicLevelFive.calls, "poly")).toBeGreaterThan(countCalls(basicLevelThree.calls, "poly"));
+    expect(countCalls(basicLevelTwo.calls, "poly")).toBe(12);
+    expect(countCalls(basicLevelThree.calls, "poly")).toBe(18);
+    expect(countCalls(basicLevelFour.calls, "poly")).toBe(24);
+    expect(countCalls(basicLevelFive.calls, "poly")).toBe(30);
+    expect(getFillOptions(basicLevelOne.calls)).toEqual(
+      Array.from({ length: 6 }, () => ({ color: COLORS.command, alpha: 0.82 }))
+    );
+    expect(maxVisualExtent(basicLevelFive.calls, center)).toBeLessThanOrEqual(tileRadius + 0.001);
 
     const laserGraphics = new pixi.FakeGraphics();
     drawTowerLevelAccents(laserGraphics as never, makeTowerBody("laser", { level: 5 }), center, tileRadius);
     expect(getFillOptions(laserGraphics.calls).filter((options) => options.color === COLORS.path)).toHaveLength(18);
+    expect(maxVisualExtent(laserGraphics.calls, center)).toBeLessThan(tileRadius);
 
     const missileGraphics = new pixi.FakeGraphics();
     drawTowerLevelAccents(missileGraphics as never, makeTowerBody("missile", { level: 5 }), center, tileRadius);

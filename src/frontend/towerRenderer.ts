@@ -72,7 +72,7 @@ export function drawTowerLevelAccents(
   const accentColor = chooseTowerAccentColor(tower.attackKind);
 
   if (tower.attackKind === "bullet") {
-    drawFractalVertexAccents(graphics, center, tileRadius, accentColor, depth);
+    drawInwardEchoAccents(graphics, center, tileRadius, accentColor, getVisibleTowerLevel(tower.level, tower.maxLevel));
     return;
   }
 
@@ -141,36 +141,31 @@ function drawRegularTowerDetailHexes(
   drawHex(graphics, center, detailRadius * 0.46, accentColor, accentColor, Math.min(0.95, alpha + 0.06));
 }
 
-/** Draws the Round 2 Option 4 fractal vertex-hex treatment for Basic towers. */
-function drawFractalVertexAccents(
+/** Draws the selected Option 1 inward-echo treatment for Basic towers. */
+function drawInwardEchoAccents(
   graphics: Graphics,
   center: Vec2,
   tileRadius: number,
   accentColor: number,
-  depth: number
+  visibleLevel: number
 ): void {
   const bodyRadius = Math.max(10, tileRadius * TOWER_BODY_TILE_RADIUS_RATIO);
   const primaryRadius = Math.max(2.6, tileRadius * 0.1);
-  const secondaryRadius = Math.max(1.8, primaryRadius * 0.62);
-  const tertiaryRadius = Math.max(1.15, primaryRadius * 0.4);
+  const echoLayers = Math.max(0, visibleLevel - 1);
+  const echoStep = tileRadius * 0.15;
+  const firstEchoOffset = tileRadius * 0.2;
+  const echoRadius = Math.max(2, tileRadius * 0.085);
 
   for (const vertex of hexVertices(center, bodyRadius)) {
-    const outwardDegrees = angleDegrees(center, vertex);
+    const inward = unit(subtract(center, vertex));
 
-    drawMiniHex(graphics, vertex, primaryRadius, REGULAR_TOWER_INTERIOR_COLOR, accentColor, 0.86);
+    drawMiniHex(graphics, vertex, primaryRadius, accentColor, 0.82, accentColor, 0.88);
 
-    if (depth < 2) {
-      continue;
-    }
-
-    for (const delta of [-38, 0, 38]) {
-      const secondary = polar(vertex, primaryRadius * 2.35, outwardDegrees + delta);
-      drawMiniHex(graphics, secondary, secondaryRadius, REGULAR_TOWER_INTERIOR_COLOR, accentColor, 0.72);
-
-      if (depth >= 3) {
-        const tertiary = polar(secondary, secondaryRadius * 2.05, outwardDegrees + delta * 0.55);
-        drawMiniHex(graphics, tertiary, tertiaryRadius, REGULAR_TOWER_INTERIOR_COLOR, accentColor, 0.66);
-      }
+    for (let layer = 0; layer < echoLayers; layer += 1) {
+      const echoCenter = add(vertex, scale(inward, firstEchoOffset + layer * echoStep));
+      const layerRadius = Math.max(2, echoRadius - layer * 0.28);
+      const layerAlpha = 0.72 - layer * 0.05;
+      drawMiniHex(graphics, echoCenter, layerRadius, accentColor, layerAlpha, accentColor, layerAlpha);
     }
   }
 }
@@ -186,10 +181,10 @@ function drawArmorFangAccents(
   const bodyRadius = Math.max(10, tileRadius * TOWER_BODY_TILE_RADIUS_RATIO);
 
   for (let layer = 0; layer < depth; layer += 1) {
-    const layerRadius = bodyRadius + tileRadius * 0.12 * layer;
-    const halfWidth = tileRadius * (0.17 - layer * 0.018);
-    const inset = tileRadius * (0.18 + layer * 0.02);
-    const extension = tileRadius * (0.1 - layer * 0.01);
+    const layerRadius = bodyRadius - tileRadius * (0.02 + layer * 0.075);
+    const halfWidth = tileRadius * (0.15 - layer * 0.016);
+    const inset = tileRadius * (0.14 + layer * 0.018);
+    const extension = tileRadius * (0.04 - layer * 0.006);
 
     for (const point of hexVertices(center, layerRadius)) {
       const outward = unit(subtract(point, center));
@@ -244,12 +239,13 @@ function drawMiniHex(
   center: Vec2,
   radius: number,
   fillColor: number,
+  fillAlpha: number,
   strokeColor: number,
   strokeAlpha: number
 ): void {
   graphics
     .poly(flattenPoints(hexVertices(center, radius)))
-    .fill({ color: fillColor, alpha: 0.48 })
+    .fill({ color: fillColor, alpha: fillAlpha })
     .stroke({ color: strokeColor, alpha: strokeAlpha, width: Math.max(0.75, radius * 0.28) });
 }
 
@@ -346,14 +342,9 @@ function lerp(a: Vec2, b: Vec2, t: number): Point {
   };
 }
 
-function angleDegrees(from: Vec2, to: Vec2): number {
-  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
-}
-
 /** Clamps snapshot level values into the three visual density stages. */
 function getVisibleLevelAccentDepth(level: number, maxLevel: number): number {
-  const safeMaxLevel = Math.max(1, Math.min(MAX_VISIBLE_LEVEL_ACCENT, Math.floor(maxLevel)));
-  const visibleLevel = Math.max(0, Math.min(Math.floor(level), safeMaxLevel));
+  const visibleLevel = getVisibleTowerLevel(level, maxLevel);
 
   if (visibleLevel >= 5) {
     return 3;
@@ -364,4 +355,10 @@ function getVisibleLevelAccentDepth(level: number, maxLevel: number): number {
   }
 
   return visibleLevel > 0 ? 1 : 0;
+}
+
+/** Clamps snapshot level values into the visible one-through-five tower range. */
+function getVisibleTowerLevel(level: number, maxLevel: number): number {
+  const safeMaxLevel = Math.max(1, Math.min(MAX_VISIBLE_LEVEL_ACCENT, Math.floor(maxLevel)));
+  return Math.max(0, Math.min(Math.floor(level), safeMaxLevel));
 }
