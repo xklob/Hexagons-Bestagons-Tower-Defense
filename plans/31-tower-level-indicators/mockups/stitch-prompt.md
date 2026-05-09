@@ -1,19 +1,19 @@
-# Tower Level Accent Mockup Prompt - Round 2
+# Tower Level Accent Mockup Prompt - Round 3
 
-Create revised EDHB tower-level indicator mockups for a top-down hex tower-defense battlefield. The first round's angled marks felt too random and too similar across options, so this round should use clearer geometric systems and more varied ideas.
+Create a third round of EDHB tower-level indicator mockups. The base tower design is now approved enough for further exploration: regular towers use a dark board-colored interior, an accent-colored outer hex outline, and an accent-colored nested hex core. Walls are out of scope for this mockup round.
 
-Required directions to mock up:
+This round should produce twelve options that stay close to the two preferred Round 2 directions:
 
-- Rounded-corner hex tower with angled vertex accents that increase in density as level rises.
-- Hex tower with a second inner hex outline and level-dependent angled connector marks.
-- Hex tower whose outline gets progressively brighter and more neon-glowing at higher levels.
-- Fractal hex tower where each stage adds another level of zoom, with smaller hexagons centered at vertices of the previous fractal level.
+- Fractal vertex hexes: recursive small hexes centered on or near tower vertices.
+- Armor fang plates: compact corner plates, claws, caps, and braces attached to tower vertices.
 
-Additional constraints:
+Constraints:
 
-- Add four more distinct body-bound ideas that are not pips, numeric text, or large badges.
-- Show level 1, level 3, and level 5 for each option.
-- Keep the EDHB visual language: dark tactical field, readable teal tower body, restrained blue/amber accents, compact marks that do not obscure route lines, enemies, projectiles, range rings, or selected-tile feedback.
-- Favor shapes that can be implemented with Pixi `Graphics` paths, strokes, polygons, and filters in `src/frontend/towerRenderer.ts`.
+- Show the level progression at levels 1, 3, and 5.
+- Show the same candidate direction across current regular tower accent colors: Basic teal, Laser blue, Missile red, and Boost gold.
+- Keep the accents compact and body-bound or nearly body-bound.
+- Preserve the minimal neon retro cyber style.
+- Avoid pips, numeric labels on the tower, large badges, text, and effects that would obscure route lines, enemies, projectiles, range rings, or selected-tile feedback.
+- Favor shapes implementable with Pixi `Graphics` paths, strokes, polygons, and hex helper functions.
 
-The final artifact should help choose one implementable vector drawing direction before runtime code changes resume.
+The final artifact should allow selecting different accent directions per tower type before `src/frontend/towerRenderer.ts` changes resume.

@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EDHB Basic Tower Level Progression Mockups</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --field: #07100f;
+        --tile: #222a20;
+        --panel: #101d24;
+        --line: #28424e;
+        --text: #edf7ff;
+        --muted: #9bb5c7;
+        --teal: #2dd4bf;
+        --blue: #60a5fa;
+        --gold: #f59e0b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 14% -2%, rgba(45, 212, 191, 0.16), transparent 28rem),
+          linear-gradient(180deg, #07100f 0%, #081417 48%, #05090a 100%);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      main {
+        width: min(1460px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      header {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.85rem, 3vw, 3rem);
+        line-height: 1.05;
+        letter-spacing: 0;
+      }
+
+      .intro {
+        max-width: 980px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .selection-bar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        background: rgba(7, 18, 20, 0.88);
+      }
+
+      .selection-summary {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .selection-summary strong {
+        color: var(--teal);
+      }
+
+      button {
+        min-height: 36px;
+        border: 1px solid #385666;
+        background: #0d2026;
+        color: var(--text);
+        padding: 0 11px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:hover {
+        border-color: var(--teal);
+      }
+
+      button.is-selected {
+        border-color: var(--teal);
+        color: var(--teal);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+        gap: 16px;
+      }
+
+      .option {
+        border: 1px solid #223943;
+        background: linear-gradient(180deg, rgba(16, 29, 36, 0.97), rgba(8, 17, 20, 0.97));
+      }
+
+      .option-head {
+        display: grid;
+        gap: 10px;
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid rgba(40, 66, 78, 0.84);
+      }
+
+      .eyebrow {
+        color: var(--blue);
+        font-size: 0.72rem;
+        font-weight: 740;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      h2 {
+        font-size: 1.15rem;
+        letter-spacing: 0;
+      }
+
+      .summary {
+        max-width: 760px;
+        color: var(--muted);
+        line-height: 1.45;
+        font-size: 0.92rem;
+      }
+
+      .levels {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        background: #050f0e;
+      }
+
+      .level {
+        min-width: 0;
+        border-right: 1px solid rgba(40, 66, 78, 0.52);
+      }
+
+      .level:last-child {
+        border-right: 0;
+      }
+
+      .level-label {
+        padding: 9px 4px 0;
+        color: #d7ecff;
+        text-align: center;
+        font-size: 0.66rem;
+        font-weight: 720;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+      }
+
+      .note {
+        min-height: 58px;
+        padding: 12px 18px 15px;
+        border-top: 1px solid rgba(40, 66, 78, 0.68);
+        color: #a8bdcf;
+        line-height: 1.45;
+        font-size: 0.88rem;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          width: min(100vw - 20px, 640px);
+          padding-top: 20px;
+        }
+
+        .selection-bar {
+          grid-template-columns: 1fr;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .levels {
+          grid-template-columns: 1fr;
+        }
+
+        .level {
+          border-right: 0;
+          border-bottom: 1px solid rgba(40, 66, 78, 0.52);
+        }
+
+        .level:last-child {
+          border-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Basic Tower Progression Mockups</h1>
+        <p class="intro">
+          Five alternate level progressions for the Basic tower. Option 1, Inward Echoes, is the
+          selected runtime direction. Every option preserves the current
+          level-1 read: dark interior, teal outline, nested core hex, and fully filled vertex
+          hexagons. Levels 2 through 5 explore different ways to grow that base without moving
+          marks outside the tower body.
+        </p>
+        <div class="selection-bar" aria-live="polite">
+          <p class="selection-summary" id="selectionSummary">No Basic progression selected.</p>
+          <button type="button" id="clearSelection">Clear selection</button>
+        </div>
+      </header>
+
+      <section class="grid" id="mockupGrid" aria-label="Basic tower level progression options"></section>
+    </main>
+
+    <script>
+      const accent = "#2dd4bf";
+      const white = "#f8fafc";
+      const bg = "#050f0e";
+      const tile = "#222a20";
+      const cx = 90;
+      const cy = 86;
+      const bodyRadius = 38;
+      const levels = [1, 2, 3, 4, 5];
+      const implementedSelection = "inward-echoes";
+
+      const options = [
+        {
+          id: "inward-echoes",
+          title: "Inward Echoes",
+          summary: "Adds filled mini-hex echoes inward from each vertex, keeping the silhouette calm.",
+          note: "Strongest fit if level growth should be obvious but still compact on mobile.",
+          render: renderInwardEchoes,
+        },
+        {
+          id: "edge-relay",
+          title: "Edge Relay Links",
+          summary: "Turns the level signal into short teal rails that connect the filled vertex hexes.",
+          note: "Good if the Basic tower should feel like a powered circuit rather than clustered decoration.",
+          render: renderEdgeRelay,
+        },
+        {
+          id: "nested-shields",
+          title: "Nested Vertex Shields",
+          summary: "Builds small shield outlines behind each filled vertex hex, stacking toward the center.",
+          note: "Closest to the current geometric language, but more structured than the rejected fractal growth.",
+          render: renderNestedShields,
+        },
+        {
+          id: "corner-caps",
+          title: "Corner Caps",
+          summary: "Adds compact corner brackets around the filled vertex hexes without extending past the hull.",
+          note: "Reads tougher and more angular while staying less spiky than the Laser treatment.",
+          render: renderCornerCaps,
+        },
+        {
+          id: "inner-orbit",
+          title: "Inner Orbit",
+          summary: "Keeps level one unchanged, then adds an inner hex orbit with more filled nodes by level.",
+          note: "The calmest option; level growth moves inward and does not compete with neighboring tiles.",
+          render: renderInnerOrbit,
+        },
+      ];
+
+      function polar(origin, radius, degrees) {
+        const radians = (Math.PI / 180) * degrees;
+        return { x: origin.x + Math.cos(radians) * radius, y: origin.y + Math.sin(radians) * radius };
+      }
+
+      function hexPoints(origin, radius, rotation = -30) {
+        return Array.from({ length: 6 }, (_, index) => polar(origin, radius, rotation + index * 60));
+      }
+
+      function path(points) {
+        return `M ${points.map((point) => `${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" L ")} Z`;
+      }
+
+      function add(a, b) {
+        return { x: a.x + b.x, y: a.y + b.y };
+      }
+
+      function sub(a, b) {
+        return { x: a.x - b.x, y: a.y - b.y };
+      }
+
+      function scale(v, amount) {
+        return { x: v.x * amount, y: v.y * amount };
+      }
+
+      function unit(v) {
+        const length = Math.hypot(v.x, v.y) || 1;
+        return { x: v.x / length, y: v.y / length };
+      }
+
+      function perp(v) {
+        return { x: -v.y, y: v.x };
+      }
+
+      function lerp(a, b, t) {
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+
+      function line(a, b, color = accent, width = 1.6, opacity = 0.72) {
+        return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" />`;
+      }
+
+      function poly(points, fill, stroke = accent, width = 1.1, opacity = 0.8) {
+        return `<path d="${path(points)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" opacity="${opacity}" />`;
+      }
+
+      function hex(origin, radius, fill, stroke = accent, width = 1.4, opacity = 0.84) {
+        return poly(hexPoints(origin, radius), fill, stroke, width, opacity);
+      }
+
+      function filledNode(origin, radius, opacity = 0.88) {
+        return hex(origin, radius, accent, accent, 1.1, opacity);
+      }
+
+      function ghostHex(origin, radius, opacity = 0.34) {
+        return hex(origin, radius, "none", accent, 1.1, opacity);
+      }
+
+      function baseTower() {
+        const outer = hexPoints({ x: cx, y: cy }, bodyRadius);
+        return `
+          <rect x="0" y="0" width="180" height="172" fill="${bg}" />
+          <path d="${path(hexPoints({ x: cx, y: cy }, 54))}" fill="rgba(45, 212, 191, 0.03)" stroke="#1c5263" stroke-width="1.2" opacity="0.45" />
+          <path d="M 17 86 L 46 86" stroke="#60a5fa" stroke-width="2.1" opacity="0.32" />
+          <path d="M 134 86 L 163 86" stroke="#345a86" stroke-width="1.7" opacity="0.26" />
+          <path d="${path(outer)}" fill="${tile}" stroke="${white}" stroke-width="3.6" stroke-linejoin="round" opacity="0.96" />
+          <path d="${path(hexPoints({ x: cx, y: cy }, bodyRadius * 0.88))}" fill="none" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round" opacity="0.96" />
+          ${hex({ x: cx, y: cy }, 12, tile, accent, 1.7, 0.9)}
+          ${hex({ x: cx, y: cy }, 5.2, accent, accent, 1.1, 0.92)}
+          ${hexPoints({ x: cx, y: cy }, bodyRadius * 0.88).map((point) => filledNode(point, 4.2, 0.88)).join("")}
+        `;
+      }
+
+      function levelSvg(option, level) {
+        return `
+          <svg viewBox="0 0 180 172" role="img" aria-label="${option.title} level ${level}">
+            ${baseTower()}
+            ${option.render(level)}
+          </svg>
+        `;
+      }
+
+      function renderInwardEchoes(level) {
+        if (level === 1) return "";
+        let accents = "";
+        const vertices = hexPoints({ x: cx, y: cy }, bodyRadius * 0.88);
+        const layers = Math.min(4, level - 1);
+        for (const vertex of vertices) {
+          const inward = unit(sub({ x: cx, y: cy }, vertex));
+          for (let layer = 0; layer < layers; layer += 1) {
+            const point = add(vertex, scale(inward, 8 + layer * 6));
+            accents += filledNode(point, Math.max(2, 3.4 - layer * 0.28), 0.72 - layer * 0.05);
+          }
+        }
+        return accents;
+      }
+
+      function renderEdgeRelay(level) {
+        if (level === 1) return "";
+        const vertices = hexPoints({ x: cx, y: cy }, bodyRadius * 0.88);
+        let accents = "";
+        for (let index = 0; index < vertices.length; index += 1) {
+          const current = vertices[index];
+          const next = vertices[(index + 1) % vertices.length];
+          if (level >= 2) accents += line(lerp(current, next, 0.1), lerp(current, next, 0.28), accent, 1.8, 0.68);
+          if (level >= 3) accents += line(lerp(current, next, 0.38), lerp(current, next, 0.58), accent, 1.8, 0.72);
+          if (level >= 4) accents += line(lerp(current, next, 0.68), lerp(current, next, 0.9), accent, 1.8, 0.76);
+          if (level >= 5) accents += line(lerp(current, next, 0.22), lerp(current, next, 0.78), white, 0.9, 0.42);
+        }
+        return accents;
+      }
+
+      function renderNestedShields(level) {
+        if (level === 1) return "";
+        const vertices = hexPoints({ x: cx, y: cy }, bodyRadius * 0.88);
+        let accents = "";
+        for (const vertex of vertices) {
+          const inward = unit(sub({ x: cx, y: cy }, vertex));
+          for (let layer = 0; layer < level - 1; layer += 1) {
+            const point = add(vertex, scale(inward, layer * 5.4));
+            accents += ghostHex(point, 6.2 - layer * 0.55, 0.42 + layer * 0.06);
+          }
+        }
+        return accents;
+      }
+
+      function renderCornerCaps(level) {
+        if (level === 1) return "";
+        const vertices = hexPoints({ x: cx, y: cy }, bodyRadius * 0.9);
+        let accents = "";
+        for (const vertex of vertices) {
+          const inward = unit(sub({ x: cx, y: cy }, vertex));
+          const tangent = perp(unit(sub(vertex, { x: cx, y: cy })));
+          for (let layer = 0; layer < level - 1; layer += 1) {
+            const root = add(vertex, scale(inward, 4 + layer * 5));
+            const span = 6.2 - layer * 0.45;
+            accents += line(add(root, scale(tangent, -span)), add(add(root, scale(inward, 4.5)), scale(tangent, -1.8)), accent, 1.6, 0.7);
+            accents += line(add(root, scale(tangent, span)), add(add(root, scale(inward, 4.5)), scale(tangent, 1.8)), accent, 1.6, 0.7);
+          }
+        }
+        return accents;
+      }
+
+      function renderInnerOrbit(level) {
+        if (level === 1) return "";
+        const vertices = hexPoints({ x: cx, y: cy }, bodyRadius * 0.62);
+        let accents = ghostHex({ x: cx, y: cy }, bodyRadius * (0.62 - Math.min(3, level - 2) * 0.055), 0.36 + level * 0.05);
+        for (let index = 0; index < vertices.length; index += 1) {
+          if (index < level + 1 || level >= 5) {
+            accents += filledNode(vertices[index], 2.8, 0.72);
+          }
+        }
+        return accents;
+      }
+
+      function renderOption(option, index) {
+        const levelCells = levels
+          .map(
+            (level) => `
+              <div class="level">
+                <div class="level-label">L${level}</div>
+                ${levelSvg(option, level)}
+              </div>
+            `
+          )
+          .join("");
+        return `
+          <article class="option" data-option-id="${option.id}">
+            <div class="option-head">
+              <p class="eyebrow">${String(index + 1).padStart(2, "0")} / Basic Progression</p>
+              <h2>${option.title}</h2>
+              <p class="summary">${option.summary}</p>
+              <button type="button" data-option="${option.id}">Use this progression</button>
+            </div>
+            <div class="levels">${levelCells}</div>
+            <p class="note">${option.note}</p>
+          </article>
+        `;
+      }
+
+      function readSelection() {
+        return window.localStorage.getItem("edhbBasicProgressionMockup") || implementedSelection;
+      }
+
+      function updateSelection() {
+        const selected = readSelection();
+        const option = options.find((candidate) => candidate.id === selected);
+        document.getElementById("selectionSummary").innerHTML = option
+          ? `<strong>Selected:</strong> ${option.title}`
+          : "No Basic progression selected.";
+        document.querySelectorAll("[data-option]").forEach((button) => {
+          button.classList.toggle("is-selected", button.dataset.option === selected);
+        });
+      }
+
+      document.getElementById("mockupGrid").innerHTML = options.map(renderOption).join("");
+      updateSelection();
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-option]");
+        if (!button) return;
+        const selected = readSelection();
+        if (selected === button.dataset.option) {
+          window.localStorage.removeItem("edhbBasicProgressionMockup");
+        } else {
+          window.localStorage.setItem("edhbBasicProgressionMockup", button.dataset.option);
+        }
+        updateSelection();
+      });
+
+      document.getElementById("clearSelection").addEventListener("click", () => {
+        window.localStorage.removeItem("edhbBasicProgressionMockup");
+        updateSelection();
+      });
+    </script>
+  </body>
+</html>

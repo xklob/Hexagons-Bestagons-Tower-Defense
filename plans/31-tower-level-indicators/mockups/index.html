@@ -3,22 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>EDHB Tower Level Accent Mockups - Round 2</title>
+    <title>EDHB Tower Level Accent Mockups - Round 3</title>
     <style>
       :root {
         color-scheme: dark;
-        --field: #061112;
-        --field-2: #0b181b;
+        --field: #07100f;
+        --tile: #222a20;
         --panel: #101d24;
         --panel-2: #14252d;
         --line: #28424e;
         --text: #edf7ff;
-        --muted: #97b0c4;
-        --teal: #38e0cb;
-        --blue: #6aa7ff;
-        --amber: #ffc45d;
-        --rose: #ff4f72;
-        --lime: #9dffb1;
+        --muted: #9bb5c7;
+        --teal: #2dd4bf;
+        --blue: #60a5fa;
+        --rose: #f43f5e;
+        --gold: #f59e0b;
+        --white: #f8fafc;
       }
 
       * {
@@ -29,9 +29,9 @@
         margin: 0;
         min-height: 100vh;
         background:
-          radial-gradient(circle at 18% 0%, rgba(56, 224, 203, 0.14), transparent 30rem),
-          radial-gradient(circle at 92% 10%, rgba(255, 196, 93, 0.1), transparent 24rem),
-          linear-gradient(180deg, #061112 0%, #09171a 46%, #050b0d 100%);
+          radial-gradient(circle at 15% 0%, rgba(45, 212, 191, 0.13), transparent 30rem),
+          radial-gradient(circle at 93% 8%, rgba(245, 158, 11, 0.12), transparent 26rem),
+          linear-gradient(180deg, #07100f 0%, #081518 46%, #05090a 100%);
         color: var(--text);
         font-family:
           Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
@@ -39,7 +39,7 @@
       }
 
       main {
-        width: min(1480px, calc(100vw - 32px));
+        width: min(1540px, calc(100vw - 32px));
         margin: 0 auto;
         padding: 32px 0 48px;
       }
@@ -47,7 +47,7 @@
       header {
         display: grid;
         gap: 14px;
-        margin-bottom: 24px;
+        margin-bottom: 22px;
       }
 
       h1,
@@ -58,80 +58,82 @@
       }
 
       h1 {
-        max-width: 980px;
-        font-size: clamp(1.8rem, 3vw, 3.15rem);
-        font-weight: 720;
+        max-width: 1080px;
+        font-size: clamp(1.85rem, 3vw, 3.1rem);
+        font-weight: 740;
         letter-spacing: 0;
       }
 
       .intro {
-        max-width: 980px;
+        max-width: 1040px;
         color: var(--muted);
         font-size: 1rem;
         line-height: 1.55;
       }
 
       .status-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
+        display: grid;
+        grid-template-columns: 1fr auto;
         gap: 12px;
+        align-items: center;
         padding: 12px 14px;
         border: 1px solid var(--line);
-        background: rgba(11, 24, 27, 0.84);
+        background: rgba(11, 24, 27, 0.86);
       }
 
-      .status-bar strong {
-        color: var(--amber);
-        font-weight: 680;
+      .assignment-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 0.92rem;
       }
 
-      .clear-button {
-        min-height: 38px;
-        border: 1px solid #365260;
-        background: #13242c;
+      .assignment-summary strong {
         color: var(--text);
-        padding: 0 14px;
+      }
+
+      .clear-button,
+      .assign-button {
+        min-height: 36px;
+        border: 1px solid #385666;
+        background: #0d2026;
+        color: var(--text);
+        padding: 0 11px;
         font: inherit;
         cursor: pointer;
       }
 
-      .clear-button:hover {
-        border-color: var(--blue);
+      .clear-button:hover,
+      .assign-button:hover {
+        border-color: var(--teal);
       }
 
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
         gap: 16px;
       }
 
       .option {
         border: 1px solid #223943;
         background: linear-gradient(180deg, rgba(16, 29, 36, 0.97), rgba(8, 17, 20, 0.97));
-        box-shadow: 0 20px 46px rgba(0, 0, 0, 0.26);
-      }
-
-      .option.is-selected {
-        border-color: var(--amber);
-        box-shadow:
-          0 0 0 1px rgba(255, 196, 93, 0.45),
-          0 24px 56px rgba(0, 0, 0, 0.34);
-      }
-
-      .option.is-preferred {
-        border-color: rgba(255, 196, 93, 0.72);
+        box-shadow: 0 20px 46px rgba(0, 0, 0, 0.24);
       }
 
       .option-head {
+        display: grid;
+        gap: 12px;
+        min-height: 142px;
+        padding: 17px 18px 14px;
+        border-bottom: 1px solid rgba(40, 66, 78, 0.86);
+      }
+
+      .title-row {
         display: flex;
         align-items: start;
         justify-content: space-between;
         gap: 14px;
-        min-height: 126px;
-        padding: 18px 18px 14px;
-        border-bottom: 1px solid rgba(40, 66, 78, 0.86);
       }
 
       .title-block {
@@ -142,81 +144,121 @@
       .eyebrow {
         color: var(--blue);
         font-size: 0.72rem;
-        font-weight: 720;
+        font-weight: 740;
         letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
-
-      .preferred-badge {
-        display: inline-block;
-        width: max-content;
-        border: 1px solid rgba(255, 196, 93, 0.56);
-        color: var(--amber);
-        background: rgba(255, 196, 93, 0.1);
-        padding: 2px 7px;
-        font-size: 0.68rem;
-        font-weight: 760;
-        letter-spacing: 0.1em;
         text-transform: uppercase;
       }
 
       h2 {
         font-size: 1.15rem;
         line-height: 1.2;
-        font-weight: 720;
+        font-weight: 740;
         letter-spacing: 0;
       }
 
       .summary {
+        max-width: 680px;
         color: var(--muted);
         line-height: 1.45;
         font-size: 0.92rem;
       }
 
-      .select-button {
-        flex: 0 0 auto;
-        min-height: 40px;
-        border: 1px solid #385666;
-        background: #0d2026;
-        color: var(--text);
-        padding: 0 13px;
-        font: inherit;
-        cursor: pointer;
+      .family {
+        width: max-content;
+        max-width: 100%;
+        border: 1px solid rgba(96, 165, 250, 0.42);
+        color: #afd5ff;
+        background: rgba(96, 165, 250, 0.1);
+        padding: 3px 8px;
+        font-size: 0.68rem;
+        font-weight: 760;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
       }
 
-      .select-button:hover {
+      .assignments {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .assign-button[data-tower="basic"].is-selected {
         border-color: var(--teal);
+        color: var(--teal);
       }
 
-      .option.is-selected .select-button {
-        border-color: var(--amber);
-        background: rgba(255, 196, 93, 0.12);
+      .assign-button[data-tower="laser"].is-selected {
+        border-color: var(--blue);
+        color: var(--blue);
       }
 
-      .levels {
+      .assign-button[data-tower="missile"].is-selected {
+        border-color: var(--rose);
+        color: var(--rose);
+      }
+
+      .assign-button[data-tower="boost"].is-selected {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+
+      .tower-table {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        border-top: 1px solid rgba(255, 255, 255, 0.03);
+        grid-template-columns: repeat(2, minmax(270px, 1fr));
       }
 
-      .level-frame {
+      .tower-swatch {
         min-width: 0;
         border-right: 1px solid rgba(40, 66, 78, 0.68);
-        background: #061010;
+        border-bottom: 1px solid rgba(40, 66, 78, 0.68);
+        background: #050f0e;
       }
 
-      .level-frame:last-child {
+      .tower-swatch:nth-child(2n) {
         border-right: 0;
       }
 
-      .level-label {
+      .tower-swatch:nth-last-child(-n + 2) {
+        border-bottom: 0;
+      }
+
+      .tower-swatch:last-child {
+        border-right: 0;
+      }
+
+      .tower-label {
         display: flex;
         justify-content: space-between;
         gap: 8px;
-        padding: 11px 12px 0;
+        padding: 10px 10px 0;
         color: #abd2ff;
-        font-size: 0.82rem;
-        font-weight: 690;
+        font-size: 0.75rem;
+        font-weight: 720;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .level-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+      }
+
+      .level-cell {
+        min-width: 0;
+        border-right: 1px solid rgba(40, 66, 78, 0.44);
+      }
+
+      .level-cell:last-child {
+        border-right: 0;
+      }
+
+      .level-tag {
+        padding: 8px 4px 0;
+        color: #d7ecff;
+        text-align: center;
+        font-size: 0.66rem;
+        font-weight: 720;
         letter-spacing: 0.08em;
         text-transform: uppercase;
       }
@@ -225,20 +267,20 @@
         display: block;
         width: 100%;
         height: auto;
-        aspect-ratio: 1.15;
+        aspect-ratio: 1;
       }
 
       .notes {
-        padding: 12px 18px 16px;
+        padding: 12px 18px 15px;
         color: #a8bdcf;
         line-height: 1.45;
         font-size: 0.88rem;
         border-top: 1px solid rgba(40, 66, 78, 0.68);
       }
 
-      @media (max-width: 720px) {
+      @media (max-width: 920px) {
         main {
-          width: min(100vw - 20px, 520px);
+          width: min(100vw - 20px, 700px);
           padding-top: 20px;
         }
 
@@ -246,25 +288,21 @@
           grid-template-columns: 1fr;
         }
 
-        .option-head {
-          display: grid;
-          min-height: 0;
-        }
-
-        .select-button {
-          width: 100%;
-        }
-
-        .levels {
+        .status-bar,
+        .tower-table {
           grid-template-columns: 1fr;
         }
 
-        .level-frame {
+        .tower-swatch {
           border-right: 0;
           border-bottom: 1px solid rgba(40, 66, 78, 0.68);
         }
 
-        .level-frame:last-child {
+        .tower-swatch:nth-last-child(-n + 2) {
+          border-bottom: 1px solid rgba(40, 66, 78, 0.68);
+        }
+
+        .tower-swatch:last-child {
           border-bottom: 0;
         }
       }
@@ -273,15 +311,16 @@
   <body>
     <main>
       <header>
-        <h1>Tower Level Accent Mockups, Round 2</h1>
+        <h1>Tower Level Accent Mockups, Round 3</h1>
         <p class="intro">
-          Eight replacement directions for the current pip treatment. The first four map directly
-          to the requested ideas; the last four explore alternate body-bound level languages. Each
-          option shows level 1, level 3, and level 5 so density and brightness changes are visible.
+          Twelve new directions built from the two preferred ideas: fractal vertex hexes and armor
+          fang plates. Every option uses the current dark tower interior, accent-colored outline,
+          and nested hex core. Assign buttons are included so different options can be chosen per
+          tower type before implementation resumes.
         </p>
         <div class="status-bar" aria-live="polite">
-          <p>Selected direction: <strong id="selectedLabel">None yet</strong></p>
-          <button class="clear-button" type="button" id="clearSelection">Clear selection</button>
+          <div class="assignment-summary" id="assignmentSummary"></div>
+          <button class="clear-button" type="button" id="clearSelection">Clear assignments</button>
         </div>
       </header>
 
@@ -290,137 +329,133 @@
 
     <script>
       const levels = [1, 3, 5];
-      const cx = 128;
-      const cy = 126;
-      const bodyRadius = 50;
+      const center = { x: 90, y: 86 };
+      const bodyRadius = 36;
+      const towerTypes = [
+        { id: "basic", label: "Basic", accent: "#2dd4bf" },
+        { id: "laser", label: "Laser", accent: "#60a5fa" },
+        { id: "missile", label: "Missile", accent: "#f43f5e" },
+        { id: "boost", label: "Boost", accent: "#f59e0b" },
+      ];
+
       const options = [
         {
-          id: "rounded-brackets",
-          tag: "Requested: rounded corners",
-          title: "Rounded Vertex Brackets",
-          summary:
-            "Softens the tower hull with rounded corners, then adds stacked angled brackets at every vertex.",
-          note:
-            "Best fit if the tower should feel more polished and less hard-edged while still reading as a hex.",
-          render: renderRoundedBrackets,
+          id: "vertex-seed-hexes",
+          family: "Fractal option 4",
+          title: "Vertex Seed Hexes",
+          summary: "Small vertex hexes recurse into side satellites as level rises.",
+          note: "Closest to the original fractal direction, but cleaner on the new dark base.",
+          render: renderVertexSeedHexes,
         },
         {
-          id: "double-hex-rails",
-          tag: "Requested: second outline",
-          title: "Double Hex Circuit Rails",
-          summary:
-            "Adds a second inner hex outline, then uses angled connectors between the outer and inner hulls.",
-          note:
-            "Best fit if the level treatment should feel architectural and easy to implement with Pixi lines.",
-          render: renderDoubleHexRails,
+          id: "micro-honeycomb-corners",
+          family: "Fractal option 4",
+          title: "Micro Honeycomb Corners",
+          summary: "Each corner grows a compact honeycomb cluster, with max level filling the gaps.",
+          note: "Good for a tower that should feel technical and networked without becoming spiky.",
+          render: renderMicroHoneycombCorners,
         },
         {
-          id: "neon-charge",
-          tag: "Requested: brighter glow",
-          title: "Neon Charge Hull",
-          summary:
-            "Moves the level signal into the tower outline: higher levels get a brighter glow and denser corner flashes.",
-          note:
-            "Best fit if upgraded towers should be immediately visible at a glance without adding many interior marks.",
-          render: renderNeonCharge,
+          id: "radial-zoom-nodes",
+          family: "Fractal option 4",
+          title: "Radial Zoom Nodes",
+          summary: "Mini hexes march inward from every vertex, creating a visible zoom-depth ladder.",
+          note: "A strong candidate for a tower that needs an obvious level ramp at small size.",
+          render: renderRadialZoomNodes,
         },
         {
-          id: "fractal-vertex",
-          tag: "Requested: fractal hex",
-          title: "Fractal Vertex Hexes",
-          summary:
-            "Builds recursive mini-hexes from the tower vertices; each shown stage adds another zoom level.",
-          note:
-            "Best fit if the level language should feel distinctive and mathematical, but it has the highest clutter risk.",
-          preferred: true,
-          render: renderFractalVertex,
+          id: "vertex-bloom-hexlets",
+          family: "Fractal option 4",
+          title: "Vertex Bloom Hexlets",
+          summary: "Hexlets bloom around each vertex in a restrained three-stage expansion.",
+          note: "Softer than the other fractal options and less likely to read as armor.",
+          render: renderVertexBloomHexlets,
         },
         {
-          id: "armor-fangs",
-          tag: "Alternate idea",
-          title: "Armor Fang Plates",
-          summary:
-            "Treats levels as extra armor plating: vertex plates grow from small fangs into stacked corner shields.",
-          note:
-            "Good candidate when towers should look tougher as they level, with shape change doing more work than glow.",
-          preferred: true,
-          render: renderArmorFangs,
+          id: "recursive-edge-crawlers",
+          family: "Fractal option 4",
+          title: "Recursive Edge Crawlers",
+          summary: "Tiny hexes crawl from vertices along each edge, adding more edge coverage by level.",
+          note: "Works well if the level signal should hug the tower outline instead of sitting outside it.",
+          render: renderRecursiveEdgeCrawlers,
         },
         {
-          id: "contour-rings",
-          tag: "Alternate idea",
-          title: "Topographic Hex Contours",
-          summary:
-            "Uses nested contour lines inside the tower body; higher levels add more hex rings and small vertex breaks.",
-          note:
-            "This is the calmest option and should scale well on mobile because the indicator stays inside the hull.",
-          render: renderContourRings,
+          id: "orbiting-vertex-cells",
+          family: "Fractal option 4",
+          title: "Orbiting Vertex Cells",
+          summary: "Secondary cells orbit just outside the vertices and build into a small constellation.",
+          note: "Most expressive fractal option, with a little more outside-body risk at max level.",
+          render: renderOrbitingVertexCells,
         },
         {
-          id: "rune-corners",
-          tag: "Alternate idea",
-          title: "Signal Rune Corners",
-          summary:
-            "Adds angular rune-like corner glyphs that rotate around the hull and pick up amber accents at high level.",
-          note:
-            "Best fit if the tower should feel more energized without relying on a full glowing outline.",
-          render: renderRuneCorners,
+          id: "corner-fang-plates",
+          family: "Armor option 5",
+          title: "Corner Fang Plates",
+          summary: "Triangular fang plates clamp the vertices and stack inward as level rises.",
+          note: "Closest to the original armor-fang direction and very readable across colors.",
+          render: renderCornerFangPlates,
         },
         {
-          id: "circuit-traces",
-          tag: "Alternate idea",
-          title: "Split-Hull Circuit Traces",
-          summary:
-            "Draws angled circuit traces from each vertex toward the core, with more split branches as level rises.",
-          note:
-            "Strong implementation fit for Pixi line primitives; the risk is making the body look busier at max level.",
-          render: renderCircuitTraces,
+          id: "layered-shield-caps",
+          family: "Armor option 5",
+          title: "Layered Shield Caps",
+          summary: "Rounded hex-like caps sit over vertices, gaining inner shield layers over time.",
+          note: "A sturdy option for a tower that should look reinforced rather than mathematical.",
+          render: renderLayeredShieldCaps,
+        },
+        {
+          id: "split-armor-hooks",
+          family: "Armor option 5",
+          title: "Split Armor Hooks",
+          summary: "Paired hook plates bracket each vertex and multiply into a clawed max-level look.",
+          note: "Sharper and more aggressive than simple caps, but still compact.",
+          render: renderSplitArmorHooks,
+        },
+        {
+          id: "serrated-vertex-plates",
+          family: "Armor option 5",
+          title: "Serrated Vertex Plates",
+          summary: "Short angled serrations stack beside every vertex like a plated rank mark.",
+          note: "High scanability, especially if one tower type should feel weaponized.",
+          render: renderSerratedVertexPlates,
+        },
+        {
+          id: "exoskeleton-braces",
+          family: "Armor option 5",
+          title: "Exoskeleton Braces",
+          summary: "Thin braces connect the outer hull to vertex plates, building a rigid frame.",
+          note: "Good middle ground between fractal geometry and armor structure.",
+          render: renderExoskeletonBraces,
+        },
+        {
+          id: "nested-corner-shields",
+          family: "Armor option 5",
+          title: "Nested Corner Shields",
+          summary: "Inset shield outlines echo the tower hull only at the corners, then stack by level.",
+          note: "The cleanest armor option for mobile readability and future Pixi implementation.",
+          render: renderNestedCornerShields,
         },
       ];
 
-      function polar(x, y, r, degrees) {
+      function polar(origin, radius, degrees) {
         const radians = (Math.PI / 180) * degrees;
-        return { x: x + Math.cos(radians) * r, y: y + Math.sin(radians) * r };
+        return { x: origin.x + Math.cos(radians) * radius, y: origin.y + Math.sin(radians) * radius };
       }
 
-      function hexPoints(x, y, r, rotation = 0) {
-        return Array.from({ length: 6 }, (_, index) => polar(x, y, r, rotation + index * 60));
+      function hexPoints(origin, radius, rotation = -30) {
+        return Array.from({ length: 6 }, (_, index) => polar(origin, radius, rotation + index * 60));
       }
 
-      function pathFromPoints(points) {
+      function path(points) {
         return `M ${points.map((point) => `${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" L ")} Z`;
-      }
-
-      function roundedHexPath(x, y, r, corner = 8, rotation = 0) {
-        const points = hexPoints(x, y, r, rotation);
-        const edge = distance(points[0], points[1]);
-        const k = Math.min(0.38, corner / edge);
-        const inside = points.map((point, index) => lerp(point, points[(index + 5) % 6], k));
-        const outside = points.map((point, index) => lerp(point, points[(index + 1) % 6], k));
-        let d = `M ${outside[0].x.toFixed(2)} ${outside[0].y.toFixed(2)}`;
-        for (let index = 1; index < points.length; index += 1) {
-          d += ` L ${inside[index].x.toFixed(2)} ${inside[index].y.toFixed(2)}`;
-          d += ` Q ${points[index].x.toFixed(2)} ${points[index].y.toFixed(2)} ${outside[index].x.toFixed(2)} ${outside[index].y.toFixed(2)}`;
-        }
-        d += ` L ${inside[0].x.toFixed(2)} ${inside[0].y.toFixed(2)}`;
-        d += ` Q ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)} ${outside[0].x.toFixed(2)} ${outside[0].y.toFixed(2)} Z`;
-        return d;
-      }
-
-      function lerp(a, b, t) {
-        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-      }
-
-      function distance(a, b) {
-        return Math.hypot(a.x - b.x, a.y - b.y);
-      }
-
-      function sub(a, b) {
-        return { x: a.x - b.x, y: a.y - b.y };
       }
 
       function add(a, b) {
         return { x: a.x + b.x, y: a.y + b.y };
+      }
+
+      function sub(a, b) {
+        return { x: a.x - b.x, y: a.y - b.y };
       }
 
       function scale(v, amount) {
@@ -428,367 +463,366 @@
       }
 
       function unit(v) {
-        const len = Math.hypot(v.x, v.y) || 1;
-        return { x: v.x / len, y: v.y / len };
+        const length = Math.hypot(v.x, v.y) || 1;
+        return { x: v.x / length, y: v.y / length };
       }
 
       function perp(v) {
         return { x: -v.y, y: v.x };
       }
 
-      function line(a, b, color, width = 2, opacity = 1, extra = "") {
-        return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" ${extra} />`;
+      function lerp(a, b, t) {
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
       }
 
-      function poly(points, fill, stroke = "none", width = 1, opacity = 1, extra = "") {
-        return `<path d="${pathFromPoints(points)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" ${extra} />`;
+      function line(a, b, color, width = 1.5, opacity = 1) {
+        return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" />`;
       }
 
-      function hexPath(x, y, r, fill, stroke, width, opacity = 1, rotation = 0, extra = "") {
-        return `<path d="${pathFromPoints(hexPoints(x, y, r, rotation))}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" ${extra} />`;
+      function hex(origin, radius, fill, stroke, width, opacity = 1, rotation = -30) {
+        return `<path d="${path(hexPoints(origin, radius, rotation))}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" opacity="${opacity}" />`;
       }
 
-      function roundPath(x, y, r, corner, fill, stroke, width, opacity = 1, rotation = 0, extra = "") {
-        return `<path d="${roundedHexPath(x, y, r, corner, rotation)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" ${extra} />`;
+      function miniHex(origin, radius, color, width = 1.4, opacity = 0.86, fill = "rgba(5, 14, 14, 0.72)") {
+        return hex(origin, radius, fill, color, width, opacity);
       }
 
-      function densityFor(level) {
-        if (level >= 5) return 3;
-        if (level >= 3) return 2;
-        return 1;
+      function polygon(points, fill, stroke, width = 1.2, opacity = 0.9) {
+        return `<path d="${path(points)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" opacity="${opacity}" />`;
       }
 
-      function shell(id, level, body, accents, defs = "") {
+      function density(level) {
+        return level >= 5 ? 3 : level >= 3 ? 2 : 1;
+      }
+
+      function vertices(radius = bodyRadius) {
+        return hexPoints(center, radius);
+      }
+
+      function baseTower(accent) {
         return `
-          <svg viewBox="0 0 256 224" role="img" aria-label="${id} level ${level} mockup">
-            <defs>
-              <filter id="glow-${id}-${level}" x="-80%" y="-80%" width="260%" height="260%">
-                <feGaussianBlur stdDeviation="${1.2 + level * 0.4}" result="blur" />
-                <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.23 0 0 0 0 0.98 0 0 0 0 0.86 0 0 0 0.72 0" result="glow" />
-                <feMerge>
-                  <feMergeNode in="glow" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-              <linearGradient id="body-${id}-${level}" x1="70" y1="70" x2="184" y2="170" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#45f0dd" />
-                <stop offset="0.52" stop-color="#30cfbf" />
-                <stop offset="1" stop-color="#229fb3" />
-              </linearGradient>
-              ${defs}
-            </defs>
-            <rect x="0" y="0" width="256" height="224" fill="#04100f" />
-            <path d="${pathFromPoints(hexPoints(cx, cy, 78))}" fill="rgba(70, 140, 170, 0.06)" stroke="#1d5263" stroke-width="2" opacity="0.78" />
-            <path d="${pathFromPoints(hexPoints(cx, cy, 68))}" fill="none" stroke="#2e6fa7" stroke-width="2" opacity="0.32" />
-            <path d="M 36 126 L 74 126" stroke="#708c7f" stroke-width="4" opacity="0.26" />
-            <path d="M 182 126 L 220 126" stroke="#335a86" stroke-width="3" opacity="0.28" />
-            ${body}
+          ${hex(center, bodyRadius + 4, "rgba(45, 212, 191, 0.03)", accent, 1.1, 0.28)}
+          ${hex(center, bodyRadius, "#222a20", accent, 2.6, 0.96)}
+          ${hex(center, 12, "#222a20", accent, 1.7, 0.9)}
+          ${hex(center, 5.2, accent, accent, 1.1, 0.92)}
+        `;
+      }
+
+      function shell(option, tower, level, accents) {
+        return `
+          <svg viewBox="0 0 180 172" role="img" aria-label="${option.title} ${tower.label} level ${level}">
+            <rect x="0" y="0" width="180" height="172" fill="#050f0e" />
+            <path d="${path(hexPoints(center, 54))}" fill="none" stroke="#1c5263" stroke-width="1.2" opacity="0.45" />
+            <path d="M 17 86 L 46 86" stroke="#60a5fa" stroke-width="2.1" opacity="0.32" />
+            <path d="M 134 86 L 163 86" stroke="#345a86" stroke-width="1.7" opacity="0.26" />
+            ${baseTower(tower.accent)}
             ${accents}
-          </svg>`;
+          </svg>
+        `;
       }
 
-      function towerBody({ rounded = false, fill = null, stroke = "#f4fffb", strokeWidth = 5, radius = bodyRadius } = {}) {
-        const bodyFill = fill || `url(#body-current)`;
-        const path = rounded
-          ? roundedHexPath(cx, cy, radius, 11)
-          : pathFromPoints(hexPoints(cx, cy, radius));
-        return `
-          <path d="${path}" fill="${bodyFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />
-          <path d="${path}" fill="none" stroke="#052729" stroke-width="${Math.max(1, strokeWidth - 3)}" opacity="0.34" />
-          ${hexPath(cx, cy, 13, "rgba(5, 28, 31, 0.45)", "#eafff7", 3, 0.86)}
-          ${hexPath(cx, cy, 7, "none", "#6affdf", 2, 0.8)}
-        `.replaceAll("url(#body-current)", "url(#body-placeholder)");
-      }
-
-      function bodyFor(id, level, args = {}) {
-        const fill = args.fill || `url(#body-${id}-${level})`;
-        const body = towerBody({ ...args, fill });
-        return body.replaceAll("body-placeholder", `body-${id}-${level}`);
-      }
-
-      function vertexBracket(layerRadius, index, length, color, width, opacity, id, level, glow = false) {
-        const points = hexPoints(cx, cy, layerRadius);
-        const p = points[index];
-        const previous = points[(index + 5) % 6];
-        const next = points[(index + 1) % 6];
-        const inward = unit(sub({ x: cx, y: cy }, p));
-        const apex = add(p, scale(inward, 2));
-        const a = add(apex, scale(unit(sub(previous, p)), length));
-        const b = add(apex, scale(unit(sub(next, p)), length));
-        const filter = glow ? `filter="url(#glow-${id}-${level})"` : "";
-        return `${line(a, apex, color, width, opacity, filter)}${line(apex, b, color, width, opacity, filter)}`;
-      }
-
-      function renderRoundedBrackets(level, id) {
-        const layers = densityFor(level);
+      function renderVertexSeedHexes(level, tower, option) {
+        const d = density(level);
         let accents = "";
-        const colors = ["#f6fffb", "#38e0cb", "#ffc45d"];
-        const radii = [45, 36, 27];
-        for (let layer = 0; layer < layers; layer += 1) {
-          for (let index = 0; index < 6; index += 1) {
-            accents += vertexBracket(
-              radii[layer],
-              index,
-              10 - layer,
-              colors[layer],
-              3.5 - layer * 0.25,
-              0.72 + layer * 0.12,
-              id,
-              level
+        for (const [index, point] of vertices(38).entries()) {
+          accents += miniHex(point, 4.2, tower.accent, 1.2, 0.84);
+          if (d >= 2) {
+            accents += miniHex(polar(point, 7.5, index * 60 + 2), 2.6, tower.accent, 1, 0.72);
+            accents += miniHex(polar(point, 7.5, index * 60 + 58), 2.6, tower.accent, 1, 0.72);
+          }
+          if (d >= 3) {
+            accents += miniHex(polar(point, 10.5, index * 60 + 30), 2.1, "#f8fafc", 0.8, 0.58);
+          }
+        }
+        return shell(option, tower, level, accents);
+      }
+
+      function renderMicroHoneycombCorners(level, tower, option) {
+        const d = density(level);
+        let accents = "";
+        for (const [index, point] of vertices(39).entries()) {
+          const outward = unit(sub(point, center));
+          const tangent = perp(outward);
+          const cells = [point];
+          if (d >= 2) {
+            cells.push(add(point, scale(tangent, 6)), add(point, scale(tangent, -6)));
+          }
+          if (d >= 3) {
+            cells.push(add(point, scale(outward, 7)), add(add(point, scale(outward, 5)), scale(tangent, 4)), add(add(point, scale(outward, 5)), scale(tangent, -4)));
+          }
+          for (const cell of cells) {
+            accents += miniHex(cell, 2.7, tower.accent, 0.9, 0.8);
+          }
+        }
+        return shell(option, tower, level, accents);
+      }
+
+      function renderRadialZoomNodes(level, tower, option) {
+        const d = density(level);
+        let accents = "";
+        for (const point of vertices(38)) {
+          const inward = unit(sub(center, point));
+          for (let layer = 0; layer < d; layer += 1) {
+            const node = add(point, scale(inward, layer * 7));
+            accents += miniHex(node, 3.4 - layer * 0.45, layer === 2 ? "#f8fafc" : tower.accent, 1.1, 0.82 - layer * 0.06);
+          }
+          if (d >= 2) {
+            accents += line(add(point, scale(inward, 4)), add(point, scale(inward, 13 + d * 5)), tower.accent, 1.1, 0.42);
+          }
+        }
+        return shell(option, tower, level, accents);
+      }
+
+      function renderVertexBloomHexlets(level, tower, option) {
+        const d = density(level);
+        let accents = "";
+        for (const [index, point] of vertices(37).entries()) {
+          const angles = d === 1 ? [30] : d === 2 ? [12, 48] : [0, 30, 60];
+          accents += miniHex(point, 3, tower.accent, 1, 0.74);
+          for (const angle of angles) {
+            accents += miniHex(polar(point, 7 + d, index * 60 + angle), 2.2, tower.accent, 0.85, 0.62);
+          }
+        }
+        return shell(option, tower, level, accents);
+      }
+
+      function renderRecursiveEdgeCrawlers(level, tower, option) {
+        const d = density(level);
+        let accents = "";
+        const points = vertices(38);
+        for (let index = 0; index < points.length; index += 1) {
+          const current = points[index];
+          const next = points[(index + 1) % points.length];
+          for (let step = 0; step < d; step += 1) {
+            accents += miniHex(lerp(current, next, 0.12 + step * 0.13), 2.3, tower.accent, 0.9, 0.72);
+            accents += miniHex(lerp(next, current, 0.12 + step * 0.13), 2.3, tower.accent, 0.9, 0.72);
+          }
+        }
+        return shell(option, tower, level, accents);
+      }
+
+      function renderOrbitingVertexCells(level, tower, option) {
+        const d = density(level);
+        let accents = "";
+        for (const [index, point] of vertices(39).entries()) {
+          const outward = unit(sub(point, center));
+          const tangent = perp(outward);
+          accents += miniHex(add(point, scale(outward, 3)), 3.1, tower.accent, 1.1, 0.82);
+          if (d >= 2) {
+            accents += miniHex(add(add(point, scale(outward, 8)), scale(tangent, 5)), 2.4, tower.accent, 0.9, 0.7);
+            accents += miniHex(add(add(point, scale(outward, 8)), scale(tangent, -5)), 2.4, tower.accent, 0.9, 0.7);
+          }
+          if (d >= 3) {
+            accents += line(add(point, scale(outward, 3)), add(point, scale(outward, 15)), tower.accent, 1.1, 0.44);
+            accents += miniHex(add(point, scale(outward, 15)), 1.9, "#f8fafc", 0.8, 0.52);
+          }
+        }
+        return shell(option, tower, level, accents);
+      }
+
+      function renderCornerFangPlates(level, tower, option) {
+        const d = density(level);
+        let accents = "";
+        for (const point of vertices(39)) {
+          const outward = unit(sub(point, center));
+          const tangent = perp(outward);
+          for (let layer = 0; layer < d; layer += 1) {
+            const root = add(point, scale(outward, layer * 4));
+            accents += polygon(
+              [
+                add(root, scale(tangent, -7 + layer)),
+                add(root, scale(outward, 7 - layer)),
+                add(root, scale(tangent, 7 - layer)),
+                add(root, scale(outward, -5)),
+              ],
+              `color-mix(in srgb, ${tower.accent} ${30 + layer * 12}%, transparent)`,
+              tower.accent,
+              1.1,
+              0.78
             );
           }
         }
-        const body = bodyFor(id, level, { rounded: true, strokeWidth: 5 });
-        return shell(id, level, body, accents);
+        return shell(option, tower, level, accents);
       }
 
-      function renderDoubleHexRails(level, id) {
-        const layers = densityFor(level);
-        let accents = `
-          ${hexPath(cx, cy, 38, "none", "#ddfff9", 3, 0.58 + level * 0.07)}
-          ${hexPath(cx, cy, 28, "none", "#62a9ff", 2, layers >= 2 ? 0.72 : 0.24)}
-        `;
-        if (layers >= 3) {
-          accents += hexPath(cx, cy, 18, "none", "#ffc45d", 2, 0.75);
-        }
-        for (let index = 0; index < 6; index += 1) {
-          const outer = hexPoints(cx, cy, 46)[index];
-          const inner = hexPoints(cx, cy, 31)[index];
-          const normal = unit(sub(outer, { x: cx, y: cy }));
-          const tangent = perp(normal);
-          accents += line(add(outer, scale(tangent, -5)), add(inner, scale(tangent, 5)), "#f8fffb", 2.5, 0.78);
-          if (layers >= 2) {
-            accents += line(add(outer, scale(tangent, 5)), add(inner, scale(tangent, -5)), "#38e0cb", 2.2, 0.82);
-          }
-          if (layers >= 3) {
-            accents += line(add(inner, scale(tangent, -7)), add(inner, scale(tangent, 7)), "#ffc45d", 2, 0.88);
-          }
-        }
-        const body = bodyFor(id, level, { stroke: "#e8fff8", strokeWidth: 4 });
-        return shell(id, level, body, accents);
-      }
-
-      function renderNeonCharge(level, id) {
-        const layers = densityFor(level);
-        const glowOpacity = 0.24 + level * 0.12;
-        let body = `
-          ${hexPath(cx, cy, 59, "none", "#37ffe2", 3 + level * 0.45, glowOpacity, 0, `filter="url(#glow-${id}-${level})"`)}
-          ${bodyFor(id, level, { stroke: "#dffff8", strokeWidth: 3.6, fill: "rgba(38, 211, 192, 0.84)" })}
-        `;
-        if (layers >= 2) {
-          body = `${hexPath(cx, cy, 66, "none", "#6aa7ff", 2.2, 0.36, 0, `filter="url(#glow-${id}-${level})"`)}${body}`;
-        }
-        if (layers >= 3) {
-          body = `${hexPath(cx, cy, 73, "none", "#ffc45d", 1.8, 0.28, 0, `filter="url(#glow-${id}-${level})"`)}${body}`;
-        }
+      function renderLayeredShieldCaps(level, tower, option) {
+        const d = density(level);
         let accents = "";
-        const radii = [53, 61, 69];
-        for (let layer = 0; layer < layers; layer += 1) {
-          for (let index = 0; index < 6; index += 1) {
-            const normal = unit(sub(hexPoints(cx, cy, radii[layer])[index], { x: cx, y: cy }));
-            const tangent = perp(normal);
-            const middle = hexPoints(cx, cy, radii[layer])[index];
-            accents += line(
-              add(add(middle, scale(tangent, -9)), scale(normal, -3)),
-              add(add(middle, scale(tangent, 9)), scale(normal, 3)),
-              layer === 2 ? "#ffc45d" : layer === 1 ? "#6aa7ff" : "#f7fffb",
-              3 - layer * 0.35,
-              0.86,
-              `filter="url(#glow-${id}-${level})"`
-            );
+        for (const point of vertices(37)) {
+          const outward = unit(sub(point, center));
+          for (let layer = 0; layer < d; layer += 1) {
+            accents += miniHex(add(point, scale(outward, layer * 4.4)), 5.2 - layer * 0.9, tower.accent, 1.2, 0.68 - layer * 0.05, "rgba(5, 14, 14, 0.18)");
           }
         }
-        return shell(id, level, body, accents);
+        return shell(option, tower, level, accents);
       }
 
-      function renderFractalVertex(level, id) {
-        const depth = densityFor(level);
+      function renderSplitArmorHooks(level, tower, option) {
+        const d = density(level);
         let accents = "";
-        const primary = hexPoints(cx, cy, 54);
-        primary.forEach((point, index) => {
-          const angle = index * 60;
-          accents += miniHex(point, 9.5, "#dffff8", 2.1, 0.86);
-          if (depth >= 2) {
-            [-42, 0, 42].forEach((delta) => {
-              const second = polar(point.x, point.y, 12.5, angle + delta);
-              accents += miniHex(second, 5.5, "#38e0cb", 1.55, 0.76);
-              if (depth >= 3) {
-                const third = polar(second.x, second.y, 7.5, angle + delta * 0.55);
-                accents += miniHex(third, 3.1, delta === 0 ? "#ffc45d" : "#6aa7ff", 1.15, 0.8);
-                const side = polar(second.x, second.y, 7.2, angle + delta * 0.55 + 24);
-                accents += miniHex(side, 2.6, "#dffff8", 0.9, 0.55);
-              }
-            });
-          }
-        });
-        const body = `
-          ${bodyFor(id, level, { stroke: "#dffff8", strokeWidth: 4, fill: "rgba(28, 191, 178, 0.78)" })}
-          ${hexPath(cx, cy, 35, "none", "#093638", 2, 0.45)}
-        `;
-        return shell(id, level, body, accents);
-      }
-
-      function miniHex(point, radius, stroke, width, opacity) {
-        return hexPath(point.x, point.y, radius, "rgba(4, 17, 18, 0.72)", stroke, width, opacity);
-      }
-
-      function renderArmorFangs(level, id) {
-        const layers = densityFor(level);
-        let accents = "";
-        for (let layer = 0; layer < layers; layer += 1) {
-          const r = 52 + layer * 9;
-          const color = layer === 2 ? "rgba(255, 196, 93, 0.34)" : layer === 1 ? "rgba(106, 167, 255, 0.3)" : "rgba(244, 255, 251, 0.42)";
-          for (let index = 0; index < 6; index += 1) {
-            const point = hexPoints(cx, cy, r)[index];
-            const normal = unit(sub(point, { x: cx, y: cy }));
-            const tangent = perp(normal);
-            const base = add(point, scale(normal, -10));
-            const plate = [
-              add(base, scale(tangent, -13 + layer * 2)),
-              add(point, scale(normal, 8 - layer)),
-              add(base, scale(tangent, 13 - layer * 2)),
-              add(point, scale(normal, -5)),
-            ];
-            accents += poly(plate, color, layer === 2 ? "#ffc45d" : "#eafff7", 1.4, 0.92);
-            if (layer >= 1) {
-              accents += line(add(base, scale(tangent, -8)), add(point, scale(normal, 3)), "#0b1f25", 1.8, 0.5);
-              accents += line(add(point, scale(normal, 3)), add(base, scale(tangent, 8)), "#0b1f25", 1.8, 0.5);
+        for (const point of vertices(39)) {
+          const outward = unit(sub(point, center));
+          const tangent = perp(outward);
+          for (let layer = 0; layer < d; layer += 1) {
+            const root = add(point, scale(outward, layer * 3));
+            const width = 6 - layer * 0.5;
+            accents += line(add(root, scale(tangent, -width)), add(add(root, scale(outward, 6)), scale(tangent, -2)), tower.accent, 1.8, 0.8);
+            accents += line(add(root, scale(tangent, width)), add(add(root, scale(outward, 6)), scale(tangent, 2)), tower.accent, 1.8, 0.8);
+            if (layer > 0) {
+              accents += line(add(root, scale(tangent, -4)), add(root, scale(tangent, 4)), "#f8fafc", 0.9, 0.42);
             }
           }
         }
-        const body = bodyFor(id, level, { stroke: "#f4fff9", strokeWidth: 4.2, fill: "rgba(44, 205, 190, 0.9)" });
-        return shell(id, level, body, accents);
+        return shell(option, tower, level, accents);
       }
 
-      function renderContourRings(level, id) {
-        const count = level === 1 ? 2 : level === 3 ? 4 : 6;
+      function renderSerratedVertexPlates(level, tower, option) {
+        const d = density(level);
         let accents = "";
-        for (let index = 0; index < count; index += 1) {
-          const r = 43 - index * 5.8;
-          const stroke = index % 3 === 2 ? "#ffc45d" : index % 2 === 1 ? "#6aa7ff" : "#eafff7";
-          const opacity = 0.42 + index * 0.07;
-          accents += roundPath(cx, cy, r, 6, "none", stroke, 1.6, opacity);
-        }
-        for (let vertex = 0; vertex < 6; vertex += 1) {
-          for (let layer = 0; layer < densityFor(level); layer += 1) {
-            accents += vertexBracket(43 - layer * 8, vertex, 7, layer === 2 ? "#ffc45d" : "#38e0cb", 1.8, 0.62 + layer * 0.1, id, level);
+        for (const point of vertices(39)) {
+          const outward = unit(sub(point, center));
+          const tangent = perp(outward);
+          for (let layer = 0; layer < d; layer += 1) {
+            const offset = (layer - (d - 1) / 2) * 5;
+            const base = add(point, scale(tangent, offset));
+            accents += line(add(base, scale(outward, -5)), add(add(base, scale(outward, 7)), scale(tangent, 3)), tower.accent, 1.7, 0.84);
           }
         }
-        const body = bodyFor(id, level, { rounded: true, stroke: "#edfdf9", strokeWidth: 4.4, fill: "rgba(35, 186, 179, 0.82)" });
-        return shell(id, level, body, accents);
+        return shell(option, tower, level, accents);
       }
 
-      function renderRuneCorners(level, id) {
-        const layers = densityFor(level);
+      function renderExoskeletonBraces(level, tower, option) {
+        const d = density(level);
         let accents = "";
-        for (let index = 0; index < 6; index += 1) {
-          const normal = unit(sub(hexPoints(cx, cy, 47)[index], { x: cx, y: cy }));
-          const tangent = perp(normal);
-          const root = hexPoints(cx, cy, 44)[index];
-          accents += runeGlyph(root, normal, tangent, "#eafff7", 2.5, 0.76);
-          if (layers >= 2) {
-            accents += runeGlyph(add(root, scale(normal, -10)), normal, tangent, "#38e0cb", 2, 0.8);
-          }
-          if (layers >= 3) {
-            accents += runeGlyph(add(root, scale(normal, 8)), normal, tangent, "#ffc45d", 1.8, 0.86);
+        for (const point of vertices(39)) {
+          const inward = unit(sub(center, point));
+          const outward = unit(sub(point, center));
+          const tangent = perp(outward);
+          const plate = add(point, scale(outward, 3));
+          accents += miniHex(plate, 3.8, tower.accent, 1.1, 0.76, "rgba(5, 14, 14, 0.22)");
+          for (let layer = 0; layer < d; layer += 1) {
+            const source = add(plate, scale(tangent, (layer - 1) * 3));
+            accents += line(source, add(add(point, scale(inward, 9 + layer * 5)), scale(tangent, (layer - 1) * 2)), tower.accent, 1.1, 0.56);
           }
         }
-        const body = `
-          ${bodyFor(id, level, { stroke: "#f5fffb", strokeWidth: 4, fill: "rgba(32, 199, 190, 0.86)" })}
-          ${roundPath(cx, cy, 22, 5, "none", "#071b1e", 5, 0.24)}
-        `;
-        return shell(id, level, body, accents);
+        return shell(option, tower, level, accents);
       }
 
-      function runeGlyph(root, normal, tangent, color, width, opacity) {
-        const a = add(root, scale(tangent, -9));
-        const b = add(add(root, scale(tangent, 2)), scale(normal, -5));
-        const c = add(add(root, scale(tangent, 9)), scale(normal, 5));
-        const d = add(add(root, scale(tangent, -2)), scale(normal, 8));
-        return `${line(a, b, color, width, opacity)}${line(b, c, color, width, opacity)}${line(c, d, color, width, opacity)}`;
-      }
-
-      function renderCircuitTraces(level, id) {
-        const layers = densityFor(level);
+      function renderNestedCornerShields(level, tower, option) {
+        const d = density(level);
         let accents = "";
-        for (let index = 0; index < 6; index += 1) {
-          const outer = hexPoints(cx, cy, 45)[index];
-          const normal = unit(sub(outer, { x: cx, y: cy }));
-          const tangent = perp(normal);
-          const first = add(outer, scale(normal, -12));
-          const second = add(first, scale(tangent, index % 2 === 0 ? 9 : -9));
-          const third = add(second, scale(normal, -13));
-          accents += line(outer, first, "#eafff7", 2.5, 0.76);
-          accents += line(first, second, "#eafff7", 2.5, 0.76);
-          if (layers >= 2) {
-            accents += line(second, third, "#38e0cb", 2.2, 0.8);
-            accents += line(add(second, scale(tangent, -7)), add(second, scale(tangent, 7)), "#6aa7ff", 1.8, 0.62);
-          }
-          if (layers >= 3) {
-            const branchA = add(third, scale(tangent, 8));
-            const branchB = add(third, scale(tangent, -8));
-            accents += line(third, branchA, "#ffc45d", 1.9, 0.84);
-            accents += line(third, branchB, "#ffc45d", 1.9, 0.84);
-            accents += line(add(third, scale(normal, -7)), add(third, scale(normal, 7)), "#dffff8", 1.5, 0.58);
+        const points = vertices(37);
+        for (let index = 0; index < points.length; index += 1) {
+          const point = points[index];
+          const prev = points[(index + 5) % points.length];
+          const next = points[(index + 1) % points.length];
+          for (let layer = 0; layer < d; layer += 1) {
+            const k = 0.18 + layer * 0.12;
+            const a = lerp(point, prev, k);
+            const b = lerp(point, next, k);
+            const c = lerp(point, center, 0.12 + layer * 0.09);
+            accents += line(a, c, tower.accent, 1.6 - layer * 0.1, 0.78 - layer * 0.05);
+            accents += line(c, b, tower.accent, 1.6 - layer * 0.1, 0.78 - layer * 0.05);
           }
         }
-        const body = bodyFor(id, level, { stroke: "#f0fff9", strokeWidth: 4, fill: "rgba(33, 196, 188, 0.84)" });
-        return shell(id, level, body, accents);
+        return shell(option, tower, level, accents);
       }
 
       function renderOption(option, index) {
-        const levelFrames = levels
-          .map(
-            (level) => `
-              <div class="level-frame">
-                <div class="level-label"><span>Level ${level}</span><span>${level}/5</span></div>
-                ${option.render(level, option.id)}
+        const towerRows = towerTypes
+          .map((tower) => {
+            const cells = levels
+              .map(
+                (level) => `
+                  <div class="level-cell">
+                    <div class="level-tag">L${level}</div>
+                    ${option.render(level, tower, option)}
+                  </div>
+                `
+              )
+              .join("");
+            return `
+              <div class="tower-swatch">
+                <div class="tower-label"><span>${tower.label}</span><span style="color:${tower.accent}">level</span></div>
+                <div class="level-strip">${cells}</div>
               </div>
-            `
+            `;
+          })
+          .join("");
+
+        const buttons = towerTypes
+          .map(
+            (tower) => `<button class="assign-button" type="button" data-option="${option.id}" data-tower="${tower.id}">Use for ${tower.label}</button>`
           )
           .join("");
+
         return `
-          <article class="option ${option.preferred ? "is-preferred" : ""}" data-option-id="${option.id}">
+          <article class="option" data-option-id="${option.id}">
             <div class="option-head">
-              <div class="title-block">
-                <p class="eyebrow">${String(index + 1).padStart(2, "0")} / ${option.tag}</p>
-                ${option.preferred ? '<span class="preferred-badge">Preferred for now</span>' : ""}
-                <h2>${option.title}</h2>
-                <p class="summary">${option.summary}</p>
+              <div class="title-row">
+                <div class="title-block">
+                  <p class="eyebrow">${String(index + 1).padStart(2, "0")} / Candidate</p>
+                  <span class="family">${option.family}</span>
+                  <h2>${option.title}</h2>
+                  <p class="summary">${option.summary}</p>
+                </div>
               </div>
-              <button class="select-button" type="button" data-select="${option.id}">Select</button>
+              <div class="assignments">${buttons}</div>
             </div>
-            <div class="levels">${levelFrames}</div>
+            <div class="tower-table">${towerRows}</div>
             <p class="notes">${option.note}</p>
           </article>
         `;
       }
 
-      function updateSelection(id) {
-        const option = options.find((candidate) => candidate.id === id);
-        document.querySelectorAll(".option").forEach((element) => {
-          element.classList.toggle("is-selected", element.dataset.optionId === id);
+      function readAssignments() {
+        try {
+          return JSON.parse(window.localStorage.getItem("towerAccentMockupRound3") || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function writeAssignments(assignments) {
+        window.localStorage.setItem("towerAccentMockupRound3", JSON.stringify(assignments));
+      }
+
+      function updateAssignments() {
+        const assignments = readAssignments();
+        document.querySelectorAll(".assign-button").forEach((button) => {
+          button.classList.toggle("is-selected", assignments[button.dataset.tower] === button.dataset.option);
         });
-        document.querySelectorAll(".select-button").forEach((button) => {
-          button.textContent = button.dataset.select === id ? "Selected" : "Select";
-        });
-        document.getElementById("selectedLabel").textContent = option ? option.title : "None yet";
+        const summary = towerTypes
+          .map((tower) => {
+            const option = options.find((candidate) => candidate.id === assignments[tower.id]);
+            return `<span><strong style="color:${tower.accent}">${tower.label}:</strong> ${option ? option.title : "none"}</span>`;
+          })
+          .join("");
+        document.getElementById("assignmentSummary").innerHTML = summary;
       }
 
       document.getElementById("mockupGrid").innerHTML = options.map(renderOption).join("");
-      updateSelection(window.localStorage.getItem("towerAccentMockupRound2"));
+      updateAssignments();
 
       document.addEventListener("click", (event) => {
-        const selectButton = event.target.closest("[data-select]");
-        if (selectButton) {
-          window.localStorage.setItem("towerAccentMockupRound2", selectButton.dataset.select);
-          updateSelection(selectButton.dataset.select);
+        const button = event.target.closest(".assign-button");
+        if (!button) {
+          return;
         }
+
+        const assignments = readAssignments();
+        if (assignments[button.dataset.tower] === button.dataset.option) {
+          delete assignments[button.dataset.tower];
+        } else {
+          assignments[button.dataset.tower] = button.dataset.option;
+        }
+        writeAssignments(assignments);
+        updateAssignments();
       });
 
       document.getElementById("clearSelection").addEventListener("click", () => {
-        window.localStorage.removeItem("towerAccentMockupRound2");
-        updateSelection(null);
+        window.localStorage.removeItem("towerAccentMockupRound3");
+        updateAssignments();
       });
     </script>
   </body>

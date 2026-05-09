@@ -169,7 +169,7 @@ import {
 import {
   drawTowerBody,
   drawTowerGhost,
-  drawTowerLevelPips
+  drawTowerLevelAccents
 } from "../src/frontend/towerRenderer.js";
 import { ParticleEffectRenderer } from "../src/frontend/particleEffectRenderer.js";
 
@@ -319,28 +319,56 @@ describe("board renderer", () => {
     }
   });
 
-  it("draws one body pip per visible tower level and subdues wall markers", () => {
+  it("draws selected tower-specific level accents by visible level density", () => {
     const center = { x: 100, y: 120 };
     const tileRadius = 40;
 
-    for (const level of [1, 3, 5]) {
-      const graphics = new pixi.FakeGraphics();
+    const basicLevelOne = new pixi.FakeGraphics();
+    const basicLevelTwo = new pixi.FakeGraphics();
+    const basicLevelThree = new pixi.FakeGraphics();
+    const basicLevelFour = new pixi.FakeGraphics();
+    const basicLevelFive = new pixi.FakeGraphics();
 
-      drawTowerLevelPips(graphics as never, makeTowerBody("bullet", { level }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelOne as never, makeTowerBody("bullet", { level: 1 }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelTwo as never, makeTowerBody("bullet", { level: 2 }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelThree as never, makeTowerBody("bullet", { level: 3 }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelFour as never, makeTowerBody("bullet", { level: 4 }), center, tileRadius);
+    drawTowerLevelAccents(basicLevelFive as never, makeTowerBody("bullet", { level: 5 }), center, tileRadius);
 
-      expect(getFillOptions(graphics.calls).filter((options) => options.color === COLORS.text)).toHaveLength(level);
+    expect(countCalls(basicLevelOne.calls, "poly")).toBe(6);
+    expect(countCalls(basicLevelTwo.calls, "poly")).toBe(12);
+    expect(countCalls(basicLevelThree.calls, "poly")).toBe(18);
+    expect(countCalls(basicLevelFour.calls, "poly")).toBe(24);
+    expect(countCalls(basicLevelFive.calls, "poly")).toBe(30);
+    expect(getFillOptions(basicLevelOne.calls)).toEqual(
+      Array.from({ length: 6 }, () => ({ color: COLORS.command, alpha: 0.82 }))
+    );
+    expect(maxVisualExtent(basicLevelFive.calls, center)).toBeLessThanOrEqual(tileRadius + 0.001);
+
+    for (const level of [1, 2, 3, 4, 5]) {
+      const laserGraphics = new pixi.FakeGraphics();
+      drawTowerLevelAccents(laserGraphics as never, makeTowerBody("laser", { level }), center, tileRadius);
+      expect(getFillOptions(laserGraphics.calls).filter((options) => options.color === COLORS.path)).toHaveLength(level * 6);
+
+      const missileGraphics = new pixi.FakeGraphics();
+      drawTowerLevelAccents(missileGraphics as never, makeTowerBody("missile", { level }), center, tileRadius);
+      expect(countCalls(missileGraphics.calls, "lineTo")).toBe(level * 12);
+
+      const boostGraphics = new pixi.FakeGraphics();
+      drawTowerLevelAccents(boostGraphics as never, makeTowerBody("boost", { level }), center, tileRadius);
+      expect(getStrokeOptions(boostGraphics.calls).filter((options) => options.color === COLORS.projectile)).toHaveLength(level * 12);
+
+      if (level === 5) {
+        expect(maxVisualExtent(laserGraphics.calls, center)).toBeLessThan(tileRadius);
+      }
     }
 
     const wallGraphics = new pixi.FakeGraphics();
-    drawTowerLevelPips(wallGraphics as never, makeTowerBody("wall"), center, tileRadius);
-    expect(getFillOptions(wallGraphics.calls)).toEqual([{ color: COLORS.textMuted, alpha: 0.74 }]);
-
-    const clampedGraphics = new pixi.FakeGraphics();
-    drawTowerLevelPips(clampedGraphics as never, makeTowerBody("bullet", { level: 9, maxLevel: 5 }), center, tileRadius);
-    expect(getFillOptions(clampedGraphics.calls).filter((options) => options.color === COLORS.text)).toHaveLength(5);
+    drawTowerLevelAccents(wallGraphics as never, makeTowerBody("wall"), center, tileRadius);
+    expect(wallGraphics.calls).toHaveLength(0);
 
     const emptyGraphics = new pixi.FakeGraphics();
-    drawTowerLevelPips(emptyGraphics as never, makeTowerBody("bullet", { level: 0 }), center, tileRadius);
+    drawTowerLevelAccents(emptyGraphics as never, makeTowerBody("bullet", { level: 0 }), center, tileRadius);
     expect(getFillOptions(emptyGraphics.calls)).toHaveLength(0);
   });
 
@@ -618,6 +646,10 @@ function getFillOptions(calls: Array<{ name: string; args: unknown[] }>): Array<
 /** Extracts stroke style arguments so tests can assert tower outline accents. */
 function getStrokeOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number }> {
   return calls.filter((call) => call.name === "stroke").map((call) => call.args[0] as { color: number; alpha?: number });
+}
+
+function countCalls(calls: Array<{ name: string; args: unknown[] }>, name: string): number {
+  return calls.filter((call) => call.name === name).length;
 }
 
 function getExpectedTowerAccentColor(attackKind: Exclude<RunSnapshot["towers"][number]["attackKind"], "wall">): number {

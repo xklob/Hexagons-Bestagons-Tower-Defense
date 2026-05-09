@@ -1,21 +1,30 @@
-# Tower Level Accent Mockups - Round 2
+# Tower Level Accent Mockups - Round 3
 
-Open `index.html` in a browser to review and select one of the eight revised design directions. This round replaces the first mockup set after the angled-mark treatment looked too random and too similar across options.
+Open `index.html` in a browser to review and assign one of the twelve revised level-accent directions per tower type.
 
-## Requested Ideas
+This round assumes the current regular-tower base: dark board-colored interior, accent-colored outer hex outline, and accent-colored nested core hexes. The options stay close to the two preferred Round 2 directions:
 
-1. **Rounded Vertex Brackets** - rounds the tower hull corners and stacks angled brackets at every vertex as the tower levels up.
-2. **Double Hex Circuit Rails** - adds a second inner hex outline and level-dependent angled connectors between the outer and inner outlines.
-3. **Neon Charge Hull** - makes the hex outline progressively brighter and glowier, with denser corner flashes at higher level.
-4. **Fractal Vertex Hexes** - grows recursive mini-hexes from the vertices; level 1, 3, and 5 each add another visual zoom stage.
+- Round 2 Option 4, **Fractal Vertex Hexes**
+- Round 2 Option 5, **Armor Fang Plates**
 
-## Additional Ideas
+## Fractal-Leaning Variants
 
-5. **Armor Fang Plates** - turns levels into stacked corner armor plates around each vertex.
-6. **Topographic Hex Contours** - uses nested contour rings inside the tower body, with small vertex breaks for density.
-7. **Signal Rune Corners** - adds angular rune-like corner glyphs that become denser and pick up amber high-level accents.
-8. **Split-Hull Circuit Traces** - draws angled circuit traces from vertices toward the tower core, adding split branches by level.
+1. **Vertex Seed Hexes** - small vertex hexes recurse into side satellites as level rises.
+2. **Micro Honeycomb Corners** - every corner grows a compact honeycomb cluster.
+3. **Radial Zoom Nodes** - mini hexes march inward from each vertex, making level depth explicit.
+4. **Vertex Bloom Hexlets** - hexlets bloom around vertices in a softer fractal expansion.
+5. **Recursive Edge Crawlers** - tiny hexes crawl from vertices along each edge.
+6. **Orbiting Vertex Cells** - secondary cells orbit outside each vertex in a small constellation.
 
-## Recommendation
+## Armor-Leaning Variants
 
-Current user favorites are Option 4, **Fractal Vertex Hexes**, and Option 5, **Armor Fang Plates**. No final direction is selected yet; the next mockup round should apply the new dark regular-tower body before comparing these candidates again.
+7. **Corner Fang Plates** - triangular fang plates clamp the vertices and stack inward.
+8. **Layered Shield Caps** - hex-like caps sit over vertices and gain inner shield layers.
+9. **Split Armor Hooks** - paired hook plates bracket each vertex.
+10. **Serrated Vertex Plates** - short angled serrations stack beside every vertex.
+11. **Exoskeleton Braces** - thin braces connect the outer hull to vertex plates.
+12. **Nested Corner Shields** - inset shield outlines echo the tower hull at the corners.
+
+## Selection Notes
+
+The picker includes assignment buttons for Basic, Laser, Missile, and Boost so each tower type can use a different option. The current selections are Basic = Round 2 Option 4, Laser = Round 2 Option 5, and Missile = Round 3 Option 12. Boost remains open and currently uses a gold Nested Corner Shields fallback in runtime.
