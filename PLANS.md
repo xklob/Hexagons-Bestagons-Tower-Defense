@@ -28,6 +28,8 @@ When implementing an executable specification (ExecPlan), do not prompt the user
 
 When discussing an executable specification (ExecPlan), record decisions in a log in the spec for posterity; it should be unambiguously clear why any change to the specification was made. ExecPlans are living documents, and it should always be possible to restart from _only_ the ExecPlan and no other work.
 
+When sizing an ExecPlan, do not start from a standard number of milestones or `Progress` checkboxes. The plan structure must be proportional to the work. Small, narrow changes should stay compact. Larger projects should gain more milestones and more progress items as they add independent user-visible slices, subsystem boundaries, validation types, design decisions, migration steps, browser evidence, approval gates, or rollback risks. Do not pad a small plan to look substantial, and do not compress a complex plan into a familiar checklist length.
+
 When researching a design with challenging requirements or significant unknowns, use milestones to implement proof of concepts, "toy implementations", etc., that allow validating whether the user's proposal is feasible. Read the source code of libraries by finding or acquiring them, research deeply, and include prototypes to guide a fuller implementation.
 
 ## Requirements
@@ -53,7 +55,7 @@ Format and envelope are simple and strict. Each ExecPlan must be one single fenc
 
 When writing an ExecPlan to a Markdown (.md) file where the content of the file *is only* the single ExecPlan, you should omit the triple backticks. The default on-disk location for such files is `plans/NN-plan_name.md`, with the sequence number appearing only in the filename.
 
-Write in plain prose. Prefer sentences over lists. Avoid checklists, tables, and long enumerations unless brevity would obscure meaning. Checklists are permitted only in the `Progress` section, where they are mandatory. Narrative sections must remain prose-first.
+Write in plain prose. Prefer sentences over lists. Avoid checklists, tables, and long enumerations unless brevity would obscure meaning. Checklists are permitted only in the `Progress` section, where they are mandatory. Narrative sections must remain prose-first. The `Progress` checklist must reflect the actual handoff-worthy steps for this specific plan; its length is not fixed. Add items when complexity creates distinct states that a future contributor must understand, split items when part of a task is done and part remains, and remove or merge items that only exist to hit a habitual count.
 
 ## Guidelines
 
@@ -81,9 +83,15 @@ Capture evidence. When your steps produce terminal output, short diffs, or logs,
 
 ## Milestones
 
-Milestones are narrative, not bureaucracy. If you break the work into milestones, introduce each with a brief paragraph that describes the scope, what will exist at the end of the milestone that did not exist before, the commands to run, and the acceptance you expect to observe. Keep it readable as a story: goal, work, result, proof. Progress and milestones are distinct: milestones tell the story, progress tracks granular work. Both must exist. Never abbreviate a milestone merely for the sake of brevity, do not leave out details that could be crucial to a future implementation.
+Milestones are narrative, not bureaucracy. Every ExecPlan must include milestones, and their number must be chosen from the work itself rather than from a template. Do not target ten milestones, avoid any other fixed count, and do not copy the shape of a previous plan unless the current work has the same scope and risk.
+
+Start by identifying independently verifiable outcomes: discovery or design decisions, prototype spikes, baseline evidence, backend behavior, frontend behavior, authored content, docs, tests, visual validation, migration or cleanup, and release or rollback work. A narrow change may need only a short sequence. A complex project that crosses more subsystems, user workflows, evidence types, or uncertainty should have more milestones, because each milestone should give the next contributor a concrete point where they can run commands, inspect artifacts, and decide whether the plan is still on track.
+
+Introduce each milestone with a brief paragraph that describes the scope, what will exist at the end of the milestone that did not exist before, the commands to run, and the acceptance you expect to observe. Keep it readable as a story: goal, work, result, proof. Progress and milestones are distinct: milestones tell the story, progress tracks granular work. Both must exist. Never abbreviate a milestone merely for the sake of brevity, do not leave out details that could be crucial to a future implementation.
 
 Each milestone must be independently verifiable and incrementally implement the overall goal of the execution plan.
+
+Split a milestone when it contains unrelated deliverables, spans different owners or modules that can be validated separately, hides a risky decision, or would leave too much ambiguous state for a future handoff. Combine adjacent milestones when neither one can be verified without the other or when the split only adds ceremony. Revisit the milestone structure whenever discoveries change the scope.
 
 ## Living plans and design decisions
 
@@ -123,6 +131,8 @@ Prefer additive code changes followed by subtractions that keep tests passing. P
 
     Use timestamps to measure rates of progress.
 
+    Do not use a fixed number of checkboxes. Scale this list to the real work, adding more items as the plan gains more subsystems, evidence gates, approvals, or handoff points.
+
     ## Surprises & Discoveries
 
     Document unexpected behaviors, bugs, optimizations, or insights discovered during implementation. Provide concise evidence.
@@ -145,6 +155,10 @@ Prefer additive code changes followed by subtractions that keep tests passing. P
     ## Context and Orientation
 
     Describe the current state relevant to this task as if the reader knows nothing. Name the key files and modules by full path. Define any non-obvious term you will use. Do not refer to prior plans. If `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, `CODESTYLE.md`, or another root-level `ALLCAPS.md` file constrains this work, summarize the relevant guidance here and cite their repository-relative paths.
+
+    ## Milestones
+
+    Describe the scope-driven milestones for this plan. Use as many as the work needs and no more. Each milestone must be independently verifiable, must state what new capability or evidence exists at the end, and must grow out of this plan's actual complexity rather than a default checklist size.
 
     ## Plan of Work
 
