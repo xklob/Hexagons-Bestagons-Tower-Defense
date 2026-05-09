@@ -253,7 +253,31 @@ function unconditionalImportPreludeHref(prelude) {
  * Detects @import qualifiers that depend on target media or feature support.
  */
 function isConditionalImportQualifier(node) {
-  return node.type === "MediaQueryList" || (node.type === "Function" && node.name.toLowerCase() === "supports");
+  if (node.type === "MediaQueryList") {
+    return !mediaQueryListIncludesAlwaysActiveQuery(node);
+  }
+
+  return node.type === "Function" && node.name.toLowerCase() === "supports";
+}
+
+/**
+ * Returns true when a media list contains an unrestricted `all` query.
+ */
+function mediaQueryListIncludesAlwaysActiveQuery(mediaQueryList) {
+  let includesAlwaysActiveQuery = false;
+
+  mediaQueryList.children.forEach((query) => {
+    if (
+      query.type === "MediaQuery" &&
+      query.mediaType?.toLowerCase() === "all" &&
+      !query.condition &&
+      query.modifier?.toLowerCase() !== "not"
+    ) {
+      includesAlwaysActiveQuery = true;
+    }
+  });
+
+  return includesAlwaysActiveQuery;
 }
 
 /**

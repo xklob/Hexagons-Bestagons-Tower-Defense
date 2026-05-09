@@ -145,6 +145,8 @@ test("reference style extraction ignores conditional local CSS imports", async (
 
   await fs.writeFile(cssPath, [
     "@import \"./base.css\";",
+    "@import url(\"./all.css\") all;",
+    "@import url(\"./all-and.css\") all and (min-width: 900px);",
     "@import url(\"./layer.css\") layer(reference);",
     "@import url(\"./print.css\") print;",
     "@import url(\"./wide.css\") screen and (min-width: 900px);",
@@ -152,6 +154,8 @@ test("reference style extraction ignores conditional local CSS imports", async (
     ".shell { color: #111111; }",
   ].join("\n"));
   await fs.writeFile(path.join(tempDir, "base.css"), ".shell { color: #224466; gap: 10px; }");
+  await fs.writeFile(path.join(tempDir, "all.css"), ".shell { color: #00aa55; }");
+  await fs.writeFile(path.join(tempDir, "all-and.css"), ".shell { color: #ee0000; }");
   await fs.writeFile(path.join(tempDir, "layer.css"), ".shell { background: #336699; }");
   await fs.writeFile(path.join(tempDir, "print.css"), ".shell { color: #ff00ff; font-family: PrintOnly, serif; }");
   await fs.writeFile(path.join(tempDir, "wide.css"), ".shell { color: #123abc; }");
@@ -163,7 +167,9 @@ test("reference style extraction ignores conditional local CSS imports", async (
 
   assert.ok(style.colors.includes("#111111"));
   assert.ok(style.colors.includes("#224466"));
+  assert.ok(style.colors.includes("#00aa55"));
   assert.ok(style.colors.includes("#336699"));
+  assert.ok(!style.colors.includes("#ee0000"));
   assert.ok(!style.colors.includes("#ff00ff"));
   assert.ok(!style.colors.includes("#123abc"));
   assert.ok(!style.colors.includes("#fedcba"));
