@@ -21,6 +21,7 @@ import {
   createResource,
   createSectionTabs,
   createSelectedSection,
+  createSettingsMenu,
   createStatsGrid,
   createStatusChip,
   createStatusGrid,
@@ -125,6 +126,16 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
     if (action === "pause") {
       this.callbacks.togglePause();
+      return;
+    }
+
+    if (action === "settings-menu") {
+      this.callbacks.toggleSettingsMenu();
+      return;
+    }
+
+    if (action === "fps-toggle") {
+      this.callbacks.toggleFpsIndicator();
       return;
     }
 
@@ -296,10 +307,13 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
   /** Renders the desktop header and run controls. */
   private renderTopRail(viewModel: CommandShellViewModel): void {
+    const fpsLabel = viewModel.settings.showFps ? viewModel.settings.fpsLabel : null;
+
     this.topRail.replaceChildren(
-      createBrandLockup(),
+      createBrandLockup(fpsLabel),
       element("div", "top-actions", [
         createStatusChip("Status", viewModel.status.runStatus),
+        createIconButton("Settings", "settings-menu", "icon-settings-gear", true, viewModel.settings.menuOpen),
         createIconButton(
           viewModel.status.pausedLabel,
           "pause",
@@ -307,7 +321,8 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
           viewModel.status.pauseEnabled,
           viewModel.status.pausedLabel === "Resume"
         ),
-        createIconButton("Reset", "reset", "icon-reset", true)
+        createIconButton("Reset", "reset", "icon-reset", true),
+        ...(viewModel.settings.menuOpen ? [createSettingsMenu(viewModel.settings)] : [])
       ])
     );
   }

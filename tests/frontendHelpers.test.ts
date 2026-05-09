@@ -319,6 +319,7 @@ function makeCommandShellState(
     placedTower,
     selectedTowerType,
     latestNotice: "Ready",
+    settings: { menuOpen: false, showFps: false, fpsLabel: "FPS --" },
     setup: setupController.getViewState(snapshot)
   };
 }

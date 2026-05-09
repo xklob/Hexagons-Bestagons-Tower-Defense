@@ -24,6 +24,7 @@ import { MAX_FRAME_CATCHUP_SECONDS } from "./constants.js";
 import { getCanvasPoint } from "./dom.js";
 import { formatNotice } from "./commandShellFormatters.js";
 import { CampaignController } from "./campaignController.js";
+import { FrontendSettingsController } from "./frontendSettingsController.js";
 import { GameplayCommandActions } from "./gameplayCommandActions.js";
 import { getTileScreenPoint } from "./frontendTestState.js";
 import { findTileAtPoint, type BoardLayout } from "./lib.js";
@@ -43,6 +44,7 @@ import type { ActiveRunSource, FrontendGameAppTestState, FrontendScreen, SetupSe
 export class FrontendGameApp {
   private readonly setupController = new SetupController();
   private readonly campaignController = new CampaignController();
+  private readonly settingsController = new FrontendSettingsController();
   private readonly setupActions = new SetupAppActions({
     setupController: this.setupController,
     getSnapshot: () => this.snapshot,
@@ -94,6 +96,14 @@ export class FrontendGameApp {
     this.boardRenderer = new BoardRenderer(app.stage, app.screen);
     this.commandShell = new CommandShell(shellRoot, {
       togglePause: () => this.togglePause(),
+      toggleSettingsMenu: () => {
+        this.settingsController.toggleMenu();
+        this.render();
+      },
+      toggleFpsIndicator: () => {
+        this.settingsController.toggleFpsIndicator();
+        this.render();
+      },
       resetRun: () => this.resetRun(),
       retryRun: () => this.retryRun(),
       startNextCampaignLevel: () => this.startNextCampaignLevel(),
@@ -172,6 +182,7 @@ export class FrontendGameApp {
       screen: this.activeScreen,
       selectedTileId: this.selectedTileId,
       latestNotice: this.latestNotice,
+      settings: this.settingsController.readViewState(),
       setup: this.setupController.getViewState(this.snapshot),
       campaign: this.campaignController.getViewState()
     };
@@ -221,6 +232,7 @@ export class FrontendGameApp {
       placedTower,
       selectedTowerType: this.selectedTowerType,
       latestNotice: this.latestNotice,
+      settings: this.settingsController.readViewState(),
       setup: this.setupController.getViewState(this.snapshot),
       campaign: this.campaignController.getViewState()
     };
@@ -289,6 +301,8 @@ export class FrontendGameApp {
 
   /** Advances the backend through fixed ticks when the browser loop should run. */
   private handleTick(deltaMS: number): void {
+    this.settingsController.recordFrame(deltaMS);
+
     if (this.activeScreen === "setup" || this.paused || !shouldAutoAdvance(this.snapshot)) {
       return;
     }
@@ -499,6 +513,7 @@ export class FrontendGameApp {
     this.selectedTileId = null;
     this.paused = false;
     this.accumulator = 0;
+    this.settingsController.closeMenu();
   }
 
   private rebuildSetupPreview(): void {

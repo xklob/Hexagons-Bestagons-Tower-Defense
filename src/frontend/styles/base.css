@@ -115,6 +115,17 @@ button:disabled {
   text-transform: uppercase;
 }
 
+.brand-copy,
+.brand-title-row {
+  min-width: 0;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+
 .brand-lockup strong,
 .selected-title h1,
 .section-heading,
@@ -134,6 +145,7 @@ button:disabled {
 
 .brand-lockup strong {
   display: block;
+  min-width: 0;
   overflow: hidden;
   color: var(--text);
   font-size: 13px;
@@ -142,12 +154,25 @@ button:disabled {
   white-space: nowrap;
 }
 
-.brand-lockup span:last-child {
+.brand-subtitle {
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
   font-size: 10px;
   letter-spacing: 0.16em;
+}
+
+.fps-readout {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid rgba(0, 219, 233, 0.34);
+  background: rgba(0, 219, 233, 0.08);
+  color: var(--cyan-strong);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .rail-marker {
@@ -158,6 +183,7 @@ button:disabled {
 }
 
 .top-actions {
+  position: relative;
   justify-content: flex-end;
   gap: var(--gap-2);
   padding: 0 var(--gap-4);

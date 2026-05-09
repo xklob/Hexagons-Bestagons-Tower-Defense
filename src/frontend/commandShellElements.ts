@@ -13,6 +13,7 @@ import type {
   CommandShellTowerCard,
   CommandShellViewModel,
   EditorTool,
+  FrontendSettingsViewState,
   SetupMode
 } from "./types.js";
 
@@ -21,11 +22,16 @@ const SETUP_MODES: SetupMode[] = ["generated", "authored", "edit"];
 export const MAP_SHAPES: MapShape[] = ["spiral", "hexagon", "square"];
 export const EDITOR_TOOLS: EditorTool[] = ["add", "erase", "entrance", "goal", "buildable"];
 
-/** Creates the app brand mark. */
-export function createBrandLockup(): HTMLElement {
+/** Creates the app brand mark with an optional browser FPS readout. */
+export function createBrandLockup(fpsLabel: string | null = null): HTMLElement {
   return element("div", "brand-lockup", [
     element("span", "rail-marker"),
-    element("div", "", [createText("strong", "HexagonsBestagons")])
+    element("div", "brand-copy", [
+      element("div", "brand-title-row", [
+        createText("strong", "HexagonsBestagons"),
+        ...(fpsLabel ? [createText("span", fpsLabel, "fps-readout")] : [])
+      ])
+    ])
   ]);
 }
 
@@ -132,6 +138,25 @@ export function createResource(label: string, value: string): HTMLElement {
 
 export function createStatusChip(label: string, value: string): HTMLElement {
   return element("span", "status-chip", [document.createTextNode(`${label} `), createText("strong", value)]);
+}
+
+/** Creates the compact settings menu anchored to the gameplay top rail. */
+export function createSettingsMenu(settings: FrontendSettingsViewState): HTMLElement {
+  const toggle = createButton(`settings-toggle${settings.showFps ? " is-active" : ""}`, "Show FPS", "fps-toggle", true, settings.showFps, {}, [
+    element("span", "settings-toggle-copy", [
+      createText("strong", "Show FPS"),
+      createText("em", "Achieved browser framerate")
+    ]),
+    element("span", "toggle-track", [element("span", "toggle-thumb")])
+  ]);
+
+  toggle.setAttribute("role", "switch");
+  toggle.setAttribute("aria-checked", settings.showFps ? "true" : "false");
+
+  return element("section", "settings-popover", [
+    createHeading("Settings", settings.showFps ? settings.fpsLabel : "Display"),
+    toggle
+  ]);
 }
 
 export function createActionButton(action: { id: string; label: string; enabled: boolean; variant: string; targetTowerType?: RegularTowerTypeId }): HTMLElement {

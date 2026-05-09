@@ -76,9 +76,18 @@ export interface CampaignViewState {
   progressLabel: string;
 }
 
+/** Browser-only display settings rendered by the gameplay command shell. */
+export interface FrontendSettingsViewState {
+  menuOpen: boolean;
+  showFps: boolean;
+  fpsLabel: string;
+}
+
 /** DOM command-shell callbacks that submit user intent back to `FrontendGameApp`. */
 export interface CommandShellCallbacks {
   togglePause(): void;
+  toggleSettingsMenu(): void;
+  toggleFpsIndicator(): void;
   resetRun(): void;
   retryRun(): void;
   startNextCampaignLevel(): void;
@@ -124,6 +133,7 @@ export interface FrontendGameAppTestState {
   screen: FrontendScreen;
   selectedTileId: TileId | null;
   latestNotice: string;
+  settings: FrontendSettingsViewState;
   setup: SetupViewState;
   campaign: CampaignViewState;
 }
@@ -137,6 +147,7 @@ export interface CommandShellRenderState {
   placedTower: RunSnapshot["towers"][number] | undefined;
   selectedTowerType: TowerTypeId;
   latestNotice: string;
+  settings: FrontendSettingsViewState;
   setup: SetupViewState;
   campaign?: CampaignViewState;
 }
@@ -219,6 +230,7 @@ export interface CommandShellViewModel {
     notice: string;
     pauseEnabled: boolean;
   };
+  settings: FrontendSettingsViewState;
   selected: {
     kind: "none" | "tile" | "tower";
     eyebrow: string;

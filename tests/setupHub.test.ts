@@ -230,6 +230,7 @@ function makeRenderState(controller: RunController, setupOverrides: Partial<Setu
     placedTower: undefined,
     selectedTowerType: "basic",
     latestNotice: "Ready",
+    settings: { menuOpen: false, showFps: false, fpsLabel: "FPS --" },
     setup: {
       ...baseSetup,
       ...setupOverrides

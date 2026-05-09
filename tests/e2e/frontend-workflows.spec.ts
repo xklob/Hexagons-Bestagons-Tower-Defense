@@ -117,6 +117,13 @@ test("start, pause, resume, and reset are observable active-run workflows", asyn
   await expect(page.locator("#build-tray button[data-action='reset']")).toHaveCount(0);
   await expect(page.locator("#detail-rail button[data-action='setup-mode']:visible")).toHaveCount(0);
 
+  await clickAction(page, "settings-menu");
+  await expect(page.locator(".settings-popover:visible")).toContainText("Show FPS");
+  await clickAction(page, "fps-toggle");
+  await expect.poll(async () => (await readState(page)).settings.showFps).toBe(true);
+  await page.waitForTimeout(120);
+  await expect(page.locator(".brand-lockup:visible")).toContainText(/FPS \d+/);
+
   await clickAction(page, "pause");
   await expect.poll(async () => (await readState(page)).paused).toBe(true);
   await expect(page.locator(".status-chip:visible").filter({ hasText: "Status" }).first()).toContainText("Paused");

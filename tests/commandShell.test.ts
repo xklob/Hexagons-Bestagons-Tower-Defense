@@ -48,6 +48,36 @@ describe("command shell DOM routes", () => {
     shell.destroy();
   });
 
+  it("routes settings menu actions and renders the FPS readout beside the title", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+    const renderState = makeRenderState(controller, null, "basic");
+
+    shell.render(renderState);
+    click("button[data-action='settings-menu']");
+    expect(callbacks.toggleSettingsMenu).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".brand-lockup")?.textContent).not.toContain("FPS");
+
+    shell.render({
+      ...renderState,
+      settings: { menuOpen: true, showFps: false, fpsLabel: "FPS 58" }
+    });
+    expect(document.querySelector(".settings-popover")?.textContent).toContain("Settings");
+    click("button[data-action='fps-toggle']");
+    expect(callbacks.toggleFpsIndicator).toHaveBeenCalledTimes(1);
+
+    shell.render({
+      ...renderState,
+      settings: { menuOpen: true, showFps: true, fpsLabel: "FPS 58" }
+    });
+    expect(document.querySelector(".brand-lockup")?.textContent).toContain("FPS 58");
+    expect(document.querySelector("button[data-action='fps-toggle']")?.getAttribute("aria-checked")).toBe("true");
+
+    shell.destroy();
+  });
+
   it("renders terminal overlays and routes end-of-run actions", () => {
     const root = mountCommandShellDom();
     const callbacks = createCallbacks();
@@ -408,6 +438,7 @@ describe("command shell DOM routes", () => {
       new Set([
         "build",
         "convert-wall",
+        "settings-menu",
         "pause",
         "reset",
         "section",
@@ -440,6 +471,8 @@ function mountCommandShellDom(): HTMLElement {
 function createCallbacks(): CommandShellCallbacks {
   return {
     togglePause: vi.fn(),
+    toggleSettingsMenu: vi.fn(),
+    toggleFpsIndicator: vi.fn(),
     resetRun: vi.fn(),
     retryRun: vi.fn(),
     startNextCampaignLevel: vi.fn(),
@@ -493,6 +526,7 @@ function makeRenderState(
     placedTower,
     selectedTowerType,
     latestNotice: "Ready",
+    settings: { menuOpen: false, showFps: false, fpsLabel: "FPS --" },
     setup: {
       ...baseSetup,
       ...setupOverrides

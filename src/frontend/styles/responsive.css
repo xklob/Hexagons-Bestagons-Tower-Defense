@@ -94,13 +94,25 @@
 
   .brand-lockup {
     border-right: 0;
+    gap: var(--gap-2);
+    padding: 0 var(--gap-3);
+  }
+
+  .brand-title-row {
+    gap: var(--gap-1);
   }
 
   .brand-lockup strong {
-    font-size: 15px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
 
-  .brand-lockup span:last-child,
+  .fps-readout {
+    padding: 2px 4px;
+    font-size: 8px;
+  }
+
+  .brand-subtitle,
   .detail-rail,
   .build-tray {
     display: none;
@@ -112,7 +124,7 @@
   }
 
   .top-action-button {
-    min-width: 34px;
+    min-width: 32px;
     padding: 0 var(--gap-2);
   }
 
@@ -122,6 +134,12 @@
 
   .top-actions .status-chip {
     display: none;
+  }
+
+  .settings-popover {
+    top: calc(100% + 6px);
+    right: var(--gap-2);
+    width: min(260px, calc(100vw - 16px));
   }
 
   .mobile-status-row {

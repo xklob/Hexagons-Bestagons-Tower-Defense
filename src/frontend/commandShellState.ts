@@ -53,6 +53,7 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       notice: state.latestNotice,
       pauseEnabled: state.snapshot.status === "running" || state.paused
     },
+    settings: state.settings,
     selected: buildSelectedModel(state),
     towerCards: state.snapshot.towerCatalog.map((tower) => buildTowerCard(tower, state.selectedTowerType, state.snapshot.board.tileRadius)),
     targetModes: buildTargetModeRows(state),

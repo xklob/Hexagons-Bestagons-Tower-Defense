@@ -14,6 +14,7 @@ import {
   createActionButton,
   createButton,
   createIconButton,
+  createSettingsMenu,
   parseEditorTool,
   parseMapShape,
   parseRegularTowerType,
@@ -51,6 +52,7 @@ import {
   formatWaveLabel
 } from "../src/frontend/commandShellState.js";
 import { getCanvasPoint, getRequiredElement } from "../src/frontend/dom.js";
+import { FrontendSettingsController } from "../src/frontend/frontendSettingsController.js";
 import { findNearestHexCoordAtPoint, findTileAtPoint, squaredDistance, toScreen, type BoardLayout } from "../src/frontend/lib.js";
 import {
   ProjectMapClient,
@@ -282,6 +284,26 @@ describe("command-shell formatter and element branches", () => {
     expect(parseTowerType("bad")).toBeNull();
     expect(parseTargetMode("strongest")).toBe("strongest");
     expect(parseTargetMode("bad")).toBeNull();
+  });
+
+  it("smooths achieved FPS labels and renders the settings toggle state", () => {
+    const settings = new FrontendSettingsController();
+
+    expect(settings.readViewState()).toEqual({ menuOpen: false, showFps: false, fpsLabel: "FPS --" });
+    settings.recordFrame(16.67);
+    settings.recordFrame(0);
+    settings.toggleMenu();
+    settings.toggleFpsIndicator();
+    expect(settings.readViewState()).toMatchObject({ menuOpen: true, showFps: true, fpsLabel: expect.stringMatching(/^FPS \d+$/) });
+
+    const menu = createSettingsMenu(settings.readViewState());
+    const toggle = menu.querySelector<HTMLButtonElement>("button[data-action='fps-toggle']");
+    expect(menu.textContent).toContain("Achieved browser framerate");
+    expect(toggle?.getAttribute("role")).toBe("switch");
+    expect(toggle?.getAttribute("aria-checked")).toBe("true");
+
+    settings.closeMenu();
+    expect(settings.readViewState().menuOpen).toBe(false);
   });
 });
 
@@ -755,6 +777,7 @@ function makeCommandShellRenderState(snapshot: RunSnapshot): CommandShellRenderS
     placedTower: undefined,
     selectedTowerType: "basic",
     latestNotice: "Ready",
+    settings: { menuOpen: false, showFps: false, fpsLabel: "FPS --" },
     setup: new SetupController().getViewState(snapshot)
   };
 }

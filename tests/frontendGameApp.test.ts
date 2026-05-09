@@ -177,6 +177,28 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
   });
 
+  it("toggles the settings menu and FPS indicator from command-shell callbacks", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.startRun();
+    harness.tick(16.67);
+    expect(harness.frontend.readTestState().settings).toMatchObject({ menuOpen: false, showFps: false });
+
+    harness.shell.callbacks.toggleSettingsMenu();
+    expect(harness.frontend.readTestState().settings).toMatchObject({ menuOpen: true, showFps: false });
+
+    harness.shell.callbacks.toggleFpsIndicator();
+    expect(harness.frontend.readTestState().settings).toMatchObject({
+      menuOpen: true,
+      showFps: true,
+      fpsLabel: expect.stringMatching(/^FPS \d+$/)
+    });
+
+    harness.shell.callbacks.resetRun();
+    expect(harness.frontend.readTestState().settings).toMatchObject({ menuOpen: false, showFps: true });
+  });
+
   it("builds while paused without advancing combat until resume", async () => {
     const harness = createHarness();
 
