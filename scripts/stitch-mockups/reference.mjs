@@ -7,6 +7,7 @@
 
 import { promises as fs } from "node:fs";
 import * as cheerio from "cheerio";
+import * as csstree from "css-tree";
 import path from "node:path";
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
@@ -51,7 +52,8 @@ async function detectReferenceFile(referencePath) {
   }
 
   if (CSS_EXTENSIONS.has(extension)) {
-    return { kind: "css", root, cssPaths: [referencePath], files: [referencePath] };
+    const cssPaths = await expandCssReferenceFiles([referencePath], root);
+    return { kind: "css", root, cssPaths, files: cssPaths };
   }
 
   throw new Error("Reference file must be PNG, JPG, JPEG, WEBP, HTML, HTM, or CSS");
@@ -63,18 +65,18 @@ async function detectReferenceFile(referencePath) {
 async function collectLinkedStylesheets(htmlPath, root) {
   const html = await fs.readFile(htmlPath, "utf8");
   const $ = cheerio.load(html);
-  const cssPaths = [];
+  const linkedCssPaths = [];
 
   $('link[rel="stylesheet"][href]').each((_, element) => {
     const href = $(element).attr("href");
     const linkedPath = resolveLocalStylesheet(htmlPath, root, href);
 
     if (linkedPath) {
-      cssPaths.push(linkedPath);
+      linkedCssPaths.push(linkedPath);
     }
   });
 
-  return filterExistingFiles([...new Set(cssPaths)]);
+  return expandCssReferenceFiles(await filterExistingFiles([...new Set(linkedCssPaths)]), root);
 }
 
 /**
@@ -128,7 +130,10 @@ async function detectReferenceBundle(referencePath) {
   const files = await listReferenceFiles(referencePath, MAX_REFERENCE_DEPTH);
   const imageFiles = files.filter((file) => IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase()));
   const htmlFiles = files.filter((file) => HTML_EXTENSIONS.has(path.extname(file).toLowerCase()));
-  const cssFiles = files.filter((file) => CSS_EXTENSIONS.has(path.extname(file).toLowerCase()));
+  const cssFiles = await expandCssReferenceFiles(
+    files.filter((file) => CSS_EXTENSIONS.has(path.extname(file).toLowerCase())),
+    referencePath,
+  );
   const primaryImage = choosePrimaryFile(imageFiles, ["preview", "design", "screenshot", "screen", "mockup"]);
   const primaryHtml = choosePrimaryFile(htmlFiles, ["index", "screen", "design", "mockup"]);
 
@@ -144,6 +149,113 @@ async function detectReferenceBundle(referencePath) {
     cssPaths: cssFiles,
     files: [...new Set([primaryImage, primaryHtml, ...cssFiles].filter(Boolean))],
   };
+}
+
+/**
+ * Expands local CSS entrypoints to include recursively imported CSS files.
+ */
+async function expandCssReferenceFiles(cssPaths, root) {
+  const expandedCssPaths = [];
+  const seen = new Set();
+
+  for (const cssPath of cssPaths) {
+    const existingCssPath = await existingFile(cssPath);
+    if (!existingCssPath || seen.has(existingCssPath)) {
+      continue;
+    }
+
+    seen.add(existingCssPath);
+    expandedCssPaths.push(existingCssPath);
+
+    for (const importedPath of await collectLocalCssImports(existingCssPath, root, seen)) {
+      expandedCssPaths.push(importedPath);
+    }
+  }
+
+  return expandedCssPaths;
+}
+
+/**
+ * Recursively follows local `@import` rules that point to CSS files inside root.
+ */
+async function collectLocalCssImports(cssPath, root, seen) {
+  let cssText;
+  try {
+    cssText = await fs.readFile(cssPath, "utf8");
+  } catch {
+    return [];
+  }
+
+  const importedCssPaths = [];
+
+  for (const href of collectCssImportHrefs(cssText)) {
+    const importedPath = resolveLocalStylesheet(cssPath, root, href);
+    const existingImportedPath = importedPath ? await existingFile(importedPath) : undefined;
+
+    if (!existingImportedPath || seen.has(existingImportedPath)) {
+      continue;
+    }
+
+    seen.add(existingImportedPath);
+    importedCssPaths.push(existingImportedPath);
+    importedCssPaths.push(...await collectLocalCssImports(existingImportedPath, root, seen));
+  }
+
+  return importedCssPaths;
+}
+
+/**
+ * Extracts import URLs from parseable CSS without treating declarations as text.
+ */
+function collectCssImportHrefs(cssText) {
+  let ast;
+  try {
+    ast = csstree.parse(cssText, { parseValue: true, positions: false });
+  } catch {
+    return [];
+  }
+
+  const hrefs = [];
+
+  csstree.walk(ast, (node) => {
+    if (node.type !== "Atrule" || node.name.toLowerCase() !== "import" || !node.prelude) {
+      return;
+    }
+
+    const href = firstImportPreludeHref(node.prelude);
+    if (href) {
+      hrefs.push(href);
+    }
+  });
+
+  return hrefs;
+}
+
+/**
+ * Reads the first string or url token from an @import prelude.
+ */
+function firstImportPreludeHref(prelude) {
+  let href;
+
+  prelude.children.forEach((child) => {
+    if (!href && (child.type === "String" || child.type === "Url")) {
+      href = child.value;
+    }
+  });
+
+  return href;
+}
+
+/**
+ * Returns a path only when it exists as a regular file.
+ */
+async function existingFile(file) {
+  try {
+    const stat = await fs.stat(file);
+    return stat.isFile() ? file : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -199,6 +311,7 @@ function choosePrimaryFile(files, preferredNameParts) {
 export async function copyReferenceArtifacts(reference, referenceDir) {
   const copied = {
     kind: reference.kind,
+    root: referenceDir,
     files: [],
     imagePath: undefined,
     htmlPath: undefined,

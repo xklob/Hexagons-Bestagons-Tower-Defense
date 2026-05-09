@@ -99,6 +99,45 @@ test("standalone HTML references copy local linked stylesheets", async () => {
   assert.deepEqual(style.warnings, []);
 });
 
+test("standalone CSS references copy and extract local imports", async () => {
+  const tempDir = await makeTempDir();
+  const referenceDir = path.join(tempDir, "plans", "19-ui", "mockups", "reference");
+  const cssPath = path.join(tempDir, "styles.css");
+  const baseCssPath = path.join(tempDir, "styles", "base.css");
+  const themeCssPath = path.join(tempDir, "styles", "theme.css");
+  const nestedCssPath = path.join(tempDir, "shared", "nested.css");
+
+  await fs.mkdir(path.dirname(baseCssPath), { recursive: true });
+  await fs.mkdir(path.dirname(nestedCssPath), { recursive: true });
+  await fs.writeFile(cssPath, [
+    "@import \"./styles/base.css\";",
+    "@import url(\"./styles/theme.css\");",
+  ].join("\n"));
+  await fs.writeFile(baseCssPath, [
+    "@import \"../shared/nested.css\";",
+    ".shell { color: #224466; }",
+  ].join("\n"));
+  await fs.writeFile(themeCssPath, ".shell { font-family: Inter, sans-serif; }");
+  await fs.writeFile(nestedCssPath, ".shell { gap: 10px; background: #abcdef; }");
+
+  const reference = await detectReference(cssPath);
+  const copied = await copyReferenceArtifacts(reference, referenceDir);
+  const style = await extractReferenceStyle(copied);
+
+  assert.equal(reference.kind, "css");
+  assert.deepEqual(copied.files.map((file) => path.relative(referenceDir, file)).sort(), [
+    path.join("shared", "nested.css"),
+    "styles.css",
+    path.join("styles", "base.css"),
+    path.join("styles", "theme.css"),
+  ]);
+  assert.ok(style.colors.includes("#224466"));
+  assert.ok(style.colors.includes("#abcdef"));
+  assert.ok(style.fontFamilies.some((value) => value.includes("Inter")));
+  assert.ok(style.spacing.some((value) => value.includes("gap")));
+  assert.deepEqual(style.warnings, []);
+});
+
 test("extractReferenceStyle reads linked CSS and writes summaries", async () => {
   const tempDir = await makeTempDir();
   const htmlPath = path.join(tempDir, "index.html");
