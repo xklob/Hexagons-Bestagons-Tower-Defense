@@ -1,0 +1,106 @@
+/*
+ * Terminal win/loss overlay styling for normal and Campaign runs.
+ * These modal controls share the command button language without owning game rules.
+ */
+
+.end-run-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gap-5);
+  background: rgba(2, 7, 8, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.end-run-overlay[hidden] {
+  display: none;
+}
+
+.end-run-dialog {
+  width: min(430px, calc(100vw - 32px));
+  padding: var(--gap-5);
+  border: 1px solid rgba(0, 219, 233, 0.38);
+  background: linear-gradient(180deg, rgba(24, 37, 38, 0.98), rgba(8, 17, 17, 0.98));
+  box-shadow:
+    0 22px 70px rgba(0, 0, 0, 0.54),
+    inset 0 0 24px rgba(0, 219, 233, 0.06);
+}
+
+.end-run-kicker,
+.end-run-dialog h1 {
+  font-family:
+    "Space Grotesk",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.end-run-kicker {
+  display: block;
+  color: var(--cyan-strong);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.end-run-dialog h1 {
+  margin: var(--gap-2) 0 var(--gap-3);
+  color: var(--text);
+  font-size: 28px;
+  line-height: 1.05;
+}
+
+.end-run-message {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.end-run-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap-2);
+  margin-top: var(--gap-4);
+}
+
+.end-run-actions .primary-action:first-child:last-child,
+.end-run-actions .primary-action:first-child {
+  grid-column: 1 / -1;
+}
+
+.end-run-actions button:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+.end-run-actions button:enabled {
+  cursor: pointer;
+}
+
+.end-run-actions .primary-action:enabled:hover,
+.end-run-actions .primary-action:enabled.is-hovered,
+.end-run-actions .primary-action:enabled:focus-visible {
+  border-color: var(--cyan-strong);
+  background: rgba(0, 219, 233, 0.32);
+  color: var(--cyan-strong);
+  box-shadow:
+    0 0 0 1px rgba(116, 245, 255, 0.2),
+    0 0 14px rgba(0, 219, 233, 0.18),
+    inset 0 0 24px rgba(0, 219, 233, 0.16);
+}
+
+.end-run-actions .secondary-action:enabled:hover,
+.end-run-actions .secondary-action:enabled.is-hovered,
+.end-run-actions .secondary-action:enabled:focus-visible {
+  border-color: var(--cyan-strong);
+  background: var(--cyan-strong);
+  color: var(--field-deep);
+  box-shadow:
+    0 0 0 1px rgba(116, 245, 255, 0.2),
+    0 0 18px rgba(0, 219, 233, 0.24),
+    inset 0 0 18px rgba(255, 255, 255, 0.16);
+}

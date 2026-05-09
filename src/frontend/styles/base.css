@@ -1,0 +1,313 @@
+/*
+ * Shared design tokens, reset rules, viewport shell, battlefield host,
+ * setup-screen shell states, and reusable tower glyph primitives for the
+ * HexagonsBestagons browser frontend.
+ */
+
+:root {
+  --field: #081111;
+  --field-deep: #050b0c;
+  --panel: #0d1515;
+  --panel-soft: #121d1e;
+  --panel-high: #182526;
+  --panel-strong: #203031;
+  --border: #314345;
+  --border-soft: rgba(132, 148, 149, 0.24);
+  --text: #e3f1f1;
+  --text-muted: #90a6a8;
+  --text-dim: #617577;
+  --cyan: #00dbe9;
+  --cyan-soft: rgba(0, 219, 233, 0.14);
+  --cyan-strong: #74f5ff;
+  --green: #34f074;
+  --amber: #f1c232;
+  --red: #ff7f8e;
+  --shadow: rgba(0, 0, 0, 0.42);
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 20px;
+  --rail-height: 48px;
+  --setup-editor-sidebar-width: clamp(336px, 30vw, 430px);
+  color: var(--text);
+  background: var(--field);
+  font-family:
+    Inter,
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--field);
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cyan-strong);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.edhb-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 560px;
+  display: grid;
+  grid-template-rows: var(--rail-height) minmax(0, 1fr) 112px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 72% 18%, rgba(52, 240, 116, 0.05), transparent 24%),
+    linear-gradient(180deg, #0b1414 0%, var(--field-deep) 100%);
+}
+
+.top-rail {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) auto;
+  align-items: stretch;
+  height: var(--rail-height);
+  border-bottom: 1px solid var(--border-soft);
+  background: rgba(8, 17, 17, 0.96);
+  z-index: 5;
+}
+
+.brand-lockup,
+.top-actions {
+  display: flex;
+  align-items: center;
+}
+
+.brand-lockup {
+  min-width: 0;
+  gap: var(--gap-3);
+  padding: 0 var(--gap-4);
+  border-right: 1px solid var(--border-soft);
+  text-transform: uppercase;
+}
+
+.brand-lockup strong,
+.selected-title h1,
+.section-heading,
+.tab,
+.top-action-button,
+.tower-card,
+.mobile-tower-card,
+.mobile-tabs button {
+  font-family:
+    "Space Grotesk",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.brand-lockup strong {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-lockup span:last-child {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.rail-marker {
+  width: 3px;
+  height: 28px;
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgba(0, 219, 233, 0.72);
+}
+
+.top-actions {
+  justify-content: flex-end;
+  gap: var(--gap-2);
+  padding: 0 var(--gap-4);
+  border-left: 1px solid var(--border-soft);
+}
+
+.mobile-status-row {
+  display: none;
+}
+
+.shell-main {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  overflow: hidden;
+}
+
+.battlefield {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--border-soft);
+  background:
+    linear-gradient(rgba(0, 219, 233, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 219, 233, 0.04) 1px, transparent 1px),
+    var(--field-deep);
+  background-size: 40px 40px;
+}
+
+.battlefield::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255, 255, 255, 0.018) 4px);
+  opacity: 0.72;
+}
+
+.battlefield canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.edhb-shell.is-setup-screen {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.edhb-shell.is-setup-screen .top-rail,
+.edhb-shell.is-setup-screen .mobile-status-row,
+.edhb-shell.is-setup-screen .detail-rail,
+.edhb-shell.is-setup-screen .build-tray,
+.edhb-shell.is-setup-screen .mobile-command-panel,
+.edhb-shell.is-setup-screen .mobile-tabs {
+  display: none;
+}
+
+.edhb-shell.is-setup-screen .shell-main {
+  grid-row: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.edhb-shell.is-setup-screen .battlefield {
+  border-right: 0;
+}
+
+.edhb-shell.is-setup-screen .battlefield canvas {
+  opacity: 0.32;
+  filter: saturate(0.72) brightness(0.64);
+}
+
+.edhb-shell.is-setup-screen.is-editor-setup .shell-main {
+  width: calc(100% - var(--setup-editor-sidebar-width));
+}
+
+.edhb-shell.is-setup-screen.is-editor-setup .battlefield canvas {
+  opacity: 1;
+  filter: none;
+}
+
+
+.tower-glyph {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+}
+
+.tower-glyph.basic {
+  border: 1px solid currentColor;
+  color: var(--text-muted);
+}
+
+.tower-glyph.laser {
+  color: var(--cyan-strong);
+}
+
+.tower-glyph.laser::before,
+.tower-glyph.laser::after {
+  position: absolute;
+  content: "";
+  background: currentColor;
+}
+
+.tower-glyph.laser::before {
+  top: 2px;
+  left: 8px;
+  width: 4px;
+  height: 16px;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.tower-glyph.laser::after {
+  top: 8px;
+  left: 2px;
+  width: 16px;
+  height: 4px;
+}
+
+.tower-glyph.missile {
+  color: var(--text-muted);
+  border-right: 6px solid transparent;
+  border-bottom: 18px solid currentColor;
+  border-left: 6px solid transparent;
+}
+
+.tower-glyph.boost {
+  color: var(--green);
+}
+
+.tower-glyph.boost::before {
+  position: absolute;
+  inset: 2px 8px;
+  content: "";
+  background: currentColor;
+  transform: skew(-18deg);
+}
+
+.tower-glyph.wall {
+  color: var(--text-muted);
+  border: 2px solid currentColor;
+  clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%);
+}
+
+.tower-glyph.wall::before {
+  position: absolute;
+  inset: 7px 3px;
+  content: "";
+  background: currentColor;
+}

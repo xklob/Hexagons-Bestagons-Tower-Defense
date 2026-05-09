@@ -58,7 +58,8 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/frontend/projectMapClient.ts` - Browser client and response parsers for static project-authored map loading plus local Vite save/delete API calls.
 - `src/frontend/mapPreview.ts`, `src/frontend/frontendTestState.ts`, `src/frontend/*Catalog.ts`, `src/frontend/editorDraft.ts`, `src/frontend/selection.ts`, `src/frontend/dom.ts`, and `src/frontend/lib.ts` - Small frontend helper modules for map previews, test bridge coordinate transforms, catalog transforms, editor transforms, snapshot selection, DOM access, and hex drawing/pointer geometry.
 - `src/projectAuthoredMapRoutes.ts` - Shared authored-map URL constants used by both the browser project-map client and the Vite-only local project save/delete API.
-- `src/frontend/styles.css` - Full-viewport browser styling for the Pixi battlefield and DOM command shell.
+- `src/frontend/styles.css` - Browser CSS entrypoint that imports the split frontend stylesheets in cascade order.
+- `src/frontend/styles/` - Focused CSS files for shared tokens/shell layout, setup panels, Campaign level select, gameplay command shell, terminal overlays, and responsive overrides.
 - `assets/authored-maps/` - Checked-in project-authored map JSON files plus the browser-facing catalog index.
 - `assets/campaign-levels/` - Checked-in Campaign level map JSON files plus the browser-facing campaign level index.
 - `dev/projectAuthoredMapFiles.ts` - Local development helper for authored-map JSON slugging, validation, index maintenance, save, and delete operations.

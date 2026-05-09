@@ -16,23 +16,27 @@ import path from "node:path";
 export async function extractReferenceStyle(reference) {
   const style = emptyReferenceStyle();
   let cssText = "";
+  const visitedCssPaths = new Set();
 
   if (reference.htmlPath) {
     const html = await fs.readFile(reference.htmlPath, "utf8");
     const $ = cheerio.load(html);
+    const referenceRoot = reference.root ?? path.dirname(reference.htmlPath);
 
     cssText += collectStyleTags($);
     cssText += collectInlineStyles($);
-    cssText += await collectLinkedStylesheets($, reference.htmlPath, style);
+    cssText += await collectLinkedStylesheets($, reference.htmlPath, referenceRoot, style, visitedCssPaths);
     style.componentHints = extractComponentHints($);
   }
 
   for (const cssPath of reference.cssPaths ?? []) {
-    try {
-      cssText += `\n${await fs.readFile(cssPath, "utf8")}`;
-    } catch (error) {
-      style.warnings.push(`Could not read CSS file ${cssPath}: ${error.message}`);
-    }
+    cssText += await readCssWithLocalImports(
+      cssPath,
+      reference.root ?? path.dirname(cssPath),
+      style,
+      visitedCssPaths,
+      `CSS file ${cssPath}`,
+    );
   }
 
   collectStyleDeclarations(cssText, style);
@@ -87,16 +91,16 @@ function collectInlineStyles($) {
 /**
  * Reads local CSS files linked from a copied HTML reference.
  */
-async function collectLinkedStylesheets($, htmlPath, style) {
+async function collectLinkedStylesheets($, htmlPath, referenceRoot, style, visitedCssPaths) {
   let cssText = "";
 
   for (const href of collectLocalCssLinks($)) {
-    const cssPath = path.resolve(path.dirname(htmlPath), href);
-    try {
-      cssText += `\n${await fs.readFile(cssPath, "utf8")}`;
-    } catch (error) {
-      style.warnings.push(`Could not read linked CSS file ${href}: ${error.message}`);
+    const cssPath = resolveLocalStylesheet(htmlPath, referenceRoot, href);
+    if (!cssPath) {
+      continue;
     }
+
+    cssText += await readCssWithLocalImports(cssPath, referenceRoot, style, visitedCssPaths, `linked CSS file ${href}`);
   }
 
   return cssText;
@@ -134,6 +138,146 @@ function normalizeLocalStylesheetHref(href) {
   }
 
   return hrefPath;
+}
+
+/**
+ * Resolves a local stylesheet path only when it stays inside the reference root.
+ */
+function resolveLocalStylesheet(basePath, referenceRoot, href) {
+  const hrefPath = normalizeLocalStylesheetHref(href);
+  if (!hrefPath) {
+    return undefined;
+  }
+
+  const cssPath = path.resolve(path.dirname(basePath), hrefPath);
+  const relativePath = path.relative(referenceRoot, cssPath);
+
+  if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
+    return undefined;
+  }
+
+  return cssPath;
+}
+
+/**
+ * Reads a CSS file and appends declarations from recursively imported files.
+ */
+async function readCssWithLocalImports(cssPath, referenceRoot, style, visitedCssPaths, warningLabel) {
+  const normalizedCssPath = path.resolve(cssPath);
+  if (visitedCssPaths.has(normalizedCssPath)) {
+    return "";
+  }
+
+  visitedCssPaths.add(normalizedCssPath);
+
+  let cssText;
+  try {
+    cssText = await fs.readFile(normalizedCssPath, "utf8");
+  } catch (error) {
+    style.warnings.push(`Could not read ${warningLabel}: ${error.message}`);
+    return "";
+  }
+
+  let importedCssText = "";
+  for (const href of collectCssImportHrefs(cssText)) {
+    const importedCssPath = resolveLocalStylesheet(normalizedCssPath, referenceRoot, href);
+    if (!importedCssPath) {
+      continue;
+    }
+
+    importedCssText += await readCssWithLocalImports(
+      importedCssPath,
+      referenceRoot,
+      style,
+      visitedCssPaths,
+      `imported CSS file ${href}`,
+    );
+  }
+
+  return `\n${cssText}${importedCssText}`;
+}
+
+/**
+ * Extracts stylesheet hrefs from local @import rules.
+ */
+function collectCssImportHrefs(cssText) {
+  let ast;
+  try {
+    ast = csstree.parse(cssText, { parseValue: true, positions: false });
+  } catch {
+    return [];
+  }
+
+  const hrefs = [];
+
+  csstree.walk(ast, (node) => {
+    if (node.type !== "Atrule" || node.name.toLowerCase() !== "import" || !node.prelude) {
+      return;
+    }
+
+    const href = unconditionalImportPreludeHref(node.prelude);
+    if (href) {
+      hrefs.push(href);
+    }
+  });
+
+  return hrefs;
+}
+
+/**
+ * Reads the href from an @import prelude that is not gated by media/supports.
+ */
+function unconditionalImportPreludeHref(prelude) {
+  if (!prelude.children) {
+    return undefined;
+  }
+
+  let href;
+  let hasConditionalQualifier = false;
+
+  prelude.children.forEach((child) => {
+    if (!href && (child.type === "String" || child.type === "Url")) {
+      href = child.value;
+      return;
+    }
+
+    if (href && isConditionalImportQualifier(child)) {
+      hasConditionalQualifier = true;
+    }
+  });
+
+  return hasConditionalQualifier ? undefined : href;
+}
+
+/**
+ * Detects @import qualifiers that depend on target media or feature support.
+ */
+function isConditionalImportQualifier(node) {
+  if (node.type === "MediaQueryList") {
+    return !mediaQueryListIncludesAlwaysActiveQuery(node);
+  }
+
+  return node.type === "Function" && node.name.toLowerCase() === "supports";
+}
+
+/**
+ * Returns true when a media list contains an unrestricted `all` query.
+ */
+function mediaQueryListIncludesAlwaysActiveQuery(mediaQueryList) {
+  let includesAlwaysActiveQuery = false;
+
+  mediaQueryList.children.forEach((query) => {
+    if (
+      query.type === "MediaQuery" &&
+      query.mediaType?.toLowerCase() === "all" &&
+      !query.condition &&
+      query.modifier?.toLowerCase() !== "not"
+    ) {
+      includesAlwaysActiveQuery = true;
+    }
+  });
+
+  return includesAlwaysActiveQuery;
 }
 
 /**
