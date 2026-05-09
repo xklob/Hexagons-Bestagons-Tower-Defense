@@ -6,9 +6,7 @@ This plan follows `PLANS.md` in the repository root. Save this file at `plans/31
 
 ## Purpose / Big Picture
 
-Players can currently inspect a selected tower to learn its level, but the battlefield itself does not show level at a glance. Issue #80 asks for a compact visual indicator on towers, with command pips suggested as one possible direction. After this change, every placed tower body on the Pixi battlefield shows small level pips directly on the tower, so a player can scan the board and distinguish a fresh tower from an upgraded tower without opening the selected-tower panel.
-
-The chosen behavior is body pips: one visible marker for level 1 through five visible markers for level 5. Walls have max level 1 and show one subdued marker so they remain visually consistent without pretending to be upgradeable.
+Players can currently inspect a selected tower to learn its level, but the battlefield itself needs to show level at a glance. Issue #80 asks for a compact visual indicator on towers, with command pips suggested as one possible direction. The first implementation shipped body pips on the PR branch, but user feedback reopened the visual direction. The next implementation pass will replace pips with a more stylistic, body-bound accent system selected from the plan mockups.
 
 ## Progress
 
@@ -22,6 +20,15 @@ The chosen behavior is body pips: one visible marker for level 1 through five vi
 - [x] (2026-05-09T02:59Z) Updated `PRODUCT.md` and `DESIGN.md` for the current visible behavior and visual language.
 - [x] (2026-05-09T02:59Z) Captured after screenshots and videos for desktop, narrow/tablet, and mobile gameplay states.
 - [x] (2026-05-09T03:06Z) Ran final coverage, `npm run coverage:check`, `npm run validate`, `git diff --check`, screenshot review, and code-file line-count review.
+- [x] (2026-05-09T03:18Z) Reopened the visual direction after user feedback that pips should be replaced by more stylistic accents.
+- [x] (2026-05-09T03:18Z) Created a first round of eight selectable pre-implementation mockups under `plans/31-tower-level-indicators/mockups/`.
+- [x] (2026-05-09T03:35Z) Replaced the first round after user screenshot feedback. The new round includes the four requested concepts: rounded corners, second inner outline, brighter neon glow, and fractal vertex hexes, plus four alternate concepts.
+- [x] (2026-05-09T03:54Z) Marked Option 4, Fractal Vertex Hexes, and Option 5, Armor Fang Plates, as preferred candidates for now.
+- [x] (2026-05-09T03:54Z) Changed regular placed-tower and build-ghost body interiors to dark board-colored fills while preserving wall body styling.
+- [x] (2026-05-09T04:05Z) Stopped the preview dev server at user request.
+- [x] (2026-05-09T04:05Z) Changed regular tower core details from white circles, diamonds, squares, and cross marks to accent-colored nested hexagons.
+- [x] (2026-05-09T04:20Z) Changed boost tower accents from laser-blue to gold across tower bodies, build ghosts, range rings, and tower-card glyphs.
+- [ ] Pause for user verification of the regular-tower base before creating another mockup round.
 
 ## Surprises & Discoveries
 
@@ -31,6 +38,12 @@ The chosen behavior is body pips: one visible marker for level 1 through five vi
   Evidence: `wc -l src/frontend/boardRenderer.ts` reported 554 lines during planning.
 - Observation: The global `agent-browser` binary is not installed in this environment, but the npm fallback works.
   Evidence: `agent-browser skills get core` failed with `command not found`; `npx -y agent-browser skills get core` returned the active workflow guide.
+- Observation: Stitch credentials are available, but the requested design surface is a small Pixi vector glyph system rather than a full app layout.
+  Evidence: Loading `.env` showed Stitch auth was configured; the mockup artifact was still built as local SVG/HTML so each option maps directly to implementable `Graphics` line and polygon primitives.
+- Observation: The first mockup round's angled marks read as too random and too similar, especially on the first option.
+  Evidence: User supplied a screenshot of the first example and requested a more varied redo with rounded corners, a second outline, stronger glow, and fractal hex options.
+- Observation: The user wants the next mockup round to align with a minimal neon retro cyber-hacker style, using dark or transparent regular tower interiors so outlines and glow effects carry the visual weight.
+  Evidence: User supplied a GeoDefense Swarm reference screenshot and requested the base tower interior become black or board-colored before another mockup pass.
 
 ## Decision Log
 
@@ -46,10 +59,28 @@ The chosen behavior is body pips: one visible marker for level 1 through five vi
 - Decision: Extract tower drawing from `src/frontend/boardRenderer.ts` before adding pips.
   Rationale: The existing board renderer is already close to the 600-line source-file preference, and tower drawing has a clear ownership boundary.
   Date/Author: 2026-05-09 / Codex.
+- Decision: Use repo-native SVG/HTML mockups instead of live Stitch image generation for the accent redesign round.
+  Rationale: The decision is about small vertex-mark glyph geometry inside a Pixi tower body. A local SVG page can show exact level-1, level-3, and level-5 density rules and will translate directly into runtime drawing code.
+  Date/Author: 2026-05-09 / Codex.
+- Decision: Replace the first mockup round rather than add a second parallel picker.
+  Rationale: The user rejected the visual quality of the first round. A single current `index.html` avoids ambiguity and keeps the selection workflow clear.
+  Date/Author: 2026-05-09 / Codex.
+- Decision: Treat Options 4 and 5 as preferred candidates, but not a final selected direction.
+  Rationale: The user likes the fractal and armor-plate directions but wants the regular tower base changed and verified before another mockup round.
+  Date/Author: 2026-05-09 / User.
+- Decision: Use the board tile color for regular tower interiors and move semantic tower type color to the outline; keep wall interiors unchanged.
+  Rationale: A dark body supports the requested neon retro visual direction and lets future level accents and glow effects become the main visual signal, while walls should continue reading as blockers.
+  Date/Author: 2026-05-09 / User and Codex.
+- Decision: Use the same nested-hex core detail for regular towers, colored by each tower's semantic outline color.
+  Rationale: The user wants the inner circle and ring to become hexagons and match the tower outline; type-specific detail shapes can be revisited later because color is sufficient for now.
+  Date/Author: 2026-05-09 / User and Codex.
+- Decision: Use gold for boost tower accents instead of sharing laser blue.
+  Rationale: Laser and boost were visually colliding after the shared nested-hex core change; gold preserves the minimal glyph system while making boost distinct.
+  Date/Author: 2026-05-09 / User and Codex.
 
 ## Outcomes & Retrospective
 
-Complete. The Pixi battlefield now draws compact body pips on placed towers from snapshot level data. A level-4 basic tower shows four pips, and a wall shows one subdued pip. The change stayed frontend-renderer-only, split tower drawing out of the near-limit board renderer, and updated product/design docs. Validation passed, coverage headline metrics improved slightly versus baseline, and the line-count review found no hand-written non-test source file over the 600-line TypeScript/JavaScript preference or 2000-line HTML/CSS preference.
+The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield currently draws compact body pips on placed towers from snapshot level data. Regular non-wall tower interiors now use the dark board tile color, with semantic tower color carried by the outline. After user verification of that base change, the next step is another mockup round using this dark-tower foundation and the current Option 4 / Option 5 preferences.
 
 ## Context and Orientation
 
@@ -72,6 +103,8 @@ Fourth, update tests. Move tower-renderer imports in `tests/frontendRenderer.tes
 Fifth, update documentation. In `PRODUCT.md`, record that the Pixi battlefield now draws tower level pips on placed towers. In `DESIGN.md`, add a short durable note that tower level indicators should stay compact and body-bound, not become large badges or effects that fight route/enemy readability. Do not update `ROADMAP.md`, `ARCHITECTURE.md`, or `CODESTYLE.md` unless implementation uncovers a durable product-direction, architectural, or style-rule change.
 
 Finally, validate and capture after evidence. Repeat `npm run coverage`, compare against the baseline, run `npm run coverage:check`, run the focused renderer tests, run `npm run validate`, run `git diff --check`, capture matching after screenshots and videos, inspect the before/after evidence with `review-ui-screenshots`, and run the code-file line-count review from `CODESTYLE.md`. If the line-count review finds an over-limit or risky non-test file, recommend a follow-up and do not implement that follow-up without explicit user approval.
+
+The current mockup round pauses implementation until the dark regular-tower base is verified and a final accent direction is selected. The eight local options are in `plans/31-tower-level-indicators/mockups/index.html`: four requested treatments and four alternate ideas. Options 4 and 5 are preferred candidates for now. Once the user selects one, update `plans/31-tower-level-indicators/mockups/decision.md`, record the choice here, then replace `drawTowerLevelPips` with the selected accent drawing behavior and update tests/docs accordingly.
 
 ## Concrete Steps
 
@@ -179,6 +212,58 @@ Validation commands completed:
 - `npm run coverage:check`: passed grouped 90% gates for `src/frontend/**`, `src/backend/**`, and aggregate `src/**`.
 - `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build; rerun after final type-only/comment cleanup.
 - `git diff --check`: passed.
+
+Dark base verification commands completed on 2026-05-09T03:49Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 7 tests passed.
+- `npm run typecheck`: passed.
+- `git diff --check`: passed before browser capture.
+- Browser preview at `http://127.0.0.1:5173/?edhbTest=1` loaded through `agent-browser`; a regular basic tower and a wall were built through real UI controls while paused.
+
+Mockup artifacts:
+
+- `plans/31-tower-level-indicators/mockups/index.html` - local browser picker for eight revised options.
+- `plans/31-tower-level-indicators/mockups/index.md` - text summary of the eight revised options.
+- `plans/31-tower-level-indicators/mockups/stitch-prompt.md` - prompt/spec used to frame the revised mockup round.
+- `plans/31-tower-level-indicators/mockups/decision.md` - records Options 4 and 5 as current preferred candidates, with final selection still pending.
+
+Dark base verification screenshots:
+
+- `plans/31-tower-level-indicators/screenshots/dark-base-desktop.png` at 1440x900, paused gameplay with a selected basic tower using a dark board-colored interior and one wall visible.
+- `plans/31-tower-level-indicators/screenshots/dark-base-tablet.png` at 820x900, same state after resizing.
+- `plans/31-tower-level-indicators/screenshots/dark-base-mobile.png` at 390x844, same state with the mobile bottom panel visible.
+
+Hex detail verification commands completed on 2026-05-09T04:00Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 8 tests passed.
+- `npm run typecheck`: passed.
+- `git diff --check`: passed before browser capture.
+- Browser preview at `http://127.0.0.1:5174/?edhbTest=1` loaded through `agent-browser`; basic, laser, and missile towers were built through real UI controls while paused.
+
+Hex detail verification screenshots:
+
+- `plans/31-tower-level-indicators/screenshots/hex-detail-desktop.png` at 1440x900, paused gameplay with basic, laser, and missile towers using accent-colored nested hex details.
+- `plans/31-tower-level-indicators/screenshots/hex-detail-tablet.png` at 820x900, same state after resizing.
+- `plans/31-tower-level-indicators/screenshots/hex-detail-mobile.png` at 390x844, same state with the mobile bottom panel visible.
+
+Boost gold verification commands completed on 2026-05-09T04:05Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 8 tests passed.
+- `npm run typecheck`: passed.
+- `git diff --check`: passed before browser capture.
+- Browser preview at `http://127.0.0.1:5174/?edhbTest=1` loaded through `agent-browser`; laser and boost towers were built through real UI controls while paused, then the preview server was stopped.
+
+Boost gold verification screenshot:
+
+- `plans/31-tower-level-indicators/screenshots/boost-gold-desktop.png` at 1440x900, paused gameplay with the boost tower selected and drawn in gold beside a blue laser tower.
+
+PR update validation completed on 2026-05-09T04:09Z:
+
+- `npm run coverage`: passed with 175 tests across 15 files. Lines 95.21%, functions 98.47%, branches 90.74%, statements 95.29%.
+- `npm run coverage:check`: passed grouped 90% gates for `src/frontend/**`, `src/backend/**`, and aggregate `src/**`.
+- `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build.
+- `git diff --check`: passed.
+- Code-file line-count review found no over-limit non-test source files. Largest non-test files included `src/backend/game/types.ts` at 578 lines, `src/frontend/gameApp.ts` at 576 lines, `src/frontend/setupController.ts` at 483 lines, `src/frontend/commandShell.ts` at 436 lines, `src/frontend/boardRenderer.ts` at 420 lines, and `src/frontend/towerRenderer.ts` at 148 lines. `tests/frontendRenderer.test.ts` is 657 lines; tests are exempt under `CODESTYLE.md`.
 
 ## Interfaces and Dependencies
 

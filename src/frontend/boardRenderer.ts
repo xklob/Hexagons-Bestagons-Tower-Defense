@@ -134,7 +134,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
 
     if (placedTower) {
       if (placedTower.attackKind !== "wall") {
-        const rangeColor = placedTower.attackKind === "boost" ? COLORS.path : COLORS.command;
+        const rangeColor = placedTower.attackKind === "boost" ? COLORS.projectile : COLORS.command;
 
         this.selectionLayer
           .circle(center.x, center.y, placedTower.range * layout.scale)
@@ -160,7 +160,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
 
     for (const tower of currentSnapshot.towers) {
       const center = toScreen(tower.position, layout);
-      const rangeColor = tower.attackKind === "boost" ? COLORS.path : COLORS.command;
+      const rangeColor = tower.attackKind === "boost" ? COLORS.projectile : COLORS.command;
 
       if (tower.attackKind !== "wall") {
         this.rangeLayer

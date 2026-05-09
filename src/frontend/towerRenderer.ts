@@ -17,6 +17,7 @@ type TowerBodyRenderSnapshot = Pick<RunSnapshot["towers"][number], "attackKind" 
 const TOWER_BODY_TILE_RADIUS_RATIO = 0.9;
 const TOWER_GHOST_TILE_RADIUS_RATIO = 0.9;
 const TOWER_DETAIL_TILE_RADIUS_RATIO = 0.34;
+const REGULAR_TOWER_INTERIOR_COLOR = COLORS.tile;
 const MAX_VISIBLE_LEVEL_PIPS = 5;
 
 /** Draws one placed tower with a simple shape tied to its attack behavior and level. */
@@ -42,44 +43,11 @@ export function drawTowerBody(
     return;
   }
 
-  const bodyColor = chooseTowerBodyColor(attackKind);
+  const accentColor = chooseTowerAccentColor(attackKind);
 
-  drawHex(graphics, center, bodyRadius, bodyColor, COLORS.text, 0.96);
+  drawHex(graphics, center, bodyRadius, REGULAR_TOWER_INTERIOR_COLOR, accentColor, 0.96);
 
-  if (attackKind === "laser") {
-    graphics
-      .poly([center.x, center.y - detailRadius, center.x + detailRadius, center.y, center.x, center.y + detailRadius, center.x - detailRadius, center.y])
-      .fill({ color: COLORS.text, alpha: 0.78 });
-    graphics.circle(center.x, center.y, detailRadius * 0.28).fill({ color: bodyColor });
-    drawTowerLevelPips(graphics, tower, center, tileRadius);
-    return;
-  }
-
-  if (attackKind === "missile") {
-    const halfSize = detailRadius * 0.78;
-
-    graphics
-      .roundRect(center.x - halfSize, center.y - halfSize, halfSize * 2, halfSize * 2, 4)
-      .fill({ color: COLORS.projectile, alpha: 0.9 })
-      .stroke({ color: COLORS.text, alpha: 0.78, width: 1.4 });
-    drawTowerLevelPips(graphics, tower, center, tileRadius);
-    return;
-  }
-
-  if (attackKind === "boost") {
-    graphics.circle(center.x, center.y, detailRadius * 1.08).stroke({ color: COLORS.command, alpha: 0.92, width: 2 });
-    graphics
-      .moveTo(center.x - detailRadius * 0.78, center.y)
-      .lineTo(center.x + detailRadius * 0.78, center.y)
-      .moveTo(center.x, center.y - detailRadius * 0.78)
-      .lineTo(center.x, center.y + detailRadius * 0.78)
-      .stroke({ color: COLORS.text, alpha: 0.82, width: 1.4 });
-    drawTowerLevelPips(graphics, tower, center, tileRadius);
-    return;
-  }
-
-  graphics.circle(center.x, center.y, detailRadius * 0.74).fill({ color: COLORS.text, alpha: 0.88 });
-  graphics.circle(center.x, center.y, detailRadius * 1.08).stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
+  drawRegularTowerDetailHexes(graphics, center, detailRadius, accentColor, 0.86);
   drawTowerLevelPips(graphics, tower, center, tileRadius);
 }
 
@@ -124,11 +92,11 @@ export function drawTowerGhost(
 ): void {
   const bodyRadius = Math.max(9, tileRadius * TOWER_GHOST_TILE_RADIUS_RATIO);
   const detailRadius = Math.max(5, tileRadius * TOWER_DETAIL_TILE_RADIUS_RATIO);
-  const bodyColor = attackKind === "wall" ? COLORS.wall : chooseTowerBodyColor(attackKind);
-  const fill = { color: COLORS.text, alpha: 0.28 };
+  const bodyColor = attackKind === "wall" ? COLORS.wall : REGULAR_TOWER_INTERIOR_COLOR;
+  const strokeColor = attackKind === "wall" ? COLORS.textMuted : chooseTowerAccentColor(attackKind);
   const stroke = { color: COLORS.text, alpha: 0.58, width: 1.25 };
 
-  drawHex(graphics, center, bodyRadius, bodyColor, attackKind === "wall" ? COLORS.textMuted : COLORS.text, attackKind === "wall" ? 0.3 : 0.24);
+  drawHex(graphics, center, bodyRadius, bodyColor, strokeColor, attackKind === "wall" ? 0.3 : 0.24);
 
   if (attackKind === "wall") {
     graphics
@@ -140,40 +108,11 @@ export function drawTowerGhost(
     return;
   }
 
-  if (attackKind === "laser") {
-    graphics
-      .poly([center.x, center.y - detailRadius, center.x + detailRadius, center.y, center.x, center.y + detailRadius, center.x - detailRadius, center.y])
-      .fill(fill)
-      .stroke(stroke);
-    return;
-  }
-
-  if (attackKind === "missile") {
-    const halfSize = detailRadius * 0.78;
-
-    graphics
-      .roundRect(center.x - halfSize, center.y - halfSize, halfSize * 2, halfSize * 2, 4)
-      .fill(fill)
-      .stroke(stroke);
-    return;
-  }
-
-  if (attackKind === "boost") {
-    graphics.circle(center.x, center.y, detailRadius * 1.08).stroke({ color: COLORS.command, alpha: 0.62, width: 1.75 });
-    graphics
-      .moveTo(center.x - detailRadius, center.y)
-      .lineTo(center.x + detailRadius, center.y)
-      .moveTo(center.x, center.y - detailRadius)
-      .lineTo(center.x, center.y + detailRadius)
-      .stroke(stroke);
-    return;
-  }
-
-  graphics.circle(center.x, center.y, detailRadius * 1.08).fill(fill).stroke(stroke);
+  drawRegularTowerDetailHexes(graphics, center, detailRadius, strokeColor, 0.46);
 }
 
-/** Chooses the semantic tower body color used by both placed towers and ghosts. */
-function chooseTowerBodyColor(attackKind: Exclude<RunSnapshot["towers"][number]["attackKind"], "wall">): number {
+/** Chooses the semantic tower accent color used by placed towers and ghosts. */
+function chooseTowerAccentColor(attackKind: Exclude<RunSnapshot["towers"][number]["attackKind"], "wall">): number {
   if (attackKind === "laser") {
     return COLORS.path;
   }
@@ -183,10 +122,22 @@ function chooseTowerBodyColor(attackKind: Exclude<RunSnapshot["towers"][number][
   }
 
   if (attackKind === "boost") {
-    return COLORS.path;
+    return COLORS.projectile;
   }
 
   return COLORS.command;
+}
+
+/** Draws the shared regular-tower core as nested hexagons in the tower accent color. */
+function drawRegularTowerDetailHexes(
+  graphics: Graphics,
+  center: Vec2,
+  detailRadius: number,
+  accentColor: number,
+  alpha: number
+): void {
+  drawHex(graphics, center, detailRadius * 1.08, REGULAR_TOWER_INTERIOR_COLOR, accentColor, alpha);
+  drawHex(graphics, center, detailRadius * 0.46, accentColor, accentColor, Math.min(0.95, alpha + 0.06));
 }
 
 /** Clamps snapshot level values so renderer mistakes cannot draw unbounded markers. */

@@ -269,6 +269,56 @@ describe("board renderer", () => {
     }
   });
 
+  it("uses dark board-colored interiors for regular tower bodies and ghosts", () => {
+    const center = { x: 100, y: 120 };
+    const tileRadius = 40;
+
+    for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
+      const bodyGraphics = new pixi.FakeGraphics();
+      const ghostGraphics = new pixi.FakeGraphics();
+
+      drawTowerBody(bodyGraphics as never, makeTowerBody(attackKind), center, tileRadius);
+      drawTowerGhost(ghostGraphics as never, attackKind, center, tileRadius);
+
+      expect(getFillOptions(bodyGraphics.calls)[0]).toEqual({ color: COLORS.tile, alpha: 0.96 });
+      expect(getFillOptions(ghostGraphics.calls)[0]).toEqual({ color: COLORS.tile, alpha: 0.24 });
+      expect(getStrokeOptions(bodyGraphics.calls)[0]?.color).toBe(getExpectedTowerAccentColor(attackKind));
+      expect(getStrokeOptions(ghostGraphics.calls)[0]?.color).toBe(getExpectedTowerAccentColor(attackKind));
+    }
+
+    const wallBody = new pixi.FakeGraphics();
+    const wallGhost = new pixi.FakeGraphics();
+
+    drawTowerBody(wallBody as never, makeTowerBody("wall"), center, tileRadius);
+    drawTowerGhost(wallGhost as never, "wall", center, tileRadius);
+
+    expect(getFillOptions(wallBody.calls)[0]).toEqual({ color: COLORS.wall, alpha: 0.96 });
+    expect(getFillOptions(wallGhost.calls)[0]).toEqual({ color: COLORS.wall, alpha: 0.3 });
+  });
+
+  it("uses accent-colored nested hex details for regular tower bodies and ghosts", () => {
+    const center = { x: 100, y: 120 };
+    const tileRadius = 40;
+
+    for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
+      const bodyGraphics = new pixi.FakeGraphics();
+      const ghostGraphics = new pixi.FakeGraphics();
+      const accentColor = getExpectedTowerAccentColor(attackKind);
+
+      drawTowerBody(bodyGraphics as never, makeTowerBody(attackKind, { level: 0 }), center, tileRadius);
+      drawTowerGhost(ghostGraphics as never, attackKind, center, tileRadius);
+
+      expect(getFillOptions(bodyGraphics.calls).find((options) => options.color === accentColor)?.alpha).toBeCloseTo(0.92);
+      expect(getFillOptions(ghostGraphics.calls).find((options) => options.color === accentColor)?.alpha).toBeCloseTo(0.52);
+      expect(getStrokeOptions(bodyGraphics.calls).filter((options) => options.color === accentColor).length).toBeGreaterThanOrEqual(3);
+      expect(getStrokeOptions(ghostGraphics.calls).filter((options) => options.color === accentColor).length).toBeGreaterThanOrEqual(3);
+      expect(bodyGraphics.calls.some((call) => call.name === "roundRect")).toBe(false);
+      expect(ghostGraphics.calls.some((call) => call.name === "roundRect")).toBe(false);
+      expect(bodyGraphics.calls.some((call) => call.name === "circle")).toBe(false);
+      expect(ghostGraphics.calls.some((call) => call.name === "circle")).toBe(false);
+    }
+  });
+
   it("draws one body pip per visible tower level and subdues wall markers", () => {
     const center = { x: 100, y: 120 };
     const tileRadius = 40;
@@ -563,6 +613,27 @@ function makeTowerBody(
 /** Extracts fill style arguments so tests can count level pip markers. */
 function getFillOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number }> {
   return calls.filter((call) => call.name === "fill").map((call) => call.args[0] as { color: number; alpha?: number });
+}
+
+/** Extracts stroke style arguments so tests can assert tower outline accents. */
+function getStrokeOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number }> {
+  return calls.filter((call) => call.name === "stroke").map((call) => call.args[0] as { color: number; alpha?: number });
+}
+
+function getExpectedTowerAccentColor(attackKind: Exclude<RunSnapshot["towers"][number]["attackKind"], "wall">): number {
+  if (attackKind === "missile") {
+    return COLORS.threat;
+  }
+
+  if (attackKind === "bullet") {
+    return COLORS.command;
+  }
+
+  if (attackKind === "boost") {
+    return COLORS.projectile;
+  }
+
+  return COLORS.path;
 }
 
 function makeEnemy(

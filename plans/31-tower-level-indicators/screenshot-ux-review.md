@@ -32,3 +32,73 @@ None required.
 ## Deferred Issues
 
 None.
+
+## Dark Base Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/dark-base-desktop.png` at 1440x900, paused gameplay with a selected basic tower and a wall visible.
+- `plans/31-tower-level-indicators/screenshots/dark-base-tablet.png` at 820x900, same paused gameplay state after resizing.
+- `plans/31-tower-level-indicators/screenshots/dark-base-mobile.png` at 390x844, same paused gameplay state with the mobile bottom panel visible.
+
+### Review
+
+The intended change is limited to regular tower base styling: non-wall placed towers now use a dark board-colored hex interior with the semantic tower color on the outline. The desktop capture shows the selected basic tower's interior reading as a dark board-like fill while its teal outline remains visible against the selected range ring. The nearby wall retains its gray blocker body and stays visually distinct from regular towers. Tablet and mobile captures preserve the same distinction; the dark regular-tower base remains visible at mobile scale and does not interfere with path, enemies, range rings, pips, or command panels.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+The current pips are still temporary and will be replaced after the next approved accent mockup direction.
+
+## Hex Detail Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/hex-detail-desktop.png` at 1440x900, paused gameplay with basic, laser, and missile towers visible.
+- `plans/31-tower-level-indicators/screenshots/hex-detail-tablet.png` at 820x900, same paused gameplay state after resizing.
+- `plans/31-tower-level-indicators/screenshots/hex-detail-mobile.png` at 390x844, same paused gameplay state with the mobile bottom panel visible.
+
+### Review
+
+The intended change is limited to regular tower core glyphs. The prior white circles, white rings, laser diamond, missile square, and boost cross have been replaced by shared nested hexagons colored with each tower's semantic outline color. Desktop verification shows the basic tower in teal, laser in blue, and missile in red, with dark interiors preserved. The glyphs remain centered inside the tower body, stay legible on the selected missile tower, and do not obscure route lines, enemies, range rings, or the temporary level pips. Tablet and mobile captures preserve the same hierarchy; the mobile command sheet covers the lower board as before but does not introduce a new regression from this glyph change.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+The current pips are still temporary and will be replaced after the next approved accent mockup direction. Type-specific glyph differences can be revisited later; this round intentionally relies on color.
+
+## Boost Gold Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/boost-gold-desktop.png` at 1440x900, paused gameplay with laser and boost towers visible and the boost tower selected.
+
+### Review
+
+The intended change is limited to boost color identity. The selected boost tower now uses gold for its outer outline, nested hex core, range/aura ring, and build-card glyph. The nearby laser tower remains blue, so the two tower types no longer collide visually under the shared nested-hex detail language. The gold aura remains subtle enough that it does not overpower the board route, enemies, selected-tower panel, tower deck, or notice/status readouts.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+Responsive captures were not repeated for this color-only adjustment because layout and sizing were unchanged from the prior hex-detail verification round. The current pips are still temporary and will be replaced after the next approved accent mockup direction.
