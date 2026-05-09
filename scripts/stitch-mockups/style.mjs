@@ -215,7 +215,7 @@ function collectCssImportHrefs(cssText) {
       return;
     }
 
-    const href = firstImportPreludeHref(node.prelude);
+    const href = unconditionalImportPreludeHref(node.prelude);
     if (href) {
       hrefs.push(href);
     }
@@ -225,18 +225,35 @@ function collectCssImportHrefs(cssText) {
 }
 
 /**
- * Reads the first string or url token from an @import prelude.
+ * Reads the href from an @import prelude that is not gated by media/supports.
  */
-function firstImportPreludeHref(prelude) {
+function unconditionalImportPreludeHref(prelude) {
+  if (!prelude.children) {
+    return undefined;
+  }
+
   let href;
+  let hasConditionalQualifier = false;
 
   prelude.children.forEach((child) => {
     if (!href && (child.type === "String" || child.type === "Url")) {
       href = child.value;
+      return;
+    }
+
+    if (href && isConditionalImportQualifier(child)) {
+      hasConditionalQualifier = true;
     }
   });
 
-  return href;
+  return hasConditionalQualifier ? undefined : href;
+}
+
+/**
+ * Detects @import qualifiers that depend on target media or feature support.
+ */
+function isConditionalImportQualifier(node) {
+  return node.type === "MediaQueryList" || (node.type === "Function" && node.name.toLowerCase() === "supports");
 }
 
 /**

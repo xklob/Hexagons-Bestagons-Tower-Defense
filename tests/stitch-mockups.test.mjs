@@ -138,6 +138,40 @@ test("standalone CSS references copy and extract local imports", async () => {
   assert.deepEqual(style.warnings, []);
 });
 
+test("reference style extraction ignores conditional local CSS imports", async () => {
+  const tempDir = await makeTempDir();
+  const referenceDir = path.join(tempDir, "plans", "19-ui", "mockups", "reference");
+  const cssPath = path.join(tempDir, "styles.css");
+
+  await fs.writeFile(cssPath, [
+    "@import \"./base.css\";",
+    "@import url(\"./layer.css\") layer(reference);",
+    "@import url(\"./print.css\") print;",
+    "@import url(\"./wide.css\") screen and (min-width: 900px);",
+    "@import url(\"./supports.css\") supports(display: grid);",
+    ".shell { color: #111111; }",
+  ].join("\n"));
+  await fs.writeFile(path.join(tempDir, "base.css"), ".shell { color: #224466; gap: 10px; }");
+  await fs.writeFile(path.join(tempDir, "layer.css"), ".shell { background: #336699; }");
+  await fs.writeFile(path.join(tempDir, "print.css"), ".shell { color: #ff00ff; font-family: PrintOnly, serif; }");
+  await fs.writeFile(path.join(tempDir, "wide.css"), ".shell { color: #123abc; }");
+  await fs.writeFile(path.join(tempDir, "supports.css"), ".shell { color: #fedcba; border-radius: 99px; }");
+
+  const reference = await detectReference(cssPath);
+  const copied = await copyReferenceArtifacts(reference, referenceDir);
+  const style = await extractReferenceStyle(copied);
+
+  assert.ok(style.colors.includes("#111111"));
+  assert.ok(style.colors.includes("#224466"));
+  assert.ok(style.colors.includes("#336699"));
+  assert.ok(!style.colors.includes("#ff00ff"));
+  assert.ok(!style.colors.includes("#123abc"));
+  assert.ok(!style.colors.includes("#fedcba"));
+  assert.ok(!style.fontFamilies.some((value) => value.includes("PrintOnly")));
+  assert.ok(!style.radii.includes("99px"));
+  assert.deepEqual(style.warnings, []);
+});
+
 test("extractReferenceStyle reads linked CSS and writes summaries", async () => {
   const tempDir = await makeTempDir();
   const htmlPath = path.join(tempDir, "index.html");

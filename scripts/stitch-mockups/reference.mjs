@@ -48,12 +48,14 @@ async function detectReferenceFile(referencePath) {
 
   if (HTML_EXTENSIONS.has(extension)) {
     const cssPaths = await collectLinkedStylesheets(referencePath, root);
-    return { kind: "html", root, htmlPath: referencePath, cssPaths, files: [referencePath, ...cssPaths] };
+    const cssFiles = await expandCssReferenceFiles(cssPaths, root);
+    return { kind: "html", root, htmlPath: referencePath, cssPaths, files: [referencePath, ...cssFiles] };
   }
 
   if (CSS_EXTENSIONS.has(extension)) {
-    const cssPaths = await expandCssReferenceFiles([referencePath], root);
-    return { kind: "css", root, cssPaths, files: cssPaths };
+    const cssPaths = [referencePath];
+    const cssFiles = await expandCssReferenceFiles(cssPaths, root);
+    return { kind: "css", root, cssPaths, files: cssFiles };
   }
 
   throw new Error("Reference file must be PNG, JPG, JPEG, WEBP, HTML, HTM, or CSS");
@@ -76,7 +78,7 @@ async function collectLinkedStylesheets(htmlPath, root) {
     }
   });
 
-  return expandCssReferenceFiles(await filterExistingFiles([...new Set(linkedCssPaths)]), root);
+  return filterExistingFiles([...new Set(linkedCssPaths)]);
 }
 
 /**
