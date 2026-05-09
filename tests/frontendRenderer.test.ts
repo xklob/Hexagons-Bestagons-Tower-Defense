@@ -345,14 +345,19 @@ describe("board renderer", () => {
     );
     expect(maxVisualExtent(basicLevelFive.calls, center)).toBeLessThanOrEqual(tileRadius + 0.001);
 
-    const laserGraphics = new pixi.FakeGraphics();
-    drawTowerLevelAccents(laserGraphics as never, makeTowerBody("laser", { level: 5 }), center, tileRadius);
-    expect(getFillOptions(laserGraphics.calls).filter((options) => options.color === COLORS.path)).toHaveLength(18);
-    expect(maxVisualExtent(laserGraphics.calls, center)).toBeLessThan(tileRadius);
+    for (const level of [1, 2, 3, 4, 5]) {
+      const laserGraphics = new pixi.FakeGraphics();
+      drawTowerLevelAccents(laserGraphics as never, makeTowerBody("laser", { level }), center, tileRadius);
+      expect(getFillOptions(laserGraphics.calls).filter((options) => options.color === COLORS.path)).toHaveLength(level * 6);
 
-    const missileGraphics = new pixi.FakeGraphics();
-    drawTowerLevelAccents(missileGraphics as never, makeTowerBody("missile", { level: 5 }), center, tileRadius);
-    expect(countCalls(missileGraphics.calls, "lineTo")).toBe(36);
+      const missileGraphics = new pixi.FakeGraphics();
+      drawTowerLevelAccents(missileGraphics as never, makeTowerBody("missile", { level }), center, tileRadius);
+      expect(countCalls(missileGraphics.calls, "lineTo")).toBe(level * 12);
+
+      if (level === 5) {
+        expect(maxVisualExtent(laserGraphics.calls, center)).toBeLessThan(tileRadius);
+      }
+    }
 
     const boostGraphics = new pixi.FakeGraphics();
     drawTowerLevelAccents(boostGraphics as never, makeTowerBody("boost", { level: 5 }), center, tileRadius);

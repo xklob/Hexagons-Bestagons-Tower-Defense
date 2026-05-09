@@ -41,6 +41,8 @@ Players can currently inspect a selected tower to learn its level, but the battl
 - [x] (2026-05-09T05:18Z) Updated `PRODUCT.md` and `DESIGN.md` so the durable product and design docs describe Basic Inward Echoes instead of the prior fractal vertex treatment.
 - [x] (2026-05-09T05:18Z) Captured and reviewed desktop, tablet, and mobile runtime screenshots for Basic Inward Echoes.
 - [x] (2026-05-09T05:18Z) Ran focused tests, final coverage, grouped coverage gates, full validation, screenshot review, `git diff --check`, and code-file line-count review for Basic Inward Echoes.
+- [x] (2026-05-09T05:29Z) Fixed Laser and Missile level accents so levels 2 and 4 produce visible geometry changes instead of sharing the prior levels' three-stage density.
+- [x] (2026-05-09T05:29Z) Captured and reviewed desktop runtime screenshots for level-2 Laser and level-2 Missile towers.
 
 ## Surprises & Discoveries
 
@@ -110,7 +112,7 @@ Players can currently inspect a selected tower to learn its level, but the battl
 
 ## Outcomes & Retrospective
 
-The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield now draws compact, color-matched tower-level accents on regular placed towers from snapshot level data instead of body pips. Basic towers use filled level-1 vertex hexagons and the selected Inward Echoes progression for levels 2 through 5. Laser towers use inward armor fang plates, missile towers use nested corner shields, and boost towers use the same compact nested-corner fallback in gold until a distinct Boost treatment is selected. Regular non-wall tower interiors use the dark board tile color, with semantic tower color carried by the outline and level accents.
+The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield now draws compact, color-matched tower-level accents on regular placed towers from snapshot level data instead of body pips. Basic towers use filled level-1 vertex hexagons and the selected Inward Echoes progression for levels 2 through 5. Laser towers use inward armor fang plates with one visible layer per level, missile towers use nested corner shields with one visible layer per level, and boost towers use the same compact nested-corner fallback in gold until a distinct Boost treatment is selected. Regular non-wall tower interiors use the dark board tile color, with semantic tower color carried by the outline and level accents.
 
 ## Context and Orientation
 
@@ -357,6 +359,25 @@ Basic Inward Echoes screenshots:
 - `plans/31-tower-level-indicators/screenshots/basic-inward-echoes-mobile.png` at 390x844, same state with the mobile bottom panel visible.
 
 Basic Inward Echoes screenshot UX review: appended to `plans/31-tower-level-indicators/screenshot-ux-review.md`; no findings. The focused renderer test covers exact Basic accent counts through level 5 and confirms max Basic accent extent stays within the tile radius.
+
+Laser/Missile per-level progression verification commands completed on 2026-05-09T05:29Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 8 tests passed.
+- `npm run typecheck`: passed.
+- `npm run coverage`: passed with 175 tests across 15 files. Lines 95.30%, functions 98.51%, branches 90.67%, statements 95.39%.
+- `npm run coverage:check`: passed grouped 90% gates for `src/frontend/**`, `src/backend/**`, and aggregate `src/**`.
+- `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build.
+- `git diff --check`: passed.
+- Browser preview at `http://127.0.0.1:5173/?edhbTest=1` loaded through `agent-browser`; a Laser tower and a Missile tower were each built and upgraded to level 2 through real gameplay controls while paused.
+- The browser session was closed and the Vite dev server on port 5173 was stopped after capture.
+- Code-file line-count review found no over-limit non-test source files in the changed runtime path. `src/frontend/towerRenderer.ts` is 369 lines. `tests/frontendRenderer.test.ts` is 689 lines; tests are exempt under `CODESTYLE.md`.
+
+Laser/Missile per-level screenshots:
+
+- `plans/31-tower-level-indicators/screenshots/laser-level-two-depth-desktop.png` at 1440x900, paused gameplay with a selected level-2 Laser tower.
+- `plans/31-tower-level-indicators/screenshots/missile-level-two-depth-desktop.png` at 1440x900, paused gameplay with a selected level-2 Missile tower.
+
+Laser/Missile screenshot UX review: appended to `plans/31-tower-level-indicators/screenshot-ux-review.md`; no findings. The focused renderer test covers exact Laser and Missile accent counts for levels 1 through 5, plus Laser's max-level tile-boundary constraint.
 
 ## Interfaces and Dependencies
 

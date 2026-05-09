@@ -178,3 +178,28 @@ None required.
 ### Deferred Issues
 
 Boost still needs a distinct final level-accent direction.
+
+## Laser/Missile Per-Level Progression Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/laser-level-two-depth-desktop.png` at 1440x900, paused gameplay with a selected level-2 Laser tower.
+- `plans/31-tower-level-indicators/screenshots/missile-level-two-depth-desktop.png` at 1440x900, paused gameplay with a selected level-2 Missile tower.
+
+### Review
+
+The intended fix is that Laser and Missile towers show visible accent growth at levels 2 and 4 instead of only changing at levels 3 and 5. The level-2 Laser capture shows an extra inward armor-fang layer while preserving the same blue fang language and staying inside the tower tile boundary. The level-2 Missile capture shows an extra nested corner-shield layer in red, with the tower body still readable and distinct from adjacent route and range geometry.
+
+Both captures preserve the existing board and command-shell layout. The selected range rings, path line, tower cards, selected-tower stats, upgrade/sell controls, notice area, and pause/reset controls do not show new overlap or clipping. The focused renderer test covers exact Laser and Missile accent counts for levels 1 through 5, plus Laser's max-level tile-boundary constraint.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+Boost still needs a distinct final level-accent direction.

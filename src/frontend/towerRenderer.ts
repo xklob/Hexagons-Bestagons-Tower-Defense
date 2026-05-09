@@ -63,25 +63,32 @@ export function drawTowerLevelAccents(
   center: Vec2,
   tileRadius: number
 ): void {
-  const depth = getVisibleLevelAccentDepth(tower.level, tower.maxLevel);
+  const visibleLevel = getVisibleTowerLevel(tower.level, tower.maxLevel);
 
-  if (depth <= 0 || tower.attackKind === "wall") {
+  if (visibleLevel <= 0 || tower.attackKind === "wall") {
     return;
   }
 
   const accentColor = chooseTowerAccentColor(tower.attackKind);
 
   if (tower.attackKind === "bullet") {
-    drawInwardEchoAccents(graphics, center, tileRadius, accentColor, getVisibleTowerLevel(tower.level, tower.maxLevel));
+    drawInwardEchoAccents(graphics, center, tileRadius, accentColor, visibleLevel);
     return;
   }
 
   if (tower.attackKind === "laser") {
-    drawArmorFangAccents(graphics, center, tileRadius, accentColor, depth);
+    drawArmorFangAccents(graphics, center, tileRadius, accentColor, visibleLevel);
     return;
   }
 
-  drawNestedCornerShieldAccents(graphics, center, tileRadius, accentColor, depth);
+  const depth = getVisibleLevelAccentDepth(visibleLevel);
+  drawNestedCornerShieldAccents(
+    graphics,
+    center,
+    tileRadius,
+    accentColor,
+    tower.attackKind === "missile" ? visibleLevel : depth
+  );
 }
 
 /** Draws a translucent tower body for selected-tile build previews. */
@@ -176,15 +183,15 @@ function drawArmorFangAccents(
   center: Vec2,
   tileRadius: number,
   accentColor: number,
-  depth: number
+  visibleLevel: number
 ): void {
   const bodyRadius = Math.max(10, tileRadius * TOWER_BODY_TILE_RADIUS_RATIO);
 
-  for (let layer = 0; layer < depth; layer += 1) {
-    const layerRadius = bodyRadius - tileRadius * (0.02 + layer * 0.075);
-    const halfWidth = tileRadius * (0.15 - layer * 0.016);
-    const inset = tileRadius * (0.14 + layer * 0.018);
-    const extension = tileRadius * (0.04 - layer * 0.006);
+  for (let layer = 0; layer < visibleLevel; layer += 1) {
+    const layerRadius = bodyRadius - tileRadius * (0.02 + layer * 0.045);
+    const halfWidth = tileRadius * (0.15 - layer * 0.012);
+    const inset = tileRadius * (0.14 + layer * 0.014);
+    const extension = tileRadius * (0.04 - layer * 0.004);
 
     for (const point of hexVertices(center, layerRadius)) {
       const outward = unit(subtract(point, center));
@@ -199,7 +206,7 @@ function drawArmorFangAccents(
         inner
       ];
 
-      drawPolygon(graphics, plate, accentColor, 0.16 + layer * 0.08, accentColor, 0.68 + layer * 0.08, Math.max(1, tileRadius * 0.034));
+      drawPolygon(graphics, plate, accentColor, 0.16 + layer * 0.045, accentColor, 0.64 + layer * 0.05, Math.max(1, tileRadius * 0.034));
     }
   }
 }
@@ -342,10 +349,8 @@ function lerp(a: Vec2, b: Vec2, t: number): Point {
   };
 }
 
-/** Clamps snapshot level values into the three visual density stages. */
-function getVisibleLevelAccentDepth(level: number, maxLevel: number): number {
-  const visibleLevel = getVisibleTowerLevel(level, maxLevel);
-
+/** Maps a visible level into the three-stage density used by temporary fallback accents. */
+function getVisibleLevelAccentDepth(visibleLevel: number): number {
   if (visibleLevel >= 5) {
     return 3;
   }
