@@ -28,7 +28,11 @@ Players can currently inspect a selected tower to learn its level, but the battl
 - [x] (2026-05-09T04:05Z) Stopped the preview dev server at user request.
 - [x] (2026-05-09T04:05Z) Changed regular tower core details from white circles, diamonds, squares, and cross marks to accent-colored nested hexagons.
 - [x] (2026-05-09T04:20Z) Changed boost tower accents from laser-blue to gold across tower bodies, build ghosts, range rings, and tower-card glyphs.
-- [ ] Pause for user verification of the regular-tower base before creating another mockup round.
+- [x] (2026-05-09T04:21Z) Created a third mockup round of twelve selectable level-accent variants close to the preferred fractal-vertex and armor-plate directions, with per-tower assignment controls.
+- [x] (2026-05-09T04:30Z) Ran a fresh `npm run coverage` baseline before replacing runtime pips with selected accents.
+- [x] (2026-05-09T04:33Z) Recorded the selected directions: Basic uses Round 2 Option 4, Laser uses Round 2 Option 5, and Missile uses Round 3 Option 12.
+- [x] (2026-05-09T04:33Z) Replaced regular-tower pips with tower-specific accent drawing in `src/frontend/towerRenderer.ts`; Boost uses a gold nested-corner fallback until a distinct Boost direction is selected.
+- [x] (2026-05-09T04:36Z) Ran focused tests, final coverage, grouped coverage gates, full validation, screenshot capture/review, `git diff --check`, and code-file line-count review for the selected accent implementation.
 
 ## Surprises & Discoveries
 
@@ -77,10 +81,19 @@ Players can currently inspect a selected tower to learn its level, but the battl
 - Decision: Use gold for boost tower accents instead of sharing laser blue.
   Rationale: Laser and boost were visually colliding after the shared nested-hex core change; gold preserves the minimal glyph system while making boost distinct.
   Date/Author: 2026-05-09 / User and Codex.
+- Decision: Expand the preferred Round 2 directions into a Round 3 picker with per-tower assignments.
+  Rationale: The user wants different tower types to be able to use different level-accent systems, and the prior favorites provide two strong families rather than enough options for every regular tower type.
+  Date/Author: 2026-05-09 / User.
+- Decision: Use Basic = Round 2 Option 4 Fractal Vertex Hexes, Laser = Round 2 Option 5 Armor Fang Plates, and Missile = Round 3 Option 12 Nested Corner Shields.
+  Rationale: These are the user's selected per-tower directions after reviewing the mockup rounds.
+  Date/Author: 2026-05-09 / User.
+- Decision: Use a gold nested-corner fallback for Boost until a distinct Boost option is selected.
+  Rationale: Boost was not included in the latest selection, but leaving only Boost on the rejected pip language would make regular-tower indicators inconsistent.
+  Date/Author: 2026-05-09 / Codex.
 
 ## Outcomes & Retrospective
 
-The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield currently draws compact body pips on placed towers from snapshot level data. Regular non-wall tower interiors now use the dark board tile color, with semantic tower color carried by the outline. After user verification of that base change, the next step is another mockup round using this dark-tower foundation and the current Option 4 / Option 5 preferences.
+The first implementation is complete, but it is no longer the selected final visual direction. The Pixi battlefield now draws compact, color-matched tower-level accents on regular placed towers from snapshot level data instead of body pips. Basic towers use fractal vertex hexes, laser towers use armor fang plates, missile towers use nested corner shields, and boost towers use the same compact nested-corner fallback in gold until a distinct Boost treatment is selected. Regular non-wall tower interiors use the dark board tile color, with semantic tower color carried by the outline and level accents.
 
 ## Context and Orientation
 
@@ -96,15 +109,15 @@ First, capture baseline evidence. Run `npm run coverage` before code edits and r
 
 Second, refactor tower drawing into a focused frontend renderer. Move `drawTowerBody`, `drawTowerGhost`, `chooseTowerBodyColor`, and tower drawing constants from `src/frontend/boardRenderer.ts` into a new `src/frontend/towerRenderer.ts` file with the required file header and comments. Keep build ghost behavior unchanged because unbuilt catalog entries do not have runtime tower levels.
 
-Third, add pips to placed tower bodies. Change placed tower rendering so `drawTowerBody` receives enough snapshot data to read `attackKind`, `level`, and `maxLevel`. Draw the existing tower body shape first, then draw compact pips along the lower portion of the tower body. Clamp the pip count to `0..maxLevel` and max visible slots to at least the current max level, but the current content only needs to show up to five regular tower levels and one wall level. Use high-contrast text color for regular towers and muted styling for walls. Do not add new dependencies or backend fields.
+Third, add selected accents to placed tower bodies. Change placed tower rendering so `drawTowerBody` receives enough snapshot data to read `attackKind`, `level`, and `maxLevel`. Draw the existing tower body shape first, then draw the selected body-bound accent family for the tower type. Clamp level data to the current five regular tower levels and map levels into three visual density stages: low, mid, and max. Do not add new dependencies or backend fields.
 
-Fourth, update tests. Move tower-renderer imports in `tests/frontendRenderer.test.ts` to the new module, and add assertions that regular placed towers emit the expected number of pip draw calls for level 1, level 3, and level 5 while walls emit one subdued pip. Existing board renderer tests should continue to prove board, route, tower, projectile, combat, enemy, and particle layers draw.
+Fourth, update tests. Move tower-renderer imports in `tests/frontendRenderer.test.ts` to the new module, and add assertions that the selected accent families increase in visual density at level 1, level 3, and level 5. Existing board renderer tests should continue to prove board, route, tower, projectile, combat, enemy, and particle layers draw.
 
-Fifth, update documentation. In `PRODUCT.md`, record that the Pixi battlefield now draws tower level pips on placed towers. In `DESIGN.md`, add a short durable note that tower level indicators should stay compact and body-bound, not become large badges or effects that fight route/enemy readability. Do not update `ROADMAP.md`, `ARCHITECTURE.md`, or `CODESTYLE.md` unless implementation uncovers a durable product-direction, architectural, or style-rule change.
+Fifth, update documentation. In `PRODUCT.md`, record that the Pixi battlefield now draws tower-specific body-bound level accents on placed regular towers. In `DESIGN.md`, add a durable note that tower level indicators should stay compact, body-bound, and aligned with the minimal neon retro cyber direction. Do not update `ROADMAP.md`, `ARCHITECTURE.md`, or `CODESTYLE.md` unless implementation uncovers a durable product-direction, architectural, or style-rule change.
 
 Finally, validate and capture after evidence. Repeat `npm run coverage`, compare against the baseline, run `npm run coverage:check`, run the focused renderer tests, run `npm run validate`, run `git diff --check`, capture matching after screenshots and videos, inspect the before/after evidence with `review-ui-screenshots`, and run the code-file line-count review from `CODESTYLE.md`. If the line-count review finds an over-limit or risky non-test file, recommend a follow-up and do not implement that follow-up without explicit user approval.
 
-The current mockup round pauses implementation until the dark regular-tower base is verified and a final accent direction is selected. The eight local options are in `plans/31-tower-level-indicators/mockups/index.html`: four requested treatments and four alternate ideas. Options 4 and 5 are preferred candidates for now. Once the user selects one, update `plans/31-tower-level-indicators/mockups/decision.md`, record the choice here, then replace `drawTowerLevelPips` with the selected accent drawing behavior and update tests/docs accordingly.
+The current selected implementation uses `plans/31-tower-level-indicators/mockups/index.html` and the prior Round 2 favorites as references. `plans/31-tower-level-indicators/mockups/decision.md` records Basic, Laser, and Missile selections; Boost remains pending and currently uses the gold nested-corner fallback.
 
 ## Concrete Steps
 
@@ -156,9 +169,9 @@ Run the code-file line-count review:
 
 ## Validation and Acceptance
 
-The user-visible acceptance criterion is that after starting a run and upgrading a tower, the placed tower body visibly shows multiple small level pips on the Pixi battlefield. A fresh wall should show a single subdued pip. The indicators must remain readable in desktop, narrow/tablet, and mobile screenshots without obscuring path, enemies, health/shield bars, projectiles, range rings, or command controls.
+The user-visible acceptance criterion is that after starting a run and upgrading towers, regular placed tower bodies visibly show selected tower-specific level accents on the Pixi battlefield. Basic, laser, and missile towers should read as distinct accent systems while preserving their semantic colors; boost should remain gold and compact until a distinct Boost direction is chosen. The indicators must remain readable in desktop, narrow/tablet, and mobile screenshots without obscuring path, enemies, health/shield bars, projectiles, range rings, or command controls.
 
-`npm run test:unit -- tests/frontendRenderer.test.ts` must pass and include assertions for the new pip drawing behavior. `npm run coverage` must be recorded before and after implementation; any unexplained headline drop of 2 percentage points or more, or meaningful drop in changed renderer behavior, must be fixed with tests before completion. `npm run coverage:check`, `npm run validate`, and `git diff --check` must pass. `PRODUCT.md` and `DESIGN.md` must match the final visible behavior.
+`npm run test:unit -- tests/frontendRenderer.test.ts` must pass and include assertions for the selected accent drawing behavior. `npm run coverage` must be recorded before and after implementation; any unexplained headline drop of 2 percentage points or more, or meaningful drop in changed renderer behavior, must be fixed with tests before completion. `npm run coverage:check`, `npm run validate`, and `git diff --check` must pass. `PRODUCT.md` and `DESIGN.md` must match the final visible behavior.
 
 Screenshot review must inspect the board, towers, path, enemies, range rings, selected-tower panel, build/upgrade/sell controls, targeting controls when visible, notices if any, and responsive rearrangements. Any blocking or obvious UX issue from that pass must be fixed or explicitly deferred by the user before completion.
 
@@ -222,10 +235,10 @@ Dark base verification commands completed on 2026-05-09T03:49Z:
 
 Mockup artifacts:
 
-- `plans/31-tower-level-indicators/mockups/index.html` - local browser picker for eight revised options.
-- `plans/31-tower-level-indicators/mockups/index.md` - text summary of the eight revised options.
-- `plans/31-tower-level-indicators/mockups/stitch-prompt.md` - prompt/spec used to frame the revised mockup round.
-- `plans/31-tower-level-indicators/mockups/decision.md` - records Options 4 and 5 as current preferred candidates, with final selection still pending.
+- `plans/31-tower-level-indicators/mockups/index.html` - local browser picker for twelve Round 3 options with per-tower assignment controls.
+- `plans/31-tower-level-indicators/mockups/index.md` - text summary of the twelve Round 3 options.
+- `plans/31-tower-level-indicators/mockups/stitch-prompt.md` - prompt/spec used to frame the Round 3 mockup round.
+- `plans/31-tower-level-indicators/mockups/decision.md` - records the prior Round 2 favorites and the pending Basic, Laser, Missile, and Boost selections.
 
 Dark base verification screenshots:
 
@@ -264,6 +277,28 @@ PR update validation completed on 2026-05-09T04:09Z:
 - `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build.
 - `git diff --check`: passed.
 - Code-file line-count review found no over-limit non-test source files. Largest non-test files included `src/backend/game/types.ts` at 578 lines, `src/frontend/gameApp.ts` at 576 lines, `src/frontend/setupController.ts` at 483 lines, `src/frontend/commandShell.ts` at 436 lines, `src/frontend/boardRenderer.ts` at 420 lines, and `src/frontend/towerRenderer.ts` at 148 lines. `tests/frontendRenderer.test.ts` is 657 lines; tests are exempt under `CODESTYLE.md`.
+
+Selected-accent implementation baseline from `npm run coverage` on 2026-05-09T04:30Z: 175 tests passed across 15 files. Lines 95.21%, functions 98.47%, branches 90.74%, statements 95.29%.
+
+Selected-accent final coverage from `npm run coverage` on 2026-05-09T04:35Z: 175 tests passed across 15 files. Lines 95.31%, functions 98.51%, branches 90.73%, statements 95.39%. Compared with the selected-accent baseline, lines increased by 0.10 percentage points, functions increased by 0.04 percentage points, branches decreased by 0.01 percentage points, and statements increased by 0.10 percentage points.
+
+Selected-accent validation commands completed on 2026-05-09T04:36Z:
+
+- `npm run test:unit -- tests/frontendRenderer.test.ts`: 1 file passed, 8 tests passed.
+- `npm run typecheck`: passed.
+- `npm run coverage`: passed with final selected-accent headline metrics recorded above.
+- `npm run coverage:check`: passed grouped 90% gates for `src/frontend/**`, `src/backend/**`, and aggregate `src/**`.
+- `npm run validate`: passed typecheck, unit tests, tooling tests, 7 Playwright workflows, package build, and frontend build.
+- `git diff --check`: passed.
+- Code-file line-count review found no over-limit non-test source files. Largest non-test files included `src/backend/game/types.ts` at 578 lines, `src/frontend/gameApp.ts` at 576 lines, `src/frontend/setupController.ts` at 483 lines, `src/frontend/commandShell.ts` at 436 lines, `src/frontend/boardRenderer.ts` at 420 lines, and `src/frontend/towerRenderer.ts` at 367 lines. `tests/frontendRenderer.test.ts` is 673 lines; tests are exempt under `CODESTYLE.md`.
+
+Selected-accent screenshots:
+
+- `plans/31-tower-level-indicators/screenshots/selected-accents-desktop.png` at 1440x900, paused gameplay with Basic, Laser, Missile, and Boost level-1 towers visible and Boost selected.
+- `plans/31-tower-level-indicators/screenshots/selected-accents-tablet.png` at 820x900, same state after resizing.
+- `plans/31-tower-level-indicators/screenshots/selected-accents-mobile.png` at 390x844, same state with the mobile bottom panel visible.
+
+Selected-accent screenshot UX review: appended to `plans/31-tower-level-indicators/screenshot-ux-review.md`; no findings. The first screenshot attempt was recaptured because it included a rejected-build notice from setup; final artifacts show a clean `Ready` notice.
 
 ## Interfaces and Dependencies
 

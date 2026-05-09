@@ -102,3 +102,29 @@ None required.
 ### Deferred Issues
 
 Responsive captures were not repeated for this color-only adjustment because layout and sizing were unchanged from the prior hex-detail verification round. The current pips are still temporary and will be replaced after the next approved accent mockup direction.
+
+## Selected Accent Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/selected-accents-desktop.png` at 1440x900, paused gameplay with Basic, Laser, Missile, and Boost level-1 towers visible and Boost selected.
+- `plans/31-tower-level-indicators/screenshots/selected-accents-tablet.png` at 820x900, same paused gameplay state after resizing.
+- `plans/31-tower-level-indicators/screenshots/selected-accents-mobile.png` at 390x844, same paused gameplay state with the mobile bottom panel visible.
+
+### Review
+
+The intended change is the replacement of regular-tower body pips with selected body-bound level accents. Desktop verification shows Basic using teal fractal vertex hexes, Laser using blue armor fang plates, Missile using red nested corner shields, and Boost using a gold nested-corner fallback. The accents stay attached to the tower hulls and do not obscure route lines, the entrance enemy, range rings, or the selected-tower panel.
+
+Tablet and mobile captures preserve the existing responsive layout. The right detail rail on tablet and bottom sheet on mobile cover the same board regions as before, but the visible towers and command controls remain readable. The tower deck, pause/reset controls, status readouts, upgrade/sell buttons, and notice text do not show new clipping, overlap, or awkward wrapping from the accent change.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+Recaptured the selected-accent screenshots after an initial setup attempt left a rejected-build notice visible. The final artifacts show a clean `Ready` notice.
+
+### Deferred Issues
+
+Boost still uses a gold Nested Corner Shields fallback because the user has not selected a distinct Boost-specific level-accent direction yet.
