@@ -18,14 +18,11 @@ import {
 } from "./constants.js";
 import { drawHex, toScreen, type BoardLayout } from "./lib.js";
 import { ParticleEffectRenderer } from "./particleEffectRenderer.js";
+import { drawTowerBody, drawTowerGhost } from "./towerRenderer.js";
 import type { BoardRenderState, Renderer } from "./types.js";
 
 /** Enemy snapshot shape used by local drawing helpers. */
 type EnemyRenderSnapshot = RunSnapshot["enemies"][number];
-
-const TOWER_BODY_TILE_RADIUS_RATIO = 0.9;
-const TOWER_GHOST_TILE_RADIUS_RATIO = 0.9;
-const TOWER_DETAIL_TILE_RADIUS_RATIO = 0.34;
 
 /** Draws the tactical board layers and returns the latest board layout. */
 export class BoardRenderer implements Renderer<BoardRenderState> {
@@ -137,7 +134,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
 
     if (placedTower) {
       if (placedTower.attackKind !== "wall") {
-        const rangeColor = placedTower.attackKind === "boost" ? COLORS.path : COLORS.command;
+        const rangeColor = placedTower.attackKind === "boost" ? COLORS.projectile : COLORS.command;
 
         this.selectionLayer
           .circle(center.x, center.y, placedTower.range * layout.scale)
@@ -163,7 +160,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
 
     for (const tower of currentSnapshot.towers) {
       const center = toScreen(tower.position, layout);
-      const rangeColor = tower.attackKind === "boost" ? COLORS.path : COLORS.command;
+      const rangeColor = tower.attackKind === "boost" ? COLORS.projectile : COLORS.command;
 
       if (tower.attackKind !== "wall") {
         this.rangeLayer
@@ -171,7 +168,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
           .stroke({ color: rangeColor, alpha: tower.attackKind === "boost" ? 0.24 : 0.18, width: Math.max(1, layout.scale * 1.25) });
       }
 
-      drawTowerBody(this.entityLayer, tower.attackKind, center, layout.tileRadius);
+      drawTowerBody(this.entityLayer, tower, center, layout.tileRadius);
     }
 
     for (const projectile of currentSnapshot.projectiles) {
@@ -236,137 +233,6 @@ export function buildBoardLayout(
     scale,
     tileRadius: tileRadius * scale * BOARD_RENDER_TILE_RADIUS_SCALE
   };
-}
-
-/** Draws one placed tower with a simple shape tied to its attack behavior. */
-export function drawTowerBody(
-  graphics: Graphics,
-  attackKind: RunSnapshot["towers"][number]["attackKind"],
-  center: Vec2,
-  tileRadius: number
-): void {
-  const bodyRadius = Math.max(10, tileRadius * TOWER_BODY_TILE_RADIUS_RATIO);
-  const detailRadius = Math.max(6, tileRadius * TOWER_DETAIL_TILE_RADIUS_RATIO);
-
-  if (attackKind === "wall") {
-    drawHex(graphics, center, bodyRadius, COLORS.wall, COLORS.textMuted, 0.96);
-    graphics
-      .moveTo(center.x - detailRadius, center.y)
-      .lineTo(center.x + detailRadius, center.y)
-      .moveTo(center.x, center.y - detailRadius)
-      .lineTo(center.x, center.y + detailRadius)
-      .stroke({ color: COLORS.text, alpha: 0.58, width: 1.2 });
-    return;
-  }
-
-  const bodyColor = chooseTowerBodyColor(attackKind);
-
-  drawHex(graphics, center, bodyRadius, bodyColor, COLORS.text, 0.96);
-
-  if (attackKind === "laser") {
-    graphics
-      .poly([center.x, center.y - detailRadius, center.x + detailRadius, center.y, center.x, center.y + detailRadius, center.x - detailRadius, center.y])
-      .fill({ color: COLORS.text, alpha: 0.78 });
-    graphics.circle(center.x, center.y, detailRadius * 0.28).fill({ color: bodyColor });
-    return;
-  }
-
-  if (attackKind === "missile") {
-    const halfSize = detailRadius * 0.78;
-
-    graphics
-      .roundRect(center.x - halfSize, center.y - halfSize, halfSize * 2, halfSize * 2, 4)
-      .fill({ color: COLORS.projectile, alpha: 0.9 })
-      .stroke({ color: COLORS.text, alpha: 0.78, width: 1.4 });
-    return;
-  }
-
-  if (attackKind === "boost") {
-    graphics.circle(center.x, center.y, detailRadius * 1.08).stroke({ color: COLORS.command, alpha: 0.92, width: 2 });
-    graphics
-      .moveTo(center.x - detailRadius * 0.78, center.y)
-      .lineTo(center.x + detailRadius * 0.78, center.y)
-      .moveTo(center.x, center.y - detailRadius * 0.78)
-      .lineTo(center.x, center.y + detailRadius * 0.78)
-      .stroke({ color: COLORS.text, alpha: 0.82, width: 1.4 });
-    return;
-  }
-
-  graphics.circle(center.x, center.y, detailRadius * 0.74).fill({ color: COLORS.text, alpha: 0.88 });
-  graphics.circle(center.x, center.y, detailRadius * 1.08).stroke({ color: COLORS.text, alpha: 0.82, width: 1.5 });
-}
-
-/** Draws a translucent tower body for selected-tile build previews. */
-export function drawTowerGhost(
-  graphics: Graphics,
-  attackKind: RunSnapshot["towerCatalog"][number]["attackKind"],
-  center: Vec2,
-  tileRadius: number
-): void {
-  const bodyRadius = Math.max(9, tileRadius * TOWER_GHOST_TILE_RADIUS_RATIO);
-  const detailRadius = Math.max(5, tileRadius * TOWER_DETAIL_TILE_RADIUS_RATIO);
-  const bodyColor = attackKind === "wall" ? COLORS.wall : chooseTowerBodyColor(attackKind);
-  const fill = { color: COLORS.text, alpha: 0.28 };
-  const stroke = { color: COLORS.text, alpha: 0.58, width: 1.25 };
-
-  drawHex(graphics, center, bodyRadius, bodyColor, attackKind === "wall" ? COLORS.textMuted : COLORS.text, attackKind === "wall" ? 0.3 : 0.24);
-
-  if (attackKind === "wall") {
-    graphics
-      .moveTo(center.x - detailRadius, center.y)
-      .lineTo(center.x + detailRadius, center.y)
-      .moveTo(center.x, center.y - detailRadius)
-      .lineTo(center.x, center.y + detailRadius)
-      .stroke(stroke);
-    return;
-  }
-
-  if (attackKind === "laser") {
-    graphics
-      .poly([center.x, center.y - detailRadius, center.x + detailRadius, center.y, center.x, center.y + detailRadius, center.x - detailRadius, center.y])
-      .fill(fill)
-      .stroke(stroke);
-    return;
-  }
-
-  if (attackKind === "missile") {
-    const halfSize = detailRadius * 0.78;
-
-    graphics
-      .roundRect(center.x - halfSize, center.y - halfSize, halfSize * 2, halfSize * 2, 4)
-      .fill(fill)
-      .stroke(stroke);
-    return;
-  }
-
-  if (attackKind === "boost") {
-    graphics.circle(center.x, center.y, detailRadius * 1.08).stroke({ color: COLORS.command, alpha: 0.62, width: 1.75 });
-    graphics
-      .moveTo(center.x - detailRadius, center.y)
-      .lineTo(center.x + detailRadius, center.y)
-      .moveTo(center.x, center.y - detailRadius)
-      .lineTo(center.x, center.y + detailRadius)
-      .stroke(stroke);
-    return;
-  }
-
-  graphics.circle(center.x, center.y, detailRadius * 1.08).fill(fill).stroke(stroke);
-}
-
-function chooseTowerBodyColor(attackKind: Exclude<RunSnapshot["towers"][number]["attackKind"], "wall">): number {
-  if (attackKind === "laser") {
-    return COLORS.path;
-  }
-
-  if (attackKind === "missile") {
-    return COLORS.threat;
-  }
-
-  if (attackKind === "boost") {
-    return COLORS.path;
-  }
-
-  return COLORS.command;
 }
 
 /** Draws transient combat feedback emitted by the backend snapshot. */

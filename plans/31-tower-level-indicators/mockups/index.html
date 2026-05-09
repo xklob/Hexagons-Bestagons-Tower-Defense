@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EDHB Tower Level Accent Mockups - Round 2</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --field: #061112;
+        --field-2: #0b181b;
+        --panel: #101d24;
+        --panel-2: #14252d;
+        --line: #28424e;
+        --text: #edf7ff;
+        --muted: #97b0c4;
+        --teal: #38e0cb;
+        --blue: #6aa7ff;
+        --amber: #ffc45d;
+        --rose: #ff4f72;
+        --lime: #9dffb1;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 18% 0%, rgba(56, 224, 203, 0.14), transparent 30rem),
+          radial-gradient(circle at 92% 10%, rgba(255, 196, 93, 0.1), transparent 24rem),
+          linear-gradient(180deg, #061112 0%, #09171a 46%, #050b0d 100%);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      main {
+        width: min(1480px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      header {
+        display: grid;
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        max-width: 980px;
+        font-size: clamp(1.8rem, 3vw, 3.15rem);
+        font-weight: 720;
+        letter-spacing: 0;
+      }
+
+      .intro {
+        max-width: 980px;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.55;
+      }
+
+      .status-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        background: rgba(11, 24, 27, 0.84);
+      }
+
+      .status-bar strong {
+        color: var(--amber);
+        font-weight: 680;
+      }
+
+      .clear-button {
+        min-height: 38px;
+        border: 1px solid #365260;
+        background: #13242c;
+        color: var(--text);
+        padding: 0 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .clear-button:hover {
+        border-color: var(--blue);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 16px;
+      }
+
+      .option {
+        border: 1px solid #223943;
+        background: linear-gradient(180deg, rgba(16, 29, 36, 0.97), rgba(8, 17, 20, 0.97));
+        box-shadow: 0 20px 46px rgba(0, 0, 0, 0.26);
+      }
+
+      .option.is-selected {
+        border-color: var(--amber);
+        box-shadow:
+          0 0 0 1px rgba(255, 196, 93, 0.45),
+          0 24px 56px rgba(0, 0, 0, 0.34);
+      }
+
+      .option.is-preferred {
+        border-color: rgba(255, 196, 93, 0.72);
+      }
+
+      .option-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 14px;
+        min-height: 126px;
+        padding: 18px 18px 14px;
+        border-bottom: 1px solid rgba(40, 66, 78, 0.86);
+      }
+
+      .title-block {
+        display: grid;
+        gap: 8px;
+      }
+
+      .eyebrow {
+        color: var(--blue);
+        font-size: 0.72rem;
+        font-weight: 720;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .preferred-badge {
+        display: inline-block;
+        width: max-content;
+        border: 1px solid rgba(255, 196, 93, 0.56);
+        color: var(--amber);
+        background: rgba(255, 196, 93, 0.1);
+        padding: 2px 7px;
+        font-size: 0.68rem;
+        font-weight: 760;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      h2 {
+        font-size: 1.15rem;
+        line-height: 1.2;
+        font-weight: 720;
+        letter-spacing: 0;
+      }
+
+      .summary {
+        color: var(--muted);
+        line-height: 1.45;
+        font-size: 0.92rem;
+      }
+
+      .select-button {
+        flex: 0 0 auto;
+        min-height: 40px;
+        border: 1px solid #385666;
+        background: #0d2026;
+        color: var(--text);
+        padding: 0 13px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .select-button:hover {
+        border-color: var(--teal);
+      }
+
+      .option.is-selected .select-button {
+        border-color: var(--amber);
+        background: rgba(255, 196, 93, 0.12);
+      }
+
+      .levels {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-top: 1px solid rgba(255, 255, 255, 0.03);
+      }
+
+      .level-frame {
+        min-width: 0;
+        border-right: 1px solid rgba(40, 66, 78, 0.68);
+        background: #061010;
+      }
+
+      .level-frame:last-child {
+        border-right: 0;
+      }
+
+      .level-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 11px 12px 0;
+        color: #abd2ff;
+        font-size: 0.82rem;
+        font-weight: 690;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.15;
+      }
+
+      .notes {
+        padding: 12px 18px 16px;
+        color: #a8bdcf;
+        line-height: 1.45;
+        font-size: 0.88rem;
+        border-top: 1px solid rgba(40, 66, 78, 0.68);
+      }
+
+      @media (max-width: 720px) {
+        main {
+          width: min(100vw - 20px, 520px);
+          padding-top: 20px;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .option-head {
+          display: grid;
+          min-height: 0;
+        }
+
+        .select-button {
+          width: 100%;
+        }
+
+        .levels {
+          grid-template-columns: 1fr;
+        }
+
+        .level-frame {
+          border-right: 0;
+          border-bottom: 1px solid rgba(40, 66, 78, 0.68);
+        }
+
+        .level-frame:last-child {
+          border-bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Tower Level Accent Mockups, Round 2</h1>
+        <p class="intro">
+          Eight replacement directions for the current pip treatment. The first four map directly
+          to the requested ideas; the last four explore alternate body-bound level languages. Each
+          option shows level 1, level 3, and level 5 so density and brightness changes are visible.
+        </p>
+        <div class="status-bar" aria-live="polite">
+          <p>Selected direction: <strong id="selectedLabel">None yet</strong></p>
+          <button class="clear-button" type="button" id="clearSelection">Clear selection</button>
+        </div>
+      </header>
+
+      <section class="grid" id="mockupGrid" aria-label="Tower level accent options"></section>
+    </main>
+
+    <script>
+      const levels = [1, 3, 5];
+      const cx = 128;
+      const cy = 126;
+      const bodyRadius = 50;
+      const options = [
+        {
+          id: "rounded-brackets",
+          tag: "Requested: rounded corners",
+          title: "Rounded Vertex Brackets",
+          summary:
+            "Softens the tower hull with rounded corners, then adds stacked angled brackets at every vertex.",
+          note:
+            "Best fit if the tower should feel more polished and less hard-edged while still reading as a hex.",
+          render: renderRoundedBrackets,
+        },
+        {
+          id: "double-hex-rails",
+          tag: "Requested: second outline",
+          title: "Double Hex Circuit Rails",
+          summary:
+            "Adds a second inner hex outline, then uses angled connectors between the outer and inner hulls.",
+          note:
+            "Best fit if the level treatment should feel architectural and easy to implement with Pixi lines.",
+          render: renderDoubleHexRails,
+        },
+        {
+          id: "neon-charge",
+          tag: "Requested: brighter glow",
+          title: "Neon Charge Hull",
+          summary:
+            "Moves the level signal into the tower outline: higher levels get a brighter glow and denser corner flashes.",
+          note:
+            "Best fit if upgraded towers should be immediately visible at a glance without adding many interior marks.",
+          render: renderNeonCharge,
+        },
+        {
+          id: "fractal-vertex",
+          tag: "Requested: fractal hex",
+          title: "Fractal Vertex Hexes",
+          summary:
+            "Builds recursive mini-hexes from the tower vertices; each shown stage adds another zoom level.",
+          note:
+            "Best fit if the level language should feel distinctive and mathematical, but it has the highest clutter risk.",
+          preferred: true,
+          render: renderFractalVertex,
+        },
+        {
+          id: "armor-fangs",
+          tag: "Alternate idea",
+          title: "Armor Fang Plates",
+          summary:
+            "Treats levels as extra armor plating: vertex plates grow from small fangs into stacked corner shields.",
+          note:
+            "Good candidate when towers should look tougher as they level, with shape change doing more work than glow.",
+          preferred: true,
+          render: renderArmorFangs,
+        },
+        {
+          id: "contour-rings",
+          tag: "Alternate idea",
+          title: "Topographic Hex Contours",
+          summary:
+            "Uses nested contour lines inside the tower body; higher levels add more hex rings and small vertex breaks.",
+          note:
+            "This is the calmest option and should scale well on mobile because the indicator stays inside the hull.",
+          render: renderContourRings,
+        },
+        {
+          id: "rune-corners",
+          tag: "Alternate idea",
+          title: "Signal Rune Corners",
+          summary:
+            "Adds angular rune-like corner glyphs that rotate around the hull and pick up amber accents at high level.",
+          note:
+            "Best fit if the tower should feel more energized without relying on a full glowing outline.",
+          render: renderRuneCorners,
+        },
+        {
+          id: "circuit-traces",
+          tag: "Alternate idea",
+          title: "Split-Hull Circuit Traces",
+          summary:
+            "Draws angled circuit traces from each vertex toward the core, with more split branches as level rises.",
+          note:
+            "Strong implementation fit for Pixi line primitives; the risk is making the body look busier at max level.",
+          render: renderCircuitTraces,
+        },
+      ];
+
+      function polar(x, y, r, degrees) {
+        const radians = (Math.PI / 180) * degrees;
+        return { x: x + Math.cos(radians) * r, y: y + Math.sin(radians) * r };
+      }
+
+      function hexPoints(x, y, r, rotation = 0) {
+        return Array.from({ length: 6 }, (_, index) => polar(x, y, r, rotation + index * 60));
+      }
+
+      function pathFromPoints(points) {
+        return `M ${points.map((point) => `${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" L ")} Z`;
+      }
+
+      function roundedHexPath(x, y, r, corner = 8, rotation = 0) {
+        const points = hexPoints(x, y, r, rotation);
+        const edge = distance(points[0], points[1]);
+        const k = Math.min(0.38, corner / edge);
+        const inside = points.map((point, index) => lerp(point, points[(index + 5) % 6], k));
+        const outside = points.map((point, index) => lerp(point, points[(index + 1) % 6], k));
+        let d = `M ${outside[0].x.toFixed(2)} ${outside[0].y.toFixed(2)}`;
+        for (let index = 1; index < points.length; index += 1) {
+          d += ` L ${inside[index].x.toFixed(2)} ${inside[index].y.toFixed(2)}`;
+          d += ` Q ${points[index].x.toFixed(2)} ${points[index].y.toFixed(2)} ${outside[index].x.toFixed(2)} ${outside[index].y.toFixed(2)}`;
+        }
+        d += ` L ${inside[0].x.toFixed(2)} ${inside[0].y.toFixed(2)}`;
+        d += ` Q ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)} ${outside[0].x.toFixed(2)} ${outside[0].y.toFixed(2)} Z`;
+        return d;
+      }
+
+      function lerp(a, b, t) {
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+
+      function distance(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
+      function sub(a, b) {
+        return { x: a.x - b.x, y: a.y - b.y };
+      }
+
+      function add(a, b) {
+        return { x: a.x + b.x, y: a.y + b.y };
+      }
+
+      function scale(v, amount) {
+        return { x: v.x * amount, y: v.y * amount };
+      }
+
+      function unit(v) {
+        const len = Math.hypot(v.x, v.y) || 1;
+        return { x: v.x / len, y: v.y / len };
+      }
+
+      function perp(v) {
+        return { x: -v.y, y: v.x };
+      }
+
+      function line(a, b, color, width = 2, opacity = 1, extra = "") {
+        return `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" ${extra} />`;
+      }
+
+      function poly(points, fill, stroke = "none", width = 1, opacity = 1, extra = "") {
+        return `<path d="${pathFromPoints(points)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" ${extra} />`;
+      }
+
+      function hexPath(x, y, r, fill, stroke, width, opacity = 1, rotation = 0, extra = "") {
+        return `<path d="${pathFromPoints(hexPoints(x, y, r, rotation))}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" ${extra} />`;
+      }
+
+      function roundPath(x, y, r, corner, fill, stroke, width, opacity = 1, rotation = 0, extra = "") {
+        return `<path d="${roundedHexPath(x, y, r, corner, rotation)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" ${extra} />`;
+      }
+
+      function densityFor(level) {
+        if (level >= 5) return 3;
+        if (level >= 3) return 2;
+        return 1;
+      }
+
+      function shell(id, level, body, accents, defs = "") {
+        return `
+          <svg viewBox="0 0 256 224" role="img" aria-label="${id} level ${level} mockup">
+            <defs>
+              <filter id="glow-${id}-${level}" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="${1.2 + level * 0.4}" result="blur" />
+                <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.23 0 0 0 0 0.98 0 0 0 0 0.86 0 0 0 0.72 0" result="glow" />
+                <feMerge>
+                  <feMergeNode in="glow" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <linearGradient id="body-${id}-${level}" x1="70" y1="70" x2="184" y2="170" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#45f0dd" />
+                <stop offset="0.52" stop-color="#30cfbf" />
+                <stop offset="1" stop-color="#229fb3" />
+              </linearGradient>
+              ${defs}
+            </defs>
+            <rect x="0" y="0" width="256" height="224" fill="#04100f" />
+            <path d="${pathFromPoints(hexPoints(cx, cy, 78))}" fill="rgba(70, 140, 170, 0.06)" stroke="#1d5263" stroke-width="2" opacity="0.78" />
+            <path d="${pathFromPoints(hexPoints(cx, cy, 68))}" fill="none" stroke="#2e6fa7" stroke-width="2" opacity="0.32" />
+            <path d="M 36 126 L 74 126" stroke="#708c7f" stroke-width="4" opacity="0.26" />
+            <path d="M 182 126 L 220 126" stroke="#335a86" stroke-width="3" opacity="0.28" />
+            ${body}
+            ${accents}
+          </svg>`;
+      }
+
+      function towerBody({ rounded = false, fill = null, stroke = "#f4fffb", strokeWidth = 5, radius = bodyRadius } = {}) {
+        const bodyFill = fill || `url(#body-current)`;
+        const path = rounded
+          ? roundedHexPath(cx, cy, radius, 11)
+          : pathFromPoints(hexPoints(cx, cy, radius));
+        return `
+          <path d="${path}" fill="${bodyFill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />
+          <path d="${path}" fill="none" stroke="#052729" stroke-width="${Math.max(1, strokeWidth - 3)}" opacity="0.34" />
+          ${hexPath(cx, cy, 13, "rgba(5, 28, 31, 0.45)", "#eafff7", 3, 0.86)}
+          ${hexPath(cx, cy, 7, "none", "#6affdf", 2, 0.8)}
+        `.replaceAll("url(#body-current)", "url(#body-placeholder)");
+      }
+
+      function bodyFor(id, level, args = {}) {
+        const fill = args.fill || `url(#body-${id}-${level})`;
+        const body = towerBody({ ...args, fill });
+        return body.replaceAll("body-placeholder", `body-${id}-${level}`);
+      }
+
+      function vertexBracket(layerRadius, index, length, color, width, opacity, id, level, glow = false) {
+        const points = hexPoints(cx, cy, layerRadius);
+        const p = points[index];
+        const previous = points[(index + 5) % 6];
+        const next = points[(index + 1) % 6];
+        const inward = unit(sub({ x: cx, y: cy }, p));
+        const apex = add(p, scale(inward, 2));
+        const a = add(apex, scale(unit(sub(previous, p)), length));
+        const b = add(apex, scale(unit(sub(next, p)), length));
+        const filter = glow ? `filter="url(#glow-${id}-${level})"` : "";
+        return `${line(a, apex, color, width, opacity, filter)}${line(apex, b, color, width, opacity, filter)}`;
+      }
+
+      function renderRoundedBrackets(level, id) {
+        const layers = densityFor(level);
+        let accents = "";
+        const colors = ["#f6fffb", "#38e0cb", "#ffc45d"];
+        const radii = [45, 36, 27];
+        for (let layer = 0; layer < layers; layer += 1) {
+          for (let index = 0; index < 6; index += 1) {
+            accents += vertexBracket(
+              radii[layer],
+              index,
+              10 - layer,
+              colors[layer],
+              3.5 - layer * 0.25,
+              0.72 + layer * 0.12,
+              id,
+              level
+            );
+          }
+        }
+        const body = bodyFor(id, level, { rounded: true, strokeWidth: 5 });
+        return shell(id, level, body, accents);
+      }
+
+      function renderDoubleHexRails(level, id) {
+        const layers = densityFor(level);
+        let accents = `
+          ${hexPath(cx, cy, 38, "none", "#ddfff9", 3, 0.58 + level * 0.07)}
+          ${hexPath(cx, cy, 28, "none", "#62a9ff", 2, layers >= 2 ? 0.72 : 0.24)}
+        `;
+        if (layers >= 3) {
+          accents += hexPath(cx, cy, 18, "none", "#ffc45d", 2, 0.75);
+        }
+        for (let index = 0; index < 6; index += 1) {
+          const outer = hexPoints(cx, cy, 46)[index];
+          const inner = hexPoints(cx, cy, 31)[index];
+          const normal = unit(sub(outer, { x: cx, y: cy }));
+          const tangent = perp(normal);
+          accents += line(add(outer, scale(tangent, -5)), add(inner, scale(tangent, 5)), "#f8fffb", 2.5, 0.78);
+          if (layers >= 2) {
+            accents += line(add(outer, scale(tangent, 5)), add(inner, scale(tangent, -5)), "#38e0cb", 2.2, 0.82);
+          }
+          if (layers >= 3) {
+            accents += line(add(inner, scale(tangent, -7)), add(inner, scale(tangent, 7)), "#ffc45d", 2, 0.88);
+          }
+        }
+        const body = bodyFor(id, level, { stroke: "#e8fff8", strokeWidth: 4 });
+        return shell(id, level, body, accents);
+      }
+
+      function renderNeonCharge(level, id) {
+        const layers = densityFor(level);
+        const glowOpacity = 0.24 + level * 0.12;
+        let body = `
+          ${hexPath(cx, cy, 59, "none", "#37ffe2", 3 + level * 0.45, glowOpacity, 0, `filter="url(#glow-${id}-${level})"`)}
+          ${bodyFor(id, level, { stroke: "#dffff8", strokeWidth: 3.6, fill: "rgba(38, 211, 192, 0.84)" })}
+        `;
+        if (layers >= 2) {
+          body = `${hexPath(cx, cy, 66, "none", "#6aa7ff", 2.2, 0.36, 0, `filter="url(#glow-${id}-${level})"`)}${body}`;
+        }
+        if (layers >= 3) {
+          body = `${hexPath(cx, cy, 73, "none", "#ffc45d", 1.8, 0.28, 0, `filter="url(#glow-${id}-${level})"`)}${body}`;
+        }
+        let accents = "";
+        const radii = [53, 61, 69];
+        for (let layer = 0; layer < layers; layer += 1) {
+          for (let index = 0; index < 6; index += 1) {
+            const normal = unit(sub(hexPoints(cx, cy, radii[layer])[index], { x: cx, y: cy }));
+            const tangent = perp(normal);
+            const middle = hexPoints(cx, cy, radii[layer])[index];
+            accents += line(
+              add(add(middle, scale(tangent, -9)), scale(normal, -3)),
+              add(add(middle, scale(tangent, 9)), scale(normal, 3)),
+              layer === 2 ? "#ffc45d" : layer === 1 ? "#6aa7ff" : "#f7fffb",
+              3 - layer * 0.35,
+              0.86,
+              `filter="url(#glow-${id}-${level})"`
+            );
+          }
+        }
+        return shell(id, level, body, accents);
+      }
+
+      function renderFractalVertex(level, id) {
+        const depth = densityFor(level);
+        let accents = "";
+        const primary = hexPoints(cx, cy, 54);
+        primary.forEach((point, index) => {
+          const angle = index * 60;
+          accents += miniHex(point, 9.5, "#dffff8", 2.1, 0.86);
+          if (depth >= 2) {
+            [-42, 0, 42].forEach((delta) => {
+              const second = polar(point.x, point.y, 12.5, angle + delta);
+              accents += miniHex(second, 5.5, "#38e0cb", 1.55, 0.76);
+              if (depth >= 3) {
+                const third = polar(second.x, second.y, 7.5, angle + delta * 0.55);
+                accents += miniHex(third, 3.1, delta === 0 ? "#ffc45d" : "#6aa7ff", 1.15, 0.8);
+                const side = polar(second.x, second.y, 7.2, angle + delta * 0.55 + 24);
+                accents += miniHex(side, 2.6, "#dffff8", 0.9, 0.55);
+              }
+            });
+          }
+        });
+        const body = `
+          ${bodyFor(id, level, { stroke: "#dffff8", strokeWidth: 4, fill: "rgba(28, 191, 178, 0.78)" })}
+          ${hexPath(cx, cy, 35, "none", "#093638", 2, 0.45)}
+        `;
+        return shell(id, level, body, accents);
+      }
+
+      function miniHex(point, radius, stroke, width, opacity) {
+        return hexPath(point.x, point.y, radius, "rgba(4, 17, 18, 0.72)", stroke, width, opacity);
+      }
+
+      function renderArmorFangs(level, id) {
+        const layers = densityFor(level);
+        let accents = "";
+        for (let layer = 0; layer < layers; layer += 1) {
+          const r = 52 + layer * 9;
+          const color = layer === 2 ? "rgba(255, 196, 93, 0.34)" : layer === 1 ? "rgba(106, 167, 255, 0.3)" : "rgba(244, 255, 251, 0.42)";
+          for (let index = 0; index < 6; index += 1) {
+            const point = hexPoints(cx, cy, r)[index];
+            const normal = unit(sub(point, { x: cx, y: cy }));
+            const tangent = perp(normal);
+            const base = add(point, scale(normal, -10));
+            const plate = [
+              add(base, scale(tangent, -13 + layer * 2)),
+              add(point, scale(normal, 8 - layer)),
+              add(base, scale(tangent, 13 - layer * 2)),
+              add(point, scale(normal, -5)),
+            ];
+            accents += poly(plate, color, layer === 2 ? "#ffc45d" : "#eafff7", 1.4, 0.92);
+            if (layer >= 1) {
+              accents += line(add(base, scale(tangent, -8)), add(point, scale(normal, 3)), "#0b1f25", 1.8, 0.5);
+              accents += line(add(point, scale(normal, 3)), add(base, scale(tangent, 8)), "#0b1f25", 1.8, 0.5);
+            }
+          }
+        }
+        const body = bodyFor(id, level, { stroke: "#f4fff9", strokeWidth: 4.2, fill: "rgba(44, 205, 190, 0.9)" });
+        return shell(id, level, body, accents);
+      }
+
+      function renderContourRings(level, id) {
+        const count = level === 1 ? 2 : level === 3 ? 4 : 6;
+        let accents = "";
+        for (let index = 0; index < count; index += 1) {
+          const r = 43 - index * 5.8;
+          const stroke = index % 3 === 2 ? "#ffc45d" : index % 2 === 1 ? "#6aa7ff" : "#eafff7";
+          const opacity = 0.42 + index * 0.07;
+          accents += roundPath(cx, cy, r, 6, "none", stroke, 1.6, opacity);
+        }
+        for (let vertex = 0; vertex < 6; vertex += 1) {
+          for (let layer = 0; layer < densityFor(level); layer += 1) {
+            accents += vertexBracket(43 - layer * 8, vertex, 7, layer === 2 ? "#ffc45d" : "#38e0cb", 1.8, 0.62 + layer * 0.1, id, level);
+          }
+        }
+        const body = bodyFor(id, level, { rounded: true, stroke: "#edfdf9", strokeWidth: 4.4, fill: "rgba(35, 186, 179, 0.82)" });
+        return shell(id, level, body, accents);
+      }
+
+      function renderRuneCorners(level, id) {
+        const layers = densityFor(level);
+        let accents = "";
+        for (let index = 0; index < 6; index += 1) {
+          const normal = unit(sub(hexPoints(cx, cy, 47)[index], { x: cx, y: cy }));
+          const tangent = perp(normal);
+          const root = hexPoints(cx, cy, 44)[index];
+          accents += runeGlyph(root, normal, tangent, "#eafff7", 2.5, 0.76);
+          if (layers >= 2) {
+            accents += runeGlyph(add(root, scale(normal, -10)), normal, tangent, "#38e0cb", 2, 0.8);
+          }
+          if (layers >= 3) {
+            accents += runeGlyph(add(root, scale(normal, 8)), normal, tangent, "#ffc45d", 1.8, 0.86);
+          }
+        }
+        const body = `
+          ${bodyFor(id, level, { stroke: "#f5fffb", strokeWidth: 4, fill: "rgba(32, 199, 190, 0.86)" })}
+          ${roundPath(cx, cy, 22, 5, "none", "#071b1e", 5, 0.24)}
+        `;
+        return shell(id, level, body, accents);
+      }
+
+      function runeGlyph(root, normal, tangent, color, width, opacity) {
+        const a = add(root, scale(tangent, -9));
+        const b = add(add(root, scale(tangent, 2)), scale(normal, -5));
+        const c = add(add(root, scale(tangent, 9)), scale(normal, 5));
+        const d = add(add(root, scale(tangent, -2)), scale(normal, 8));
+        return `${line(a, b, color, width, opacity)}${line(b, c, color, width, opacity)}${line(c, d, color, width, opacity)}`;
+      }
+
+      function renderCircuitTraces(level, id) {
+        const layers = densityFor(level);
+        let accents = "";
+        for (let index = 0; index < 6; index += 1) {
+          const outer = hexPoints(cx, cy, 45)[index];
+          const normal = unit(sub(outer, { x: cx, y: cy }));
+          const tangent = perp(normal);
+          const first = add(outer, scale(normal, -12));
+          const second = add(first, scale(tangent, index % 2 === 0 ? 9 : -9));
+          const third = add(second, scale(normal, -13));
+          accents += line(outer, first, "#eafff7", 2.5, 0.76);
+          accents += line(first, second, "#eafff7", 2.5, 0.76);
+          if (layers >= 2) {
+            accents += line(second, third, "#38e0cb", 2.2, 0.8);
+            accents += line(add(second, scale(tangent, -7)), add(second, scale(tangent, 7)), "#6aa7ff", 1.8, 0.62);
+          }
+          if (layers >= 3) {
+            const branchA = add(third, scale(tangent, 8));
+            const branchB = add(third, scale(tangent, -8));
+            accents += line(third, branchA, "#ffc45d", 1.9, 0.84);
+            accents += line(third, branchB, "#ffc45d", 1.9, 0.84);
+            accents += line(add(third, scale(normal, -7)), add(third, scale(normal, 7)), "#dffff8", 1.5, 0.58);
+          }
+        }
+        const body = bodyFor(id, level, { stroke: "#f0fff9", strokeWidth: 4, fill: "rgba(33, 196, 188, 0.84)" });
+        return shell(id, level, body, accents);
+      }
+
+      function renderOption(option, index) {
+        const levelFrames = levels
+          .map(
+            (level) => `
+              <div class="level-frame">
+                <div class="level-label"><span>Level ${level}</span><span>${level}/5</span></div>
+                ${option.render(level, option.id)}
+              </div>
+            `
+          )
+          .join("");
+        return `
+          <article class="option ${option.preferred ? "is-preferred" : ""}" data-option-id="${option.id}">
+            <div class="option-head">
+              <div class="title-block">
+                <p class="eyebrow">${String(index + 1).padStart(2, "0")} / ${option.tag}</p>
+                ${option.preferred ? '<span class="preferred-badge">Preferred for now</span>' : ""}
+                <h2>${option.title}</h2>
+                <p class="summary">${option.summary}</p>
+              </div>
+              <button class="select-button" type="button" data-select="${option.id}">Select</button>
+            </div>
+            <div class="levels">${levelFrames}</div>
+            <p class="notes">${option.note}</p>
+          </article>
+        `;
+      }
+
+      function updateSelection(id) {
+        const option = options.find((candidate) => candidate.id === id);
+        document.querySelectorAll(".option").forEach((element) => {
+          element.classList.toggle("is-selected", element.dataset.optionId === id);
+        });
+        document.querySelectorAll(".select-button").forEach((button) => {
+          button.textContent = button.dataset.select === id ? "Selected" : "Select";
+        });
+        document.getElementById("selectedLabel").textContent = option ? option.title : "None yet";
+      }
+
+      document.getElementById("mockupGrid").innerHTML = options.map(renderOption).join("");
+      updateSelection(window.localStorage.getItem("towerAccentMockupRound2"));
+
+      document.addEventListener("click", (event) => {
+        const selectButton = event.target.closest("[data-select]");
+        if (selectButton) {
+          window.localStorage.setItem("towerAccentMockupRound2", selectButton.dataset.select);
+          updateSelection(selectButton.dataset.select);
+        }
+      });
+
+      document.getElementById("clearSelection").addEventListener("click", () => {
+        window.localStorage.removeItem("towerAccentMockupRound2");
+        updateSelection(null);
+      });
+    </script>
+  </body>
+</html>

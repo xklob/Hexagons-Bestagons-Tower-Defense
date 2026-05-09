@@ -164,10 +164,13 @@ import {
   drawCombatEffect,
   drawEnemyBars,
   drawEnemyBody,
-  drawSupportAura,
-  drawTowerBody,
-  drawTowerGhost
+  drawSupportAura
 } from "../src/frontend/boardRenderer.js";
+import {
+  drawTowerBody,
+  drawTowerGhost,
+  drawTowerLevelPips
+} from "../src/frontend/towerRenderer.js";
 import { ParticleEffectRenderer } from "../src/frontend/particleEffectRenderer.js";
 
 describe("board renderer", () => {
@@ -229,7 +232,7 @@ describe("board renderer", () => {
     const layout = { offsetX: 0, offsetY: 0, scale: 2, tileRadius: 28 };
 
     for (const attackKind of ["bullet", "laser", "missile", "boost", "wall"] as const) {
-      drawTowerBody(graphics as never, attackKind, center, 32);
+      drawTowerBody(graphics as never, makeTowerBody(attackKind), center, 32);
       drawTowerGhost(graphics as never, attackKind, center, 32);
     }
 
@@ -258,12 +261,87 @@ describe("board renderer", () => {
       const bodyGraphics = new pixi.FakeGraphics();
       const ghostGraphics = new pixi.FakeGraphics();
 
-      drawTowerBody(bodyGraphics as never, attackKind, center, tileRadius);
+      drawTowerBody(bodyGraphics as never, makeTowerBody(attackKind), center, tileRadius);
       drawTowerGhost(ghostGraphics as never, attackKind, center, tileRadius);
 
       expect(maxVisualExtent(bodyGraphics.calls, center)).toBeGreaterThanOrEqual(expectedFootprintRadius);
       expect(maxVisualExtent(ghostGraphics.calls, center)).toBeGreaterThanOrEqual(expectedFootprintRadius);
     }
+  });
+
+  it("uses dark board-colored interiors for regular tower bodies and ghosts", () => {
+    const center = { x: 100, y: 120 };
+    const tileRadius = 40;
+
+    for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
+      const bodyGraphics = new pixi.FakeGraphics();
+      const ghostGraphics = new pixi.FakeGraphics();
+
+      drawTowerBody(bodyGraphics as never, makeTowerBody(attackKind), center, tileRadius);
+      drawTowerGhost(ghostGraphics as never, attackKind, center, tileRadius);
+
+      expect(getFillOptions(bodyGraphics.calls)[0]).toEqual({ color: COLORS.tile, alpha: 0.96 });
+      expect(getFillOptions(ghostGraphics.calls)[0]).toEqual({ color: COLORS.tile, alpha: 0.24 });
+      expect(getStrokeOptions(bodyGraphics.calls)[0]?.color).toBe(getExpectedTowerAccentColor(attackKind));
+      expect(getStrokeOptions(ghostGraphics.calls)[0]?.color).toBe(getExpectedTowerAccentColor(attackKind));
+    }
+
+    const wallBody = new pixi.FakeGraphics();
+    const wallGhost = new pixi.FakeGraphics();
+
+    drawTowerBody(wallBody as never, makeTowerBody("wall"), center, tileRadius);
+    drawTowerGhost(wallGhost as never, "wall", center, tileRadius);
+
+    expect(getFillOptions(wallBody.calls)[0]).toEqual({ color: COLORS.wall, alpha: 0.96 });
+    expect(getFillOptions(wallGhost.calls)[0]).toEqual({ color: COLORS.wall, alpha: 0.3 });
+  });
+
+  it("uses accent-colored nested hex details for regular tower bodies and ghosts", () => {
+    const center = { x: 100, y: 120 };
+    const tileRadius = 40;
+
+    for (const attackKind of ["bullet", "laser", "missile", "boost"] as const) {
+      const bodyGraphics = new pixi.FakeGraphics();
+      const ghostGraphics = new pixi.FakeGraphics();
+      const accentColor = getExpectedTowerAccentColor(attackKind);
+
+      drawTowerBody(bodyGraphics as never, makeTowerBody(attackKind, { level: 0 }), center, tileRadius);
+      drawTowerGhost(ghostGraphics as never, attackKind, center, tileRadius);
+
+      expect(getFillOptions(bodyGraphics.calls).find((options) => options.color === accentColor)?.alpha).toBeCloseTo(0.92);
+      expect(getFillOptions(ghostGraphics.calls).find((options) => options.color === accentColor)?.alpha).toBeCloseTo(0.52);
+      expect(getStrokeOptions(bodyGraphics.calls).filter((options) => options.color === accentColor).length).toBeGreaterThanOrEqual(3);
+      expect(getStrokeOptions(ghostGraphics.calls).filter((options) => options.color === accentColor).length).toBeGreaterThanOrEqual(3);
+      expect(bodyGraphics.calls.some((call) => call.name === "roundRect")).toBe(false);
+      expect(ghostGraphics.calls.some((call) => call.name === "roundRect")).toBe(false);
+      expect(bodyGraphics.calls.some((call) => call.name === "circle")).toBe(false);
+      expect(ghostGraphics.calls.some((call) => call.name === "circle")).toBe(false);
+    }
+  });
+
+  it("draws one body pip per visible tower level and subdues wall markers", () => {
+    const center = { x: 100, y: 120 };
+    const tileRadius = 40;
+
+    for (const level of [1, 3, 5]) {
+      const graphics = new pixi.FakeGraphics();
+
+      drawTowerLevelPips(graphics as never, makeTowerBody("bullet", { level }), center, tileRadius);
+
+      expect(getFillOptions(graphics.calls).filter((options) => options.color === COLORS.text)).toHaveLength(level);
+    }
+
+    const wallGraphics = new pixi.FakeGraphics();
+    drawTowerLevelPips(wallGraphics as never, makeTowerBody("wall"), center, tileRadius);
+    expect(getFillOptions(wallGraphics.calls)).toEqual([{ color: COLORS.textMuted, alpha: 0.74 }]);
+
+    const clampedGraphics = new pixi.FakeGraphics();
+    drawTowerLevelPips(clampedGraphics as never, makeTowerBody("bullet", { level: 9, maxLevel: 5 }), center, tileRadius);
+    expect(getFillOptions(clampedGraphics.calls).filter((options) => options.color === COLORS.text)).toHaveLength(5);
+
+    const emptyGraphics = new pixi.FakeGraphics();
+    drawTowerLevelPips(emptyGraphics as never, makeTowerBody("bullet", { level: 0 }), center, tileRadius);
+    expect(getFillOptions(emptyGraphics.calls)).toHaveLength(0);
   });
 
   it("chooses semantic tile fills by board role", () => {
@@ -517,6 +595,45 @@ function maxVisualExtent(
 
 function distanceFromCenter(x: number, y: number, center: { x: number; y: number }): number {
   return Math.hypot(x - center.x, y - center.y);
+}
+
+/** Builds the minimal placed-tower snapshot fields needed by tower drawing tests. */
+function makeTowerBody(
+  attackKind: RunSnapshot["towers"][number]["attackKind"],
+  overrides: Partial<Pick<RunSnapshot["towers"][number], "level" | "maxLevel">> = {}
+): Pick<RunSnapshot["towers"][number], "attackKind" | "level" | "maxLevel"> {
+  return {
+    attackKind,
+    level: 1,
+    maxLevel: attackKind === "wall" ? 1 : 5,
+    ...overrides
+  };
+}
+
+/** Extracts fill style arguments so tests can count level pip markers. */
+function getFillOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number }> {
+  return calls.filter((call) => call.name === "fill").map((call) => call.args[0] as { color: number; alpha?: number });
+}
+
+/** Extracts stroke style arguments so tests can assert tower outline accents. */
+function getStrokeOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number }> {
+  return calls.filter((call) => call.name === "stroke").map((call) => call.args[0] as { color: number; alpha?: number });
+}
+
+function getExpectedTowerAccentColor(attackKind: Exclude<RunSnapshot["towers"][number]["attackKind"], "wall">): number {
+  if (attackKind === "missile") {
+    return COLORS.threat;
+  }
+
+  if (attackKind === "bullet") {
+    return COLORS.command;
+  }
+
+  if (attackKind === "boost") {
+    return COLORS.projectile;
+  }
+
+  return COLORS.path;
 }
 
 function makeEnemy(
