@@ -81,14 +81,7 @@ export function drawTowerLevelAccents(
     return;
   }
 
-  const depth = getVisibleLevelAccentDepth(visibleLevel);
-  drawNestedCornerShieldAccents(
-    graphics,
-    center,
-    tileRadius,
-    accentColor,
-    tower.attackKind === "missile" ? visibleLevel : depth
-  );
+  drawNestedCornerShieldAccents(graphics, center, tileRadius, accentColor, visibleLevel);
 }
 
 /** Draws a translucent tower body for selected-tile build previews. */
@@ -347,19 +340,6 @@ function lerp(a: Vec2, b: Vec2, t: number): Point {
     x: a.x + (b.x - a.x) * t,
     y: a.y + (b.y - a.y) * t
   };
-}
-
-/** Maps a visible level into the three-stage density used by temporary fallback accents. */
-function getVisibleLevelAccentDepth(visibleLevel: number): number {
-  if (visibleLevel >= 5) {
-    return 3;
-  }
-
-  if (visibleLevel >= 3) {
-    return 2;
-  }
-
-  return visibleLevel > 0 ? 1 : 0;
 }
 
 /** Clamps snapshot level values into the visible one-through-five tower range. */

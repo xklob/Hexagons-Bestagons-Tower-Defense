@@ -179,6 +179,30 @@ None required.
 
 Boost still needs a distinct final level-accent direction.
 
+## Boost Per-Level Progression Verification Round
+
+### Artifacts Reviewed
+
+- `plans/31-tower-level-indicators/screenshots/boost-level-two-depth-desktop.png` at 1440x900, paused gameplay with a selected level-2 Boost tower.
+
+### Review
+
+The intended fix is that Boost towers show visible accent growth at levels 2 and 4 instead of only changing at levels 3 and 5. The level-2 Boost capture shows an extra gold nested-corner layer while preserving the current compact fallback language and the selected boost aura. The tower body remains readable against the board tile fill, and the accent stays inside the body without crowding adjacent tile outlines or the route.
+
+The selected-tower panel, tower card tray, notice area, range/aura ring, top controls, and bottom status row do not show new overlap or clipping. The focused renderer test covers exact Boost accent stroke counts for levels 1 through 5.
+
+### Findings
+
+None.
+
+### Fixes Made During Review
+
+None required.
+
+### Deferred Issues
+
+Boost still needs a distinct final level-accent direction.
+
 ## Laser/Missile Per-Level Progression Verification Round
 
 ### Artifacts Reviewed

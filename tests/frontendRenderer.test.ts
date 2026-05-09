@@ -354,14 +354,14 @@ describe("board renderer", () => {
       drawTowerLevelAccents(missileGraphics as never, makeTowerBody("missile", { level }), center, tileRadius);
       expect(countCalls(missileGraphics.calls, "lineTo")).toBe(level * 12);
 
+      const boostGraphics = new pixi.FakeGraphics();
+      drawTowerLevelAccents(boostGraphics as never, makeTowerBody("boost", { level }), center, tileRadius);
+      expect(getStrokeOptions(boostGraphics.calls).filter((options) => options.color === COLORS.projectile)).toHaveLength(level * 12);
+
       if (level === 5) {
         expect(maxVisualExtent(laserGraphics.calls, center)).toBeLessThan(tileRadius);
       }
     }
-
-    const boostGraphics = new pixi.FakeGraphics();
-    drawTowerLevelAccents(boostGraphics as never, makeTowerBody("boost", { level: 5 }), center, tileRadius);
-    expect(getStrokeOptions(boostGraphics.calls).filter((options) => options.color === COLORS.projectile)).toHaveLength(36);
 
     const wallGraphics = new pixi.FakeGraphics();
     drawTowerLevelAccents(wallGraphics as never, makeTowerBody("wall"), center, tileRadius);
