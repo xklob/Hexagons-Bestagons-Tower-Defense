@@ -1,0 +1,395 @@
+/*
+ * Responsive overrides for the HexagonsBestagons setup hub and gameplay
+ * command shell across narrow desktop, tablet, mobile, and very small screens.
+ */
+
+@media (max-width: 1180px) {
+  .top-rail {
+    grid-template-columns: minmax(220px, 1fr) auto;
+  }
+
+  .top-actions {
+    gap: var(--gap-1);
+    padding: 0 var(--gap-2);
+  }
+
+  .top-action-button {
+    min-width: 36px;
+    padding: 0 var(--gap-2);
+  }
+
+  .top-action-button strong {
+    display: none;
+  }
+
+  .status-chip {
+    padding: 0 var(--gap-2);
+    font-size: 9px;
+  }
+
+  .shell-main {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .build-tray {
+    grid-template-columns: minmax(360px, 430px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .tab {
+    font-size: 10px;
+  }
+
+  .setup-hub.is-settings {
+    align-items: start;
+    overflow-y: auto;
+  }
+
+  .setup-settings-shell {
+    width: min(440px, 100%);
+    grid-template-columns: 1fr;
+  }
+
+  .setup-settings-panel,
+  .setup-map-preview-panel {
+    min-height: 0;
+  }
+
+  .campaign-shell {
+    width: min(680px, 100%);
+  }
+
+  .campaign-level-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shell-main {
+    grid-template-columns: minmax(0, 1fr) 292px;
+  }
+
+  .build-tray {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+
+  .resource-strip span {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --rail-height: 54px;
+  }
+
+  .edhb-shell {
+    min-height: 560px;
+    grid-template-rows: var(--rail-height) 34px minmax(250px, 1fr) minmax(220px, 250px) 64px;
+  }
+
+  .top-rail {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .brand-lockup {
+    border-right: 0;
+  }
+
+  .brand-lockup strong {
+    font-size: 15px;
+  }
+
+  .brand-lockup span:last-child,
+  .detail-rail,
+  .build-tray {
+    display: none;
+  }
+
+  .top-actions {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .top-action-button {
+    min-width: 34px;
+    padding: 0 var(--gap-2);
+  }
+
+  .top-action-button strong {
+    display: none;
+  }
+
+  .top-actions .status-chip {
+    display: none;
+  }
+
+  .mobile-status-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--gap-1);
+    padding: 0 var(--gap-2);
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--panel-soft);
+  }
+
+  .mobile-status-row span {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .shell-main {
+    display: block;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .battlefield {
+    width: 100%;
+    height: 100%;
+    border-right: 0;
+  }
+
+  .mobile-command-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: var(--gap-3);
+    padding: var(--gap-3);
+    border-top: 1px solid rgba(0, 219, 233, 0.34);
+    background: rgba(24, 37, 38, 0.98);
+    box-shadow: 0 -12px 30px var(--shadow);
+    overflow-y: auto;
+    scrollbar-color: rgba(132, 148, 149, 0.54) transparent;
+    scrollbar-width: thin;
+  }
+
+  .mobile-command-panel::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .mobile-command-panel::-webkit-scrollbar-thumb {
+    background: rgba(132, 148, 149, 0.54);
+  }
+
+  .mobile-command-panel::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .mobile-panel-header {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--gap-3);
+    padding-bottom: var(--gap-2);
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .mobile-panel-header strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--text);
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .mobile-panel-header em {
+    color: var(--cyan-strong);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .mobile-tower-grid {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-2);
+  }
+
+  .mobile-tower-card {
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--gap-2);
+    padding: var(--gap-2);
+    text-align: left;
+  }
+
+  .mobile-tower-card strong {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-tower-card.is-disabled {
+    opacity: 0.48;
+  }
+
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    border-top: 1px solid var(--border-soft);
+    background: rgba(8, 17, 17, 0.98);
+  }
+
+  .mobile-tabs button {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border-top: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 800;
+  }
+
+  .mobile-tabs button.is-active {
+    border-top-color: var(--cyan);
+    color: var(--cyan-strong);
+  }
+
+  .setup-hub {
+    padding: var(--gap-4);
+  }
+
+  .setup-hub.is-editor {
+    inset: auto 0 0;
+    width: auto;
+    height: 48dvh;
+    max-height: 48dvh;
+    border-top: 1px solid rgba(0, 219, 233, 0.42);
+    border-left: 0;
+    box-shadow: 0 -18px 42px rgba(0, 0, 0, 0.5);
+  }
+
+  .edhb-shell.is-setup-screen.is-editor-setup .shell-main {
+    width: 100%;
+    height: 52dvh;
+  }
+
+  .setup-menu-shell {
+    width: min(100%, 370px);
+  }
+
+  .setup-hub.is-editor .setup-menu-shell {
+    min-height: 0;
+  }
+
+  .setup-menu,
+  .setup-panel {
+    padding: var(--gap-5);
+  }
+
+  .setup-map-preview-frame,
+  .setup-map-preview-svg {
+    min-height: 168px;
+  }
+
+  .setup-preview-legend,
+  .setup-preview-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .setup-hub.is-editor .setup-panel {
+    min-height: 0;
+    max-height: 48dvh;
+    overflow-y: auto;
+    gap: var(--gap-3);
+    padding: var(--gap-4);
+  }
+
+  .setup-hub.is-editor .setup-editor-tools,
+  .setup-hub.is-editor .setup-utility-grid,
+  .setup-hub.is-editor .setup-panel-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .setup-hub.is-editor .setup-editor-tools button:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .setup-menu-button {
+    min-height: 64px;
+    font-size: 12px;
+  }
+
+  .setup-panel-shapes,
+  .setup-editor-tools,
+  .setup-radius-control,
+  .setup-utility-grid,
+  .setup-panel-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .campaign-shell {
+    width: min(100%, 390px);
+  }
+
+  .campaign-panel {
+    max-height: calc(100dvh - 32px);
+  }
+
+  .campaign-panel-header {
+    grid-template-columns: 1fr;
+  }
+
+  .campaign-header-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
+  }
+
+  .campaign-progress {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .campaign-level-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .campaign-level-card {
+    min-height: 196px;
+  }
+}
+
+
+@media (max-width: 360px) {
+  .brand-lockup {
+    gap: var(--gap-2);
+    padding: 0 var(--gap-3);
+  }
+
+  .brand-lockup strong {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .rail-marker {
+    height: 24px;
+  }
+
+  .top-actions {
+    padding-right: var(--gap-3);
+  }
+
+  .top-action-button {
+    height: 30px;
+    padding: 0 var(--gap-2);
+    font-size: 10px;
+  }
+}

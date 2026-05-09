@@ -1,0 +1,167 @@
+/*
+ * Campaign level-select styling for repeated level cards, progress summary,
+ * map previews, locked/completed states, and campaign header actions.
+ */
+
+.campaign-shell {
+  width: min(1120px, 100%);
+}
+
+.campaign-panel {
+  max-height: min(760px, calc(100dvh - 48px));
+  overflow: auto;
+}
+
+.campaign-panel-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap-4);
+  align-items: start;
+}
+
+.campaign-panel-header h1,
+.campaign-panel-header .setup-menu-subtitle,
+.campaign-panel-header .setup-panel-kicker {
+  text-align: left;
+}
+
+.campaign-header-actions {
+  display: grid;
+  grid-template-columns: minmax(144px, 1fr) minmax(96px, auto);
+  align-items: stretch;
+  gap: var(--gap-2);
+}
+
+.campaign-progress {
+  display: grid;
+  gap: 4px;
+  min-width: 144px;
+  padding: var(--gap-3);
+  border: 1px solid var(--border-soft);
+  background: rgba(13, 21, 21, 0.78);
+  text-align: right;
+}
+
+.campaign-back-button {
+  min-width: 96px;
+  align-self: stretch;
+}
+
+.campaign-back-button:enabled:hover,
+.campaign-back-button:enabled:focus-visible {
+  border-color: var(--cyan-strong);
+  color: var(--cyan-strong);
+  background: rgba(0, 219, 233, 0.08);
+  box-shadow: inset 0 0 18px rgba(0, 219, 233, 0.08);
+}
+
+.campaign-progress span,
+.campaign-level-card-top span,
+.campaign-level-card-bottom span {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.campaign-progress strong {
+  color: var(--cyan-strong);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.campaign-level-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+
+.campaign-level-card {
+  min-width: 0;
+  min-height: 220px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border: 1px solid var(--border-soft);
+  background: rgba(13, 21, 21, 0.86);
+  color: var(--text);
+  text-align: left;
+}
+
+.campaign-level-card:enabled:hover,
+.campaign-level-card:enabled:focus-visible {
+  border-color: var(--cyan-strong);
+  box-shadow: inset 0 0 24px rgba(0, 219, 233, 0.08);
+}
+
+.campaign-level-card.is-locked {
+  opacity: 0.58;
+  background: rgba(25, 23, 30, 0.84);
+}
+
+.campaign-level-card.is-completed {
+  border-color: rgba(241, 194, 50, 0.58);
+}
+
+.campaign-level-card-top,
+.campaign-level-card-bottom {
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-2);
+}
+
+.campaign-level-card-top strong {
+  color: var(--cyan-strong);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.campaign-level-card.is-locked .campaign-level-card-top strong {
+  color: var(--red);
+}
+
+.campaign-level-card.is-completed .campaign-level-card-top strong {
+  color: var(--amber);
+}
+
+.campaign-level-preview {
+  min-height: 118px;
+  border: 1px solid var(--border-soft);
+  background:
+    linear-gradient(rgba(0, 219, 233, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 219, 233, 0.05) 1px, transparent 1px),
+    rgba(8, 17, 17, 0.72);
+  background-size: 18px 18px;
+}
+
+.campaign-level-preview .setup-map-preview-svg {
+  min-height: 118px;
+}
+
+.campaign-level-card-bottom {
+  align-items: end;
+}
+
+.campaign-level-card-bottom strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.campaign-empty {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-soft);
+  background: var(--panel-soft);
+}
