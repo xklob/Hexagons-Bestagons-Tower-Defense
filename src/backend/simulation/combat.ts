@@ -18,7 +18,7 @@ import {
   getActiveSupportShieldSourceIds
 } from "../game/enemyShields.js";
 import { getEffectiveFireRate } from "../game/towerStats.js";
-import type { EnemyState, GameState, ProjectileState, ShieldBreakKind, TowerState } from "../game/types.js";
+import type { EnemyState, GameState, ProjectileState, ShieldBreakKind, TowerState, Vec2 } from "../game/types.js";
 
 const LASER_EFFECT_MAX_AGE = 0.18;
 const EXPLOSION_EFFECT_MAX_AGE = 0.24;
@@ -124,10 +124,12 @@ function fireProjectile(state: GameState, tower: TowerState, target: EnemyState)
 }
 
 /**
- * Applies one instant laser beam through the target and out to tower range.
+ * Applies one instant laser beam through the target and out to the board edge.
  *
  * The beam uses circle-vs-segment checks against every active enemy so a single
- * shot can pierce several enemies without depending on scan order.
+ * shot can pierce several enemies without depending on scan order. Laser target
+ * selection is board-wide; this function keeps the visual and damage segment
+ * bounded to the current tileset.
  */
 function fireLaser(state: GameState, tower: TowerState, target: EnemyState): boolean {
   if (tower.attack.kind !== "laser") {
@@ -142,7 +144,7 @@ function fireLaser(state: GameState, tower: TowerState, target: EnemyState): boo
   }
 
   const start = copyVec2(tower.position);
-  const end = add(start, scale(direction, tower.range));
+  const end = getBoardEdgePoint(start, direction, state.board);
 
   state.combatEffects.push({
     id: nextEntityId(state, "effect"),
@@ -174,6 +176,47 @@ function fireLaser(state: GameState, tower: TowerState, target: EnemyState): boo
   }
 
   return true;
+}
+
+/** Extends a ray from the tower until it exits the board's rendered tile bounds. */
+function getBoardEdgePoint(start: Vec2, direction: Vec2, board: GameState["board"]): Vec2 {
+  const bounds = getBoardBounds(board);
+  const distances = [
+    getAxisExitDistance(start.x, direction.x, bounds.minX, bounds.maxX),
+    getAxisExitDistance(start.y, direction.y, bounds.minY, bounds.maxY)
+  ].filter((distanceToEdge) => Number.isFinite(distanceToEdge) && distanceToEdge >= 0);
+  const distanceToBoardEdge = Math.min(...distances);
+
+  if (!Number.isFinite(distanceToBoardEdge)) {
+    return copyVec2(start);
+  }
+
+  return add(start, scale(direction, distanceToBoardEdge));
+}
+
+/** Measures the rectangular world-space bounds occupied by board tile hexes. */
+function getBoardBounds(board: GameState["board"]): { minX: number; maxX: number; minY: number; maxY: number } {
+  const centers = Object.values(board.tiles).map((tile) => tile.center);
+
+  return {
+    minX: Math.min(...centers.map((center) => center.x)) - board.tileRadius,
+    maxX: Math.max(...centers.map((center) => center.x)) + board.tileRadius,
+    minY: Math.min(...centers.map((center) => center.y)) - board.tileRadius,
+    maxY: Math.max(...centers.map((center) => center.y)) + board.tileRadius
+  };
+}
+
+/** Returns how far a ray travels along one axis before it reaches a min or max edge. */
+function getAxisExitDistance(start: number, direction: number, min: number, max: number): number {
+  if (direction > 0) {
+    return (max - start) / direction;
+  }
+
+  if (direction < 0) {
+    return (min - start) / direction;
+  }
+
+  return Number.POSITIVE_INFINITY;
 }
 
 /**

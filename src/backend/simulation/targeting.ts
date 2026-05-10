@@ -2,10 +2,10 @@
  * Tower target-selection rules for active combat.
  *
  * Combat asks this module for a single enemy when an attacking tower is ready.
- * The selector filters to active enemies inside the tower's range, then applies
- * the tower's stored targeting mode without mutating game state. Keeping these
- * comparisons here lets `combat.ts` stay focused on firing, collision, damage,
- * rewards, and cleanup.
+ * The selector filters to eligible active enemies, then applies the tower's
+ * stored targeting mode without mutating game state. Most towers require range
+ * checks; laser towers are board-wide and let combat clip the beam at the map
+ * edge.
  */
 
 import { getActiveSupportShieldTotals } from "../game/enemyShields.js";
@@ -24,7 +24,7 @@ export function selectTowerTarget(tower: TowerState, enemies: EnemyState[]): Ene
   const rangeSquared = tower.range * tower.range;
 
   for (const enemy of enemies) {
-    if (!isActiveEnemy(enemy) || distanceSquared(tower.position, enemy.position) > rangeSquared) {
+    if (!isActiveEnemy(enemy) || isOutsideTowerRange(tower, enemy, rangeSquared)) {
       continue;
     }
 
@@ -37,6 +37,11 @@ export function selectTowerTarget(tower: TowerState, enemies: EnemyState[]): Ene
   }
 
   return best;
+}
+
+/** Returns whether the enemy is outside this tower's targetable area. */
+function isOutsideTowerRange(tower: TowerState, enemy: EnemyState, rangeSquared: number): boolean {
+  return tower.attack.kind !== "laser" && distanceSquared(tower.position, enemy.position) > rangeSquared;
 }
 
 /** Converts one candidate enemy into a numeric score for the active target mode. */

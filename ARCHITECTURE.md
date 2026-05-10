@@ -30,7 +30,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/simulation/combat.ts` - Tower cooldowns, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
 - `src/backend/simulation/projectileAiming.ts` - Route-aware initial aim calculation for bullet launches and missile launch direction before homing steering begins.
 - `src/backend/simulation/projectileSteering.ts` - Per-tick homing missile target retention, closest-target re-acquisition, targetless loiter rotation, and velocity steering before projectile movement.
-- `src/backend/simulation/targeting.ts` - Active enemy filtering and target selection for each placed attacking tower's targeting mode.
+- `src/backend/simulation/targeting.ts` - Active enemy filtering and target selection for each placed attacking tower's targeting mode, including board-wide laser targeting.
 - `src/backend/simulation/entities.ts` - Shared active-enemy checks and deterministic entity id allocation.
 - `src/backend/simulation/notices.ts` - Shared structured simulation notice construction.
 - `src/backend/simulation/runStatus.ts` - Coarse win/loss lifecycle updates after ordered systems complete.
@@ -42,7 +42,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/math/` - Small vector and hex-coordinate helpers.
 - `src/frontend/main.ts` - Thin browser startup entry point that initializes Pixi inside the DOM battlefield region and hands the shell and setup-hub roots to the frontend app coordinator.
 - `src/frontend/gameApp.ts` - Frontend coordinator that owns the browser `RunController`, setup/gameplay screen state, campaign start/completion/rerun routing, fixed-step ticker, canvas pointer routing, selected tile/tower state, setup-controller wiring, and Pixi/DOM renderer calls.
-- `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and combat effects.
+- `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, finite tower ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and board-clipped combat effects.
 - `src/frontend/particleEffectRenderer.ts` - Pixi particle renderer that turns snapshot combat effects into deterministic `ParticleContainer` bursts without mutating gameplay state.
 - `src/frontend/setupHub.ts` - DOM setup-hub renderer that owns the centered first-screen menu, Campaign panel entry, generated settings panel with snapshot-backed map preview, authored-map panel, editor panel, and setup utility actions before gameplay starts.
 - `src/frontend/campaignController.ts`, `src/frontend/campaignClient.ts`, and `src/frontend/campaignProgress.ts` - Browser-local Campaign catalog loading, authored-map validation, level-card view state, campaign run creation, and localStorage progress.

@@ -25,7 +25,7 @@ export type StatRow = [string, string];
 export function buildTowerStatRows(tower: TowerCatalogEntrySnapshot, boardTileRadius: number): StatRow[] {
   const rows: StatRow[] = [
     ["Cost", tower.cost.toString()],
-    ["Range", formatBoardDistance(tower.range, boardTileRadius)]
+    ["Range", formatTowerRange(tower.attackKind, tower.range, boardTileRadius)]
   ];
 
   if (tower.attackKind === "wall") {
@@ -85,7 +85,7 @@ export function buildPlacedTowerStatRows(tower: RunSnapshot["towers"][number], c
   }
 
   const rows: StatRow[] = [
-    ["Range", formatDistanceUpgrade(tower.range, preview?.range, compact, boardTileRadius)],
+    ["Range", formatPlacedTowerRange(tower, preview, compact, boardTileRadius)],
     ["Fire Rate", formatFireRateUpgrade(tower.effectiveFireRate, preview?.effectiveFireRate, compact)],
     ["Refund", `+${tower.sellRefund}`]
   ];
@@ -175,6 +175,21 @@ export function formatOptionalBoardDistance(value: number | null | undefined, bo
 /** Formats an optional per-second backend speed in board-relative display units. */
 export function formatOptionalBoardSpeed(value: number | null | undefined, boardTileRadius: number): string {
   return value === null || value === undefined ? "-" : `${formatBoardDistance(value, boardTileRadius)}/s`;
+}
+
+/** Formats finite tower ranges while naming board-wide laser coverage plainly. */
+function formatTowerRange(attackKind: TowerCatalogEntrySnapshot["attackKind"], range: number, boardTileRadius: number): string {
+  return attackKind === "laser" ? "Board" : formatBoardDistance(range, boardTileRadius);
+}
+
+/** Formats selected tower range rows without suggesting laser upgrades extend targeting. */
+function formatPlacedTowerRange(
+  tower: RunSnapshot["towers"][number],
+  preview: RunSnapshot["towers"][number]["nextUpgradePreview"],
+  compact: boolean,
+  boardTileRadius: number
+): string {
+  return tower.attackKind === "laser" ? "Board" : formatDistanceUpgrade(tower.range, preview?.range, compact, boardTileRadius);
 }
 
 /** Formats an optional missile turn rate from radians into degrees per second. */

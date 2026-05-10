@@ -767,6 +767,32 @@ describe("hex pathing and tower builds", () => {
     expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "enemy-in-range")?.hp).toBe(10);
   });
 
+  it("lets laser towers target across the board and clips beams at the board edge", () => {
+    // Lasers are board-wide, but the combat effect should remain bounded to the visible tileset.
+    const state = createGameState({ shape: "square", radius: 2 });
+    const towerTile = state.board.tiles["-2,0"];
+    const targetTile = state.board.tiles["2,0"];
+
+    if (!towerTile || !targetTile) {
+      throw new Error("Expected square laser test tiles.");
+    }
+
+    state.enemies = [makeEnemy("distant", { ...targetTile.center })];
+    state.towers = [makeTower("laser-map", "laser", { ...towerTile.center }, 1)];
+    state.wave.status = "complete";
+    const run = new RunController(state);
+
+    run.tick(FIXED_DT);
+
+    const laserEffect = run.getSnapshot().combatEffects.find((effect) => effect.effectType === "laser");
+    const maxBoardX = Math.max(...Object.values(state.board.tiles).map((tile) => tile.center.x)) + state.board.tileRadius;
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "distant")?.hp).toBe(10);
+    expect(laserEffect).toMatchObject({ start: towerTile.center });
+    expect(laserEffect?.end.x).toBeCloseTo(maxBoardX, 5);
+    expect(laserEffect?.end.y).toBeCloseTo(towerTile.center.y, 5);
+  });
+
   it("upgrades boost range and multiplier for nearby tower snapshots", () => {
     // Boost upgrades do not deal damage, but they should increase covered towers' actual fire rate.
     const run = new RunController();

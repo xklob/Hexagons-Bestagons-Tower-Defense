@@ -133,7 +133,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     const center = toScreen(selectedTile.center, layout);
 
     if (placedTower) {
-      if (placedTower.attackKind !== "wall") {
+      if (shouldDrawRangeCircle(placedTower.attackKind)) {
         const rangeColor = placedTower.attackKind === "boost" ? COLORS.projectile : COLORS.command;
 
         this.selectionLayer
@@ -141,7 +141,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
           .stroke({ color: rangeColor, alpha: 0.2, width: Math.max(1, layout.scale * 1.25) });
       }
     } else if (selectedTower && selectedTile.buildable && !selectedTile.blocked) {
-      if (selectedTower.attackKind !== "wall") {
+      if (shouldDrawRangeCircle(selectedTower.attackKind)) {
         this.selectionLayer
           .circle(center.x, center.y, selectedTower.range * layout.scale)
           .stroke({ color: COLORS.command, alpha: 0.14, width: Math.max(1, layout.scale) });
@@ -162,7 +162,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
       const center = toScreen(tower.position, layout);
       const rangeColor = tower.attackKind === "boost" ? COLORS.projectile : COLORS.command;
 
-      if (tower.attackKind !== "wall") {
+      if (shouldDrawRangeCircle(tower.attackKind)) {
         this.rangeLayer
           .circle(center.x, center.y, tower.range * layout.scale)
           .stroke({ color: rangeColor, alpha: tower.attackKind === "boost" ? 0.24 : 0.18, width: Math.max(1, layout.scale * 1.25) });
@@ -201,6 +201,11 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
       drawEnemyBars(this.entityLayer, enemy, center, radius, layout);
     }
   }
+}
+
+/** Returns whether a tower should draw a finite range circle on the board. */
+function shouldDrawRangeCircle(attackKind: RunSnapshot["towerCatalog"][number]["attackKind"]): boolean {
+  return attackKind !== "wall" && attackKind !== "laser";
 }
 
 /** Builds a screen-space transform that keeps the board inside the battlefield viewport. */
