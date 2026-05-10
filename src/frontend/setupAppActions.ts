@@ -76,13 +76,19 @@ export class SetupAppActions {
   }
 
   private applySetupActionResult(result: { notice: string | null; shouldRebuild: boolean }): void {
-    if (result.notice) {
-      this.dependencies.setNotice(result.notice);
-    }
-
     if (result.shouldRebuild) {
       this.dependencies.rebuildSetupPreview();
+
+      if (result.notice) {
+        this.dependencies.setNotice(result.notice);
+        this.dependencies.render();
+      }
+
       return;
+    }
+
+    if (result.notice) {
+      this.dependencies.setNotice(result.notice);
     }
 
     this.dependencies.render();

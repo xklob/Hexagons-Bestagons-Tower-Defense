@@ -53,6 +53,7 @@ const doubles = vi.hoisted(() => {
     readonly renders: unknown[] = [];
     showMenuCalls = 0;
     showCampaignLevelSelectCalls = 0;
+    showEditorPanelCalls = 0;
     destroyed = false;
 
     constructor(
@@ -70,6 +71,10 @@ const doubles = vi.hoisted(() => {
 
     showCampaignLevelSelect(): void {
       this.showCampaignLevelSelectCalls += 1;
+    }
+
+    showEditorPanel(): void {
+      this.showEditorPanelCalls += 1;
     }
 
     isEditorPanelActive(): boolean {
@@ -358,6 +363,29 @@ describe("FrontendGameApp coordinator", () => {
     expect(state.snapshot.wave.currentWaveId).toBe("campaign-level-01-wave-01");
   });
 
+  it("opens and saves Campaign level maps through the setup editor", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.editCampaignLevel("campaign-level-02");
+
+    expect(harness.setupHub.showEditorPanelCalls).toBe(1);
+    expect(harness.frontend.readTestState()).toMatchObject({
+      screen: "setup",
+      latestNotice: "Editing Level 2 campaign map.",
+      setup: {
+        setupMode: "edit",
+        editorSourceLabel: "Level 2 Campaign map",
+        isEditingCampaignMap: true,
+        campaignMapWriteAvailable: true
+      }
+    });
+
+    harness.setupHub.callbacks.saveCurrentCampaignMap();
+    await flushAsync();
+    expect(harness.frontend.readTestState().latestNotice).toBe("Saved Level 2 campaign map.");
+  });
+
   it("restores a ready setup preview after campaign when the editor draft is invalid", async () => {
     const harness = createHarness();
 
@@ -592,6 +620,24 @@ function mockProjectFetches(): void {
         map: playableLineMap("saved-app-map", "Saved App Map"),
         entry: { id: "saved-app-map", label: "Saved App Map", file: "saved-app-map.json" },
         maps: [{ id: "saved-app-map", label: "Saved App Map", file: "saved-app-map.json" }]
+      });
+    }
+
+    if (url.includes("/__edhb/campaign-levels/") && init?.method === "POST") {
+      const level = CAMPAIGN_LEVELS.find((candidate) => url.endsWith(candidate.id));
+
+      if (!level) {
+        return responseJson({ error: "missing level" }, 404);
+      }
+
+      return responseJson({
+        map: playableLineMap(level.id, level.label),
+        level: {
+          id: level.id,
+          levelNumber: level.levelNumber,
+          label: level.label,
+          file: level.mapFile
+        }
       });
     }
 

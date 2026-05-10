@@ -24,7 +24,13 @@ import {
   createDefaultCampaignProgress,
   parseCampaignProgress
 } from "../src/frontend/campaignProgress.js";
-import { CampaignClient, parseCampaignLevelIndex, parseCampaignLevelIndexEntry } from "../src/frontend/campaignClient.js";
+import {
+  CampaignClient,
+  parseCampaignLevelIndex,
+  parseCampaignLevelIndexEntry,
+  parseCampaignLevelMapSaveResponse,
+  readCampaignLevelMapApiError
+} from "../src/frontend/campaignClient.js";
 import { CampaignController } from "../src/frontend/campaignController.js";
 import type { CampaignLevelData } from "../src/frontend/campaignClient.js";
 import type { AuthoredMapDefinition } from "../src/index.js";
@@ -255,6 +261,71 @@ describe("campaign frontend data", () => {
     );
   });
 
+  it("validates local Campaign map save responses", () => {
+    const map = validateAuthoredMapDefinition(playableLineMap("campaign-level-01", "Level 1"));
+
+    expect(
+      parseCampaignLevelMapSaveResponse({
+        map,
+        level: { id: "campaign-level-01", levelNumber: 1, label: "Level 1", file: "level-01.json" }
+      })
+    ).toEqual({
+      map,
+      level: { id: "campaign-level-01", levelNumber: 1, label: "Level 1", file: "level-01.json" }
+    });
+    expect(() => parseCampaignLevelMapSaveResponse({ map })).toThrow(/unexpected shape/);
+  });
+
+  it("detects local Campaign map write capabilities conservatively", async () => {
+    const client = new CampaignClient();
+
+    vi.stubGlobal("fetch", vi.fn(async () => responseJson({ writable: true })));
+    await expect(client.loadCampaignLevelMapCapabilities()).resolves.toBe(true);
+
+    vi.stubGlobal("fetch", vi.fn(async () => responseJson({ writable: true }, 404)));
+    await expect(client.loadCampaignLevelMapCapabilities()).resolves.toBe(false);
+
+    vi.stubGlobal("fetch", vi.fn(async () => responseJson({ writable: false })));
+    await expect(client.loadCampaignLevelMapCapabilities()).resolves.toBe(false);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      })
+    );
+    await expect(client.loadCampaignLevelMapCapabilities()).resolves.toBe(false);
+  });
+
+  it("saves Campaign maps through the local API and reports server errors", async () => {
+    const map = validateAuthoredMapDefinition(playableLineMap("campaign-level-01", "Level 1"));
+    const client = new CampaignClient();
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("/__edhb/campaign-levels/campaign-level-01");
+      expect(init).toMatchObject({ method: "POST" });
+      expect(JSON.parse(String(init?.body))).toEqual({ definition: map });
+
+      return responseJson({
+        map,
+        level: { id: "campaign-level-01", levelNumber: 1, label: "Level 1", file: "level-01.json" }
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(client.requestCampaignLevelMapSave("campaign-level-01", map)).resolves.toEqual({
+      map,
+      level: { id: "campaign-level-01", levelNumber: 1, label: "Level 1", file: "level-01.json" }
+    });
+
+    vi.stubGlobal("fetch", vi.fn(async () => responseJson({ error: "invalid map" }, 400)));
+    await expect(client.requestCampaignLevelMapSave("campaign-level-01", map)).rejects.toThrow("invalid map");
+
+    await expect(readCampaignLevelMapApiError(new Response("not json", { status: 502 }))).resolves.toBe(
+      "Campaign map request failed with HTTP 502."
+    );
+  });
+
   it("builds level-card state, blocks locked levels, and reports completion notices", async () => {
     const levels = await Promise.all(CAMPAIGN_LEVELS.slice(0, 3).map(async (definition) => ({ definition, map: await readCampaignMap(definition.mapFile) })));
     const storage = new MemoryStorage();
@@ -281,6 +352,24 @@ describe("campaign frontend data", () => {
     expect(controller.createGameStateForLevel("missing")).toEqual({ kind: "blocked", notice: "Campaign level is unavailable." });
     expect(controller.createGameStateForLevel("campaign-level-03")).toEqual({ kind: "blocked", notice: "Level 3 is locked." });
     expect(controller.createGameStateForLevel("campaign-level-02")).toMatchObject({ kind: "started" });
+    expect(controller.getEditableLevelMap("missing")).toEqual({ kind: "blocked", notice: "Campaign level is unavailable." });
+    expect(controller.getEditableLevelMap("campaign-level-03")).toMatchObject({
+      kind: "editable",
+      levelId: "campaign-level-03",
+      label: "Level 3",
+      writeAvailable: true
+    });
+    await expect(controller.saveCampaignLevelMap("campaign-level-03", playableLineMap("draft", "Draft"))).resolves.toMatchObject({
+      id: "draft",
+      label: "Draft"
+    });
+    expect(controller.getEditableLevelMap("campaign-level-03")).toMatchObject({
+      kind: "editable",
+      map: {
+        id: "draft",
+        label: "Draft"
+      }
+    });
     expect(controller.getNextUnlockedLevelId({ levelId: "campaign-level-01", levelNumber: 1, levelLabel: "Level 1", totalLevels: 20 })).toBe(
       "campaign-level-02"
     );
@@ -322,11 +411,52 @@ class FakeCampaignClient {
   async loadCampaignLevels(): Promise<readonly CampaignLevelData[]> {
     return this.levels;
   }
+
+  /** Reports writable local-dev Campaign map support for controller tests. */
+  async loadCampaignLevelMapCapabilities(): Promise<boolean> {
+    return true;
+  }
+
+  /** Returns a saved map response without reaching the real browser API. */
+  async requestCampaignLevelMapSave(levelId: string, map: AuthoredMapDefinition): Promise<{ map: AuthoredMapDefinition; level: { id: string; levelNumber: number; label: string; file: string } }> {
+    const definition = CAMPAIGN_LEVELS.find((level) => level.id === levelId);
+
+    if (!definition) {
+      throw new Error("missing level");
+    }
+
+    return {
+      map,
+      level: {
+        id: definition.id,
+        levelNumber: definition.levelNumber,
+        label: definition.label,
+        file: definition.mapFile
+      }
+    };
+  }
 }
 
 /** Reads one checked-in campaign map file. */
 async function readCampaignMap(file: string): Promise<AuthoredMapDefinition> {
   return validateAuthoredMapDefinition(JSON.parse(await readFile(new URL(`../assets/campaign-levels/${file}`, import.meta.url), "utf8")) as AuthoredMapDefinition);
+}
+
+/** Small valid custom map whose middle tiles form the only entrance-to-goal route. */
+function playableLineMap(id = "line-test", label = "Line Test"): AuthoredMapDefinition {
+  return {
+    id,
+    label,
+    entrance: { q: -2, r: 0 },
+    goal: { q: 2, r: 0 },
+    tiles: [
+      { q: -2, r: 0 },
+      { q: -1, r: 0 },
+      { q: 0, r: 0 },
+      { q: 1, r: 0 },
+      { q: 2, r: 0 }
+    ]
+  };
 }
 
 /** Builds a JSON fetch response for campaign client tests. */

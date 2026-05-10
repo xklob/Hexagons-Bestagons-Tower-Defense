@@ -40,6 +40,27 @@ import { formatEditorTool, formatSetupError } from "./commandShellFormatters.js"
 import { ProjectMapClient } from "./projectMapClient.js";
 import type { EditorTool, SetupMode, SetupSelection, SetupViewState } from "./types.js";
 
+/** Source that supplied the current editor draft. */
+type EditorDraftSource =
+  | {
+      kind: "session";
+      label: string;
+    }
+  | {
+      kind: "campaign";
+      levelId: string;
+      label: string;
+      writeAvailable: boolean;
+    };
+
+/** Campaign map data passed in from the Campaign controller when editing starts. */
+export interface CampaignMapEditorSource {
+  levelId: string;
+  label: string;
+  map: AuthoredMapDefinition;
+  writeAvailable: boolean;
+}
+
 /** Result returned by setup actions that may require preview controller rebuilds. */
 export interface SetupActionResult {
   notice: string | null;
@@ -55,6 +76,7 @@ export class SetupController {
   private sessionAuthoredMaps: AuthoredMapDefinition[] = [];
   private selectedAuthoredMapId = "";
   private editorDraft = createEditableMapDraft(createFallbackAuthoredMap());
+  private editorDraftSource: EditorDraftSource = { kind: "session", label: "Edited Session Map" };
   private editorTool: EditorTool = "add";
   private lockedSelection: SetupSelection = { kind: "generated", settings: { ...DEFAULT_MAP_GENERATION_SETTINGS } };
   private settingsLocked = false;
@@ -80,9 +102,12 @@ export class SetupController {
       setupMode: this.setupMode,
       setupSettings: this.setupSettings,
       projectMapWriteAvailable: this.projectMapWriteAvailable,
+      campaignMapWriteAvailable: this.editorDraftSource.kind === "campaign" && this.editorDraftSource.writeAvailable,
       selectedAuthoredMap,
       selectedAuthoredMapSourceLabel,
       authoredCatalogCount: catalog.length,
+      editorSourceLabel: this.getEditorSourceLabel(),
+      isEditingCampaignMap: this.editorDraftSource.kind === "campaign",
       editorTool: this.editorTool,
       setupValidationMessage: this.setupValidationMessage,
       isUnlocked: this.isSetupUnlocked(currentSnapshot)
@@ -159,6 +184,28 @@ export class SetupController {
 
     this.setupMode = mode;
     return true;
+  }
+
+  /** Loads one Campaign level map into the existing editor draft. */
+  loadCampaignMapIntoEditor(source: CampaignMapEditorSource, currentSnapshot: RunSnapshot): SetupActionResult {
+    if (!this.isSetupUnlocked(currentSnapshot)) {
+      return { notice: null, shouldRebuild: false };
+    }
+
+    this.editorDraft = cloneAuthoredMapDefinition(source.map);
+    this.editorDraftSource = {
+      kind: "campaign",
+      levelId: source.levelId,
+      label: source.label,
+      writeAvailable: source.writeAvailable
+    };
+    this.setupMode = "edit";
+    this.setupValidationMessage = null;
+
+    return {
+      notice: `Editing ${source.label} campaign map.`,
+      shouldRebuild: true
+    };
   }
 
   /** Selects the next or previous authored map in the combined catalog. */
@@ -338,6 +385,40 @@ export class SetupController {
     }
   }
 
+  /** Saves the active Campaign editor draft through an injected local-dev writer. */
+  async saveCurrentCampaignMap(
+    currentSnapshot: RunSnapshot,
+    saveCampaignMap: (levelId: string, definition: AuthoredMapDefinition) => Promise<AuthoredMapDefinition>
+  ): Promise<SetupActionResult> {
+    if (!this.isSetupUnlocked(currentSnapshot)) {
+      return { notice: null, shouldRebuild: false };
+    }
+
+    if (this.editorDraftSource.kind !== "campaign") {
+      return { notice: "Choose a Campaign map before saving a Campaign level.", shouldRebuild: false };
+    }
+
+    if (!this.editorDraftSource.writeAvailable) {
+      return { notice: "Campaign map save is available only through npm run dev.", shouldRebuild: false };
+    }
+
+    let validatedDefinition: AuthoredMapDefinition;
+
+    try {
+      validatedDefinition = validateAuthoredMapDefinition(this.editorDraft);
+    } catch (error) {
+      return { notice: formatSetupError(error), shouldRebuild: false };
+    }
+
+    try {
+      const savedMap = await saveCampaignMap(this.editorDraftSource.levelId, validatedDefinition);
+      this.editorDraft = cloneAuthoredMapDefinition(savedMap);
+      return { notice: `Saved ${this.editorDraftSource.label} campaign map.`, shouldRebuild: true };
+    } catch (error) {
+      return { notice: formatSetupError(error), shouldRebuild: false };
+    }
+  }
+
   /** Deletes the selected project-authored map from the repo-backed catalog. */
   async deleteSelectedProjectMap(currentSnapshot: RunSnapshot): Promise<SetupActionResult> {
     if (!this.isSetupUnlocked(currentSnapshot)) {
@@ -439,6 +520,7 @@ export class SetupController {
 
       this.projectAuthoredMaps = projectMaps;
       this.editorDraft = createEditableMapDraft(this.projectAuthoredMaps[0] ?? createFallbackAuthoredMap());
+      this.editorDraftSource = { kind: "session", label: this.editorDraft.label };
       this.selectFirstAvailableAuthoredMapIfNeeded();
       return true;
     } catch (error) {
@@ -480,4 +562,24 @@ export class SetupController {
 
     return null;
   }
+
+  /** Formats the current editor draft source for setup-panel copy. */
+  private getEditorSourceLabel(): string {
+    if (this.editorDraftSource.kind === "campaign") {
+      return `${this.editorDraftSource.label} Campaign map`;
+    }
+
+    return this.editorDraftSource.label;
+  }
+}
+
+/** Creates a detached authored-map definition without changing its identity. */
+function cloneAuthoredMapDefinition(definition: AuthoredMapDefinition): AuthoredMapDefinition {
+  return {
+    id: definition.id,
+    label: definition.label,
+    entrance: { ...definition.entrance },
+    goal: { ...definition.goal },
+    tiles: definition.tiles.map((tile) => ({ ...tile }))
+  };
 }

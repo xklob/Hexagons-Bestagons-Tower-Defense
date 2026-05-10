@@ -49,9 +49,12 @@ export interface SetupViewState {
   setupMode: SetupMode;
   setupSettings: MapGenerationSettings;
   projectMapWriteAvailable: boolean;
+  campaignMapWriteAvailable: boolean;
   selectedAuthoredMap: AuthoredMapDefinition | undefined;
   selectedAuthoredMapSourceLabel: string;
   authoredCatalogCount: number;
+  editorSourceLabel: string;
+  isEditingCampaignMap: boolean;
   editorTool: EditorTool;
   setupValidationMessage: string | null;
   isUnlocked: boolean;
@@ -96,6 +99,7 @@ export interface CommandShellCallbacks {
 export interface SetupHubCallbacks {
   startRun(): void;
   startCampaignLevel(levelId: string): void;
+  editCampaignLevel(levelId: string): void;
   chooseMapShape(shape: MapGenerationSettings["shape"]): void;
   changeSetupRadius(delta: number): void;
   chooseSetupMode(mode: SetupMode): void;
@@ -103,6 +107,7 @@ export interface SetupHubCallbacks {
   chooseEditorTool(tool: EditorTool): void;
   copyCurrentMapJson(): void;
   importMapJson(): void;
+  saveCurrentCampaignMap(): void;
   saveCurrentMapToProject(): void;
   deleteSelectedProjectMap(): void;
   refreshSetupLayout(): void;
@@ -184,6 +189,9 @@ export interface CommandShellSetupModel {
   authoredLabel: string;
   authoredSourceLabel: string;
   projectWriteAvailable: boolean;
+  campaignMapWriteAvailable: boolean;
+  editorSourceLabel: string;
+  isEditingCampaignMap: boolean;
   activeEditorTool: EditorTool;
   validationMessage: string | null;
 }

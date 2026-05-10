@@ -24,6 +24,7 @@ import { MAX_FRAME_CATCHUP_SECONDS } from "./constants.js";
 import { getCanvasPoint } from "./dom.js";
 import { formatNotice } from "./commandShellFormatters.js";
 import { CampaignController } from "./campaignController.js";
+import { CampaignMapEditorActions } from "./campaignMapEditorActions.js";
 import { GameplayCommandActions } from "./gameplayCommandActions.js";
 import { getTileScreenPoint } from "./frontendTestState.js";
 import { findTileAtPoint, type BoardLayout } from "./lib.js";
@@ -56,6 +57,7 @@ export class FrontendGameApp {
   private readonly boardRenderer: BoardRenderer;
   private readonly commandShell: CommandShell;
   private readonly setupHub: SetupHub;
+  private readonly campaignMapEditorActions: CampaignMapEditorActions;
   private controller = new RunController(createGameState({ ...DEFAULT_MAP_GENERATION_SETTINGS }));
   private snapshot = this.controller.getSnapshot();
   private activeScreen: FrontendScreen = "setup";
@@ -109,6 +111,7 @@ export class FrontendGameApp {
     this.setupHub = new SetupHub(setupHubRoot, {
       startRun: () => this.startRun(),
       startCampaignLevel: (levelId) => this.startCampaignLevel(levelId),
+      editCampaignLevel: (levelId) => this.campaignMapEditorActions.editCampaignLevel(levelId),
       chooseMapShape: (shape) => this.setupActions.chooseMapShape(shape),
       changeSetupRadius: (delta) => this.setupActions.changeSetupRadius(delta),
       chooseSetupMode: (mode) => this.setupActions.chooseSetupMode(mode),
@@ -116,9 +119,21 @@ export class FrontendGameApp {
       chooseEditorTool: (tool) => this.setupActions.chooseEditorTool(tool),
       copyCurrentMapJson: () => void this.setupActions.copyCurrentMapJson(),
       importMapJson: () => this.setupActions.importMapJson(),
+      saveCurrentCampaignMap: () => void this.campaignMapEditorActions.saveCurrentCampaignMap(),
       saveCurrentMapToProject: () => void this.setupActions.saveCurrentMapToProject(),
       deleteSelectedProjectMap: () => void this.setupActions.deleteSelectedProjectMap(),
       refreshSetupLayout: () => this.render()
+    });
+    this.campaignMapEditorActions = new CampaignMapEditorActions({
+      setupController: this.setupController,
+      campaignController: this.campaignController,
+      getSnapshot: () => this.snapshot,
+      setNotice: (notice) => {
+        this.latestNotice = notice;
+      },
+      showEditorPanel: () => this.setupHub.showEditorPanel(),
+      rebuildSetupPreview: () => this.rebuildSetupPreview(),
+      render: () => this.render()
     });
   }
 

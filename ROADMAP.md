@@ -30,7 +30,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 ## 5. Near-Term Priorities
 
 - Tune the initial tower set, buildable wall cost/conversion role, enemy set, basic upgrade ladder, shield mechanics, and mixed twenty-wave sequence into a more coherent first balance pass.
-- Replace copied Campaign placeholder maps and simple ramp waves with intentionally authored level layouts, difficulty pacing, and completion goals.
+- Use the browser editor-backed Campaign map workflow to replace placeholder maps, then tune simple ramp waves into intentional level pacing and completion goals.
 - Add status effects, sidegrades, super towers, neighbor-combination tower synergies, and richer upgrade branches through the same ordered tick pipeline.
 - Improve generated and authored map pathing rules with explicit terrain, blocked-tile policy, route-cost tests, richer validation, and better map-shape tuning when the game needs them.
 - Expand the TypeScript scenario suite so longer deterministic simulations catch balance or ordering regressions.

@@ -63,12 +63,17 @@ describe("setup hub DOM routes", () => {
       "Back"
     );
     expect(root.querySelector(".campaign-panel > .setup-panel-footer")).toBeNull();
+    expect(root.querySelectorAll("button[data-action='campaign-edit-level']")).toHaveLength(2);
 
     click("button[data-action='campaign-level'][data-level-id='campaign-level-01']");
     expect(callbacks.startCampaignLevel).toHaveBeenCalledWith("campaign-level-01");
+    click("button[data-action='campaign-edit-level'][data-level-id='campaign-level-02']");
+    expect(callbacks.editCampaignLevel).toHaveBeenCalledWith("campaign-level-02");
 
     const lockedButton = root.querySelector<HTMLButtonElement>("button[data-action='campaign-level'][data-level-id='campaign-level-02']");
     expect(lockedButton?.disabled).toBe(true);
+    const lockedEditButton = root.querySelector<HTMLButtonElement>("button[data-action='campaign-edit-level'][data-level-id='campaign-level-02']");
+    expect(lockedEditButton?.disabled).toBe(false);
 
     hub.destroy();
   });
@@ -134,9 +139,12 @@ describe("setup hub DOM routes", () => {
     const controller = new RunController();
     const setupOverrides = {
       projectMapWriteAvailable: true,
+      campaignMapWriteAvailable: true,
       selectedAuthoredMap: playableLineMap(),
       selectedAuthoredMapSourceLabel: "Project map",
-      authoredCatalogCount: 1
+      authoredCatalogCount: 1,
+      editorSourceLabel: "Level 1 Campaign map",
+      isEditingCampaignMap: true
     };
 
     hub.render(makeRenderState(controller, setupOverrides));
@@ -153,6 +161,8 @@ describe("setup hub DOM routes", () => {
     hub.render(makeRenderState(controller, setupOverrides));
     click("button[data-action='hub-panel'][data-panel='editor']");
     hub.render(makeRenderState(controller, setupOverrides));
+    expect(root.querySelector<HTMLButtonElement>("#setup-hub.is-editor button[data-action='delete-map']")?.disabled).toBe(true);
+    click("button[data-action='save-campaign-map']");
     click("button[data-action='editor-tool'][data-editor-tool='goal']");
 
     expect(hub.isEditorPanelActive()).toBe(true);
@@ -162,6 +172,7 @@ describe("setup hub DOM routes", () => {
     expect(callbacks.cycleAuthoredMap).toHaveBeenCalledWith(1);
     expect(callbacks.copyCurrentMapJson).toHaveBeenCalledTimes(1);
     expect(callbacks.importMapJson).toHaveBeenCalledTimes(1);
+    expect(callbacks.saveCurrentCampaignMap).toHaveBeenCalledTimes(1);
     expect(callbacks.saveCurrentMapToProject).toHaveBeenCalledTimes(1);
     expect(callbacks.deleteSelectedProjectMap).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseEditorTool).toHaveBeenCalledWith("goal");
@@ -203,6 +214,7 @@ function createCallbacks(): SetupHubCallbacks {
   return {
     startRun: vi.fn(),
     startCampaignLevel: vi.fn(),
+    editCampaignLevel: vi.fn(),
     chooseMapShape: vi.fn(),
     changeSetupRadius: vi.fn(),
     chooseSetupMode: vi.fn(),
@@ -210,6 +222,7 @@ function createCallbacks(): SetupHubCallbacks {
     chooseEditorTool: vi.fn(),
     copyCurrentMapJson: vi.fn(),
     importMapJson: vi.fn(),
+    saveCurrentCampaignMap: vi.fn(),
     saveCurrentMapToProject: vi.fn(),
     deleteSelectedProjectMap: vi.fn(),
     refreshSetupLayout: vi.fn()

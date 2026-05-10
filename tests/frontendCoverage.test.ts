@@ -456,6 +456,17 @@ describe("setup controller", () => {
     expect(controller.changeSetupRadius(1, snapshot)).toBe(false);
     expect(controller.chooseSetupMode("edit", snapshot)).toBe(false);
     expect(controller.chooseEditorTool("goal", snapshot)).toEqual({ notice: null, shouldRebuild: false });
+    expect(
+      controller.loadCampaignMapIntoEditor(
+        {
+          levelId: "campaign-level-01",
+          label: "Level 1",
+          map: playableLineMap(),
+          writeAvailable: true
+        },
+        snapshot
+      )
+    ).toEqual({ notice: null, shouldRebuild: false });
     expect(controller.readResetSelection()).toEqual(selection);
   });
 
@@ -488,6 +499,28 @@ describe("setup controller", () => {
 
     expect(controller.chooseEditorTool("goal", snapshot)).toEqual({ notice: "Editor tool: Set goal", shouldRebuild: false });
     expect(controller.applyEditorTool({ q: 0, r: 1 })).toMatchObject({ shouldRebuild: true });
+
+    expect(
+      controller.loadCampaignMapIntoEditor(
+        {
+          levelId: "campaign-level-01",
+          label: "Level 1",
+          map: playableLineMap(),
+          writeAvailable: true
+        },
+        snapshot
+      )
+    ).toEqual({ notice: "Editing Level 1 campaign map.", shouldRebuild: true });
+    expect(controller.getViewState(snapshot)).toMatchObject({
+      setupMode: "edit",
+      editorSourceLabel: "Level 1 Campaign map",
+      isEditingCampaignMap: true,
+      campaignMapWriteAvailable: true
+    });
+    await expect(controller.saveCurrentCampaignMap(snapshot, async () => playableLineMap("campaign-level-01", "Level 1"))).resolves.toEqual({
+      notice: "Saved Level 1 campaign map.",
+      shouldRebuild: true
+    });
 
     promptSpy.mockReturnValueOnce("");
     await expect(controller.saveCurrentMapToProject(snapshot)).resolves.toEqual({ notice: "Project save canceled.", shouldRebuild: false });
@@ -542,12 +575,17 @@ describe("setup controller", () => {
     expect(lockedController.importMapJson(snapshot)).toEqual({ notice: null, shouldRebuild: false });
     await expect(lockedController.saveCurrentMapToProject(snapshot)).resolves.toEqual({ notice: null, shouldRebuild: false });
     await expect(lockedController.deleteSelectedProjectMap(snapshot)).resolves.toEqual({ notice: null, shouldRebuild: false });
+    await expect(lockedController.saveCurrentCampaignMap(snapshot, async () => playableLineMap())).resolves.toEqual({ notice: null, shouldRebuild: false });
 
     const emptyWritableController = new SetupController(new FakeProjectMapClient({ projectMaps: [], writable: true }));
     await emptyWritableController.loadProjectAuthoredMapData();
     expect(emptyWritableController.chooseSetupMode("authored", snapshot)).toBe(true);
     await expect(emptyWritableController.saveCurrentMapToProject(snapshot)).resolves.toEqual({ notice: "Choose Authored or Edit mode before saving a project map.", shouldRebuild: false });
     await expect(emptyWritableController.deleteSelectedProjectMap(snapshot)).resolves.toEqual({ notice: "Choose a project-authored map before deleting.", shouldRebuild: false });
+    await expect(emptyWritableController.saveCurrentCampaignMap(snapshot, async () => playableLineMap())).resolves.toEqual({
+      notice: "Choose a Campaign map before saving a Campaign level.",
+      shouldRebuild: false
+    });
 
     const conflictController = new SetupController(new AlwaysConflictProjectMapClient());
     await conflictController.loadProjectAuthoredMapData();
@@ -690,10 +728,10 @@ function responseJson(body: unknown, status = 200): Response {
   });
 }
 
-function playableLineMap(): AuthoredMapDefinition {
+function playableLineMap(id = "line-test", label = "Line Test"): AuthoredMapDefinition {
   return {
-    id: "line-test",
-    label: "Line Test",
+    id,
+    label,
     entrance: { q: -2, r: 0 },
     goal: { q: 2, r: 0 },
     tiles: [
