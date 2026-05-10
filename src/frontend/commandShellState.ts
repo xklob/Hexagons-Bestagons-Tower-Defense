@@ -65,6 +65,9 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       authoredLabel: state.setup.selectedAuthoredMap?.label ?? "No authored map",
       authoredSourceLabel: state.setup.selectedAuthoredMapSourceLabel || "Unavailable",
       projectWriteAvailable: state.setup.projectMapWriteAvailable,
+      campaignMapWriteAvailable: state.setup.campaignMapWriteAvailable,
+      editorSourceLabel: state.setup.editorSourceLabel,
+      isEditingCampaignMap: state.setup.isEditingCampaignMap,
       activeEditorTool: state.setup.editorTool,
       validationMessage: state.setup.setupValidationMessage
     },

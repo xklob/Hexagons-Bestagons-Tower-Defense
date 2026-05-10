@@ -60,6 +60,11 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
     this.showPanel("campaign");
   }
 
+  /** Shows the editor panel before the next setup render. */
+  showEditorPanel(): void {
+    this.showPanel("editor");
+  }
+
   /** Removes the delegated click listener. */
   destroy(): void {
     this.root.removeEventListener("click", this.handleClickBound);
@@ -103,6 +108,16 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
       if (levelId) {
         this.callbacks.startCampaignLevel(levelId);
+      }
+
+      return;
+    }
+
+    if (action === "campaign-edit-level") {
+      const levelId = button.dataset.levelId;
+
+      if (levelId) {
+        this.callbacks.editCampaignLevel(levelId);
       }
 
       return;
@@ -165,6 +180,11 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
 
     if (action === "save-map") {
       this.callbacks.saveCurrentMapToProject();
+      return;
+    }
+
+    if (action === "save-campaign-map") {
+      this.callbacks.saveCurrentCampaignMap();
       return;
     }
 
@@ -313,6 +333,12 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
     const setup = viewModel.setup;
 
     return this.createSecondaryPanel("Map Editor", "Choose a tool, then click the board preview to edit the map.", [
+      element("div", "setup-map-summary", [
+        createText("span", "Editor source"),
+        createText("strong", setup.editorSourceLabel),
+        createText("span", "Campaign save"),
+        createText("strong", setup.isEditingCampaignMap ? (setup.campaignMapWriteAvailable ? "Local dev writable" : "Read only") : "Not a Campaign map")
+      ]),
       element(
         "div",
         "segmented-control setup-editor-tools",
@@ -320,7 +346,13 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
           createButton(setup.activeEditorTool === tool ? "is-active" : "", labelEditorTool(tool), "editor-tool", setup.unlocked, false, { editorTool: tool })
         )
       ),
-      this.createJsonUtilityGrid(setup.projectWriteAvailable, setup.unlocked),
+      this.createJsonUtilityGrid(
+        setup.projectWriteAvailable,
+        setup.unlocked,
+        setup.isEditingCampaignMap,
+        setup.campaignMapWriteAvailable,
+        setup.projectWriteAvailable && !setup.isEditingCampaignMap
+      ),
       this.createPanelFooter("Start Edited Map")
     ]);
   }
@@ -337,12 +369,19 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
   }
 
   /** Creates utility actions shared by authored-map and editor panels. */
-  private createJsonUtilityGrid(projectWriteAvailable: boolean, unlocked: boolean): HTMLElement {
+  private createJsonUtilityGrid(
+    projectWriteAvailable: boolean,
+    unlocked: boolean,
+    includeCampaignSave = false,
+    campaignMapWriteAvailable = false,
+    projectDeleteAvailable = projectWriteAvailable
+  ): HTMLElement {
     return element("div", "setup-utility-grid", [
       createButton("secondary-action", "Copy JSON", "copy-json", unlocked),
       createButton("secondary-action", "Import JSON", "import-json", unlocked),
+      ...(includeCampaignSave ? [createButton("secondary-action", "Save Campaign", "save-campaign-map", unlocked && campaignMapWriteAvailable)] : []),
       createButton("secondary-action", "Save Project", "save-map", unlocked && projectWriteAvailable),
-      createButton("danger-action", "Delete", "delete-map", unlocked && projectWriteAvailable)
+      createButton("danger-action", "Delete", "delete-map", unlocked && projectDeleteAvailable)
     ]);
   }
 

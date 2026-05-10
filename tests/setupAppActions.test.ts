@@ -43,10 +43,12 @@ describe("SetupAppActions", () => {
     harness.controller.saveCurrentMapToProject.mockResolvedValueOnce({ notice: "Saved map.", shouldRebuild: true });
     await harness.actions.saveCurrentMapToProject();
     expect(harness.rebuildSetupPreview).toHaveBeenCalledTimes(2);
+    expect(harness.setNotice).toHaveBeenCalledWith("Saved map.");
+    expect(harness.render).toHaveBeenCalledTimes(3);
 
     harness.controller.deleteSelectedProjectMap.mockResolvedValueOnce({ notice: null, shouldRebuild: false });
     await harness.actions.deleteSelectedProjectMap();
-    expect(harness.render).toHaveBeenCalledTimes(3);
+    expect(harness.render).toHaveBeenCalledTimes(4);
   });
 
   it("routes radius, mode, authored cycling, and editor pointer tools", () => {

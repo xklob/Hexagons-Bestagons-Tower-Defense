@@ -41,10 +41,10 @@ function createCampaignContent(campaign: CampaignViewState): HTMLElement {
 }
 
 /** Creates one level card with preview, status, and disabled lock state. */
-function createCampaignLevelCard(level: CampaignLevelCardView): HTMLButtonElement {
+function createCampaignLevelCard(level: CampaignLevelCardView): HTMLElement {
   const className = `campaign-level-card is-${level.status}`;
   const preview = element("div", "campaign-level-preview", level.preview ? [createMapPreviewSvg(level.preview)] : []);
-  const button = createButton(className, level.label, "campaign-level", level.canStart, false, { levelId: level.id }, [
+  const card = element("article", className, [
     element("div", "campaign-level-card-top", [
       createText("span", `Level ${level.levelNumber.toString().padStart(2, "0")}`),
       createText("strong", level.statusLabel)
@@ -53,9 +53,13 @@ function createCampaignLevelCard(level: CampaignLevelCardView): HTMLButtonElemen
     element("div", "campaign-level-card-bottom", [
       createText("strong", level.label),
       createText("span", level.canStart ? "Deploy" : "Complete prior level")
+    ]),
+    element("div", "campaign-level-actions", [
+      createButton("primary-action campaign-level-start", "Start", "campaign-level", level.canStart, false, { levelId: level.id }),
+      createButton("secondary-action campaign-level-edit", "Edit Map", "campaign-edit-level", true, false, { levelId: level.id })
     ])
   ]);
 
-  button.setAttribute("aria-label", `${level.label}: ${level.statusLabel}`);
-  return button;
+  card.setAttribute("aria-label", `${level.label}: ${level.statusLabel}`);
+  return card;
 }

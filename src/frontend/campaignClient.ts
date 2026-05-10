@@ -13,9 +13,11 @@ import {
   type AuthoredMapDefinition,
   type CampaignLevelDefinition
 } from "../index.js";
-
-const CAMPAIGN_LEVELS_INDEX_URL = "/campaign-levels/index.json";
-const CAMPAIGN_LEVELS_ROUTE = "/campaign-levels/";
+import {
+  CAMPAIGN_LEVELS_INDEX_URL,
+  CAMPAIGN_LEVELS_ROUTE,
+  CAMPAIGN_LEVEL_MAPS_API_BASE
+} from "../campaignLevelMapRoutes.js";
 
 /** Runtime campaign level data after the static map JSON has been loaded. */
 export interface CampaignLevelData {
@@ -34,6 +36,12 @@ export interface CampaignLevelIndexEntry {
 /** Static campaign level index served from assets. */
 export interface CampaignLevelIndex {
   levels: CampaignLevelIndexEntry[];
+}
+
+/** Response returned by the local Vite API after saving one Campaign map file. */
+export interface CampaignLevelMapSaveResponse {
+  map: AuthoredMapDefinition;
+  level: CampaignLevelIndexEntry;
 }
 
 /** Browser-facing Campaign asset loader. */
@@ -65,6 +73,44 @@ export class CampaignClient {
     }
 
     return levels;
+  }
+
+  /** Detects whether the current page was served by the writable local Vite API. */
+  async loadCampaignLevelMapCapabilities(): Promise<boolean> {
+    try {
+      const response = await fetch(`${CAMPAIGN_LEVEL_MAPS_API_BASE}/capabilities`, { cache: "no-store" });
+
+      if (!response.ok) {
+        return false;
+      }
+
+      const capabilities = await response.json();
+      return isRecord(capabilities) && capabilities.writable === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Sends one Campaign map save request to the local dev API. */
+  async requestCampaignLevelMapSave(
+    levelId: string,
+    definition: AuthoredMapDefinition
+  ): Promise<CampaignLevelMapSaveResponse> {
+    const response = await fetch(`${CAMPAIGN_LEVEL_MAPS_API_BASE}/${encodeURIComponent(levelId)}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        definition
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(await readCampaignLevelMapApiError(response));
+    }
+
+    return parseCampaignLevelMapSaveResponse(await response.json());
   }
 }
 
@@ -115,6 +161,33 @@ function assertCampaignIndexEntryMatchesDefinition(entry: CampaignLevelIndexEntr
   if (entry.levelNumber !== definition.levelNumber || entry.label !== definition.label || entry.file !== definition.mapFile) {
     throw new Error(`Campaign index entry "${entry.id}" does not match compiled campaign metadata.`);
   }
+}
+
+/** Validates the local Vite API response shape after saving a Campaign map. */
+export function parseCampaignLevelMapSaveResponse(value: unknown): CampaignLevelMapSaveResponse {
+  if (!isRecord(value) || !isRecord(value.map) || !isRecord(value.level)) {
+    throw new TypeError("Campaign map save response has an unexpected shape.");
+  }
+
+  return {
+    map: validateAuthoredMapDefinition(value.map as unknown as AuthoredMapDefinition),
+    level: parseCampaignLevelIndexEntry(value.level, 0)
+  };
+}
+
+/** Reads the best available error message from a local Campaign-map API response. */
+export async function readCampaignLevelMapApiError(response: Response): Promise<string> {
+  try {
+    const body = await response.json();
+
+    if (isRecord(body) && typeof body.error === "string") {
+      return body.error;
+    }
+  } catch {
+    // Fall back to the HTTP status text below when the body is not JSON.
+  }
+
+  return `Campaign map request failed with HTTP ${response.status}.`;
 }
 
 /** Reads a required string field from the campaign index. */

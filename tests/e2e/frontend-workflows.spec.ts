@@ -100,6 +100,33 @@ test("campaign level select starts an unlocked level with current-level readout"
   await clickAction(page, "hub-panel", { panel: "campaign" });
   await expect(page.locator('button[data-action="campaign-level"][data-level-id="campaign-level-01"]:visible')).toBeEnabled();
   await expect(page.locator('button[data-action="campaign-level"][data-level-id="campaign-level-02"]:visible')).toBeDisabled();
+  await expect(page.locator('button[data-action="campaign-edit-level"][data-level-id="campaign-level-20"]:visible')).toBeEnabled();
+
+  await clickAction(page, "campaign-edit-level", { levelId: "campaign-level-20" });
+  await expect.poll(async () => (await readState(page)).setup.setupMode).toBe("edit");
+  await expect.poll(async () => (await readState(page)).setup.editorSourceLabel).toBe("Level 20 Campaign map");
+  await expect(page.locator("#setup-hub.is-editor:visible")).toContainText("Level 20 Campaign map");
+  await expect(page.locator('button[data-action="save-campaign-map"]:visible')).toBeEnabled();
+
+  await clickAction(page, "editor-tool", { editorTool: "buildable" });
+  const editPoint = await page.evaluate(() => {
+    const state = window.__EDHB_TEST__!.readState();
+    const editorPanel = document.querySelector("#setup-hub.is-editor")?.getBoundingClientRect();
+    const candidate = state.snapshot.board.tiles.find((tile) => {
+      const point = window.__EDHB_TEST__!.getTileScreenPoint(tile.id);
+
+      return point && tile.id !== state.snapshot.board.entranceTileId && tile.id !== state.snapshot.board.goalTileId && (!editorPanel || point.x < editorPanel.left - 16);
+    });
+
+    return candidate ? window.__EDHB_TEST__!.getTileScreenPoint(candidate.id) : null;
+  });
+
+  expect(editPoint).not.toBeNull();
+  await page.mouse.click(editPoint!.x, editPoint!.y);
+  await expect.poll(async () => (await readState(page)).latestNotice).toContain("Buildable toggled");
+
+  await clickAction(page, "hub-panel", { panel: "menu" });
+  await clickAction(page, "hub-panel", { panel: "campaign" });
 
   await clickAction(page, "campaign-level", { levelId: "campaign-level-01" });
   await expect.poll(async () => (await readState(page)).screen).toBe("gameplay");

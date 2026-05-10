@@ -24,15 +24,17 @@ describe("Campaign level select renderer", () => {
 
   it("renders levels without previews and keeps locked cards disabled", () => {
     const panel = createCampaignLevelSelectPanel(makeCampaignView());
-    const levelOne = panel.querySelector<HTMLButtonElement>("button[data-level-id='campaign-level-01']");
-    const levelTwo = panel.querySelector<HTMLButtonElement>("button[data-level-id='campaign-level-02']");
+    const levelOne = panel.querySelector<HTMLButtonElement>("button[data-action='campaign-level'][data-level-id='campaign-level-01']");
+    const levelTwo = panel.querySelector<HTMLButtonElement>("button[data-action='campaign-level'][data-level-id='campaign-level-02']");
+    const levelTwoEdit = panel.querySelector<HTMLButtonElement>("button[data-action='campaign-edit-level'][data-level-id='campaign-level-02']");
 
     expect(panel.querySelector(".campaign-level-grid")).not.toBeNull();
     expect(panel.querySelector(".setup-preview-map")).toBeNull();
     expect(levelOne?.disabled).toBe(false);
     expect(levelTwo?.disabled).toBe(true);
-    expect(levelOne?.getAttribute("aria-label")).toBe("Level 1: Unlocked");
-    expect(levelTwo?.getAttribute("aria-label")).toBe("Level 2: Locked");
+    expect(levelTwoEdit?.disabled).toBe(false);
+    expect(panel.querySelector<HTMLElement>(".campaign-level-card.is-unlocked")?.getAttribute("aria-label")).toBe("Level 1: Unlocked");
+    expect(panel.querySelector<HTMLElement>(".campaign-level-card.is-locked")?.getAttribute("aria-label")).toBe("Level 2: Locked");
   });
 });
 
