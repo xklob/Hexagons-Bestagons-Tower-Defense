@@ -21,7 +21,7 @@ The user-visible proof is direct: current process docs require screenshots but n
 - [x] (2026-05-10T01:30Z) Baseline coverage captured before implementation edits: statements 95.44%, branches 90.62%, functions 98.71%, lines 95.32%.
 - [x] (2026-05-10T01:34Z) Captured baseline screenshots for current Campaign instant-start behavior and editor invalid-erase behavior.
 - [x] (2026-05-10T01:36Z) Fixed issue 91 by removing active video/`.webm` capture instructions from current contributor docs and the screenshot-review skill.
-- [ ] Fix issue 93 so Campaign level launches begin paused, with focused tests, then commit that fix.
+- [x] (2026-05-10T01:38Z) Fixed issue 93 so Campaign level launches begin paused, with focused frontend app coverage.
 - [ ] Fix issue 94 so invalid editor erases roll back instead of poisoning the draft, with focused tests, then commit that fix.
 - [ ] Run final coverage, `npm run coverage:check`, browser screenshot review, line-count review, `npm run validate`, and `git diff --check`.
 - [ ] Push the branch and open a draft PR with all three commits.
@@ -41,6 +41,8 @@ The user-visible proof is direct: current process docs require screenshots but n
   Evidence: `plans/33-campaign-editor-qol-fixes/screenshots/before-editor-invalid-erase-desktop.png` plus browser state `validation: "Authored map \"Level 1\" must contain a walkable entrance-to-goal path."`.
 - Observation: Current authoritative docs and the repo-local screenshot review skill no longer include `video`, `videos`, or `webm`.
   Evidence: `rg -n "video|webm|videos" AGENTS.md PLANS.md README.md CODESTYLE.md .agents/skills/review-ui-screenshots/SKILL.md PRODUCT.md ARCHITECTURE.md DESIGN.md ROADMAP.md` exited with no matches.
+- Observation: The Campaign pause fix could stay in `FrontendGameApp.launchCampaignLevel` without changing `RunController` or simulation wave scheduling.
+  Evidence: `enqueueAndStep` already uses `RunController.applyQueuedCommands()` while paused, and focused tests prove the Campaign run is `running` at tick 0 with no enemies until Resume.
 
 
 ## Decision Log
@@ -185,6 +187,7 @@ If browser capture fails, record the blocker in `Surprises & Discoveries` and ke
   - `plans/33-campaign-editor-qol-fixes/screenshots/before-editor-invalid-erase-desktop.png`
 - Issue 91 process-doc verification: `rg -n "video|webm|videos" AGENTS.md PLANS.md README.md CODESTYLE.md .agents/skills/review-ui-screenshots/SKILL.md PRODUCT.md ARCHITECTURE.md DESIGN.md ROADMAP.md` returned no matches.
 - Documentation whitespace check: `git diff --check` passed after the issue 91 edits.
+- Issue 93 focused test: `npm run test:unit -- tests/frontendGameApp.test.ts` passed 1 test file and 13 tests after adding paused Campaign start coverage.
 - PR URL pending.
 
 

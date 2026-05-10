@@ -410,7 +410,10 @@ export class FrontendGameApp {
     this.snapshot = this.controller.getSnapshot();
     this.lastAutoShellRenderTick = this.snapshot.tick;
     this.selectedTileId = null;
-    this.paused = false;
+    // Campaign levels should give the player a build window before the first
+    // autonomous tick. `enqueueAndStep` will drain the start command without
+    // advancing waves while this flag is set.
+    this.paused = true;
     this.accumulator = 0;
     this.activeScreen = "gameplay";
     this.enqueueAndStep({ type: "startRun", commandId: `campaign-${levelId}-${this.snapshot.tick}` });

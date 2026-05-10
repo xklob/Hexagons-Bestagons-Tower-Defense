@@ -345,7 +345,7 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
   });
 
-  it("starts unlocked campaign levels with campaign snapshot metadata", async () => {
+  it("starts unlocked campaign levels paused until the player resumes", async () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
@@ -353,7 +353,10 @@ describe("FrontendGameApp coordinator", () => {
 
     const state = harness.frontend.readTestState();
     expect(state.screen).toBe("gameplay");
+    expect(state.paused).toBe(true);
     expect(state.snapshot.status).toBe("running");
+    expect(state.snapshot.tick).toBe(0);
+    expect(state.snapshot.enemies).toHaveLength(0);
     expect(state.snapshot.campaign).toEqual({
       levelId: "campaign-level-01",
       levelNumber: 1,
@@ -361,6 +364,15 @@ describe("FrontendGameApp coordinator", () => {
       totalLevels: 20
     });
     expect(state.snapshot.wave.currentWaveId).toBe("campaign-level-01-wave-01");
+
+    harness.tick(500);
+    expect(harness.frontend.readTestState().snapshot.tick).toBe(0);
+
+    harness.shell.callbacks.togglePause();
+    harness.tick(17);
+    expect(harness.frontend.readTestState().paused).toBe(false);
+    expect(harness.frontend.readTestState().snapshot.tick).toBeGreaterThan(0);
+    expect(harness.frontend.readTestState().snapshot.enemies.length).toBeGreaterThan(0);
   });
 
   it("opens and saves Campaign level maps through the setup editor", async () => {
