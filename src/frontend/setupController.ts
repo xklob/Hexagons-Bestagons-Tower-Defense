@@ -242,6 +242,18 @@ export class SetupController {
   /** Applies the active editor tool to one axial coordinate. */
   applyEditorTool(coord: HexCoord): SetupActionResult {
     const result = applyEditorToolToDraft(this.editorDraft, this.editorTool, coord);
+
+    if (result.shouldRebuild) {
+      try {
+        validateAuthoredMapDefinition(result.draft);
+      } catch (error) {
+        this.setupValidationMessage = formatSetupError(error);
+        return { notice: this.setupValidationMessage, shouldRebuild: false };
+      }
+
+      this.setupValidationMessage = null;
+    }
+
     this.editorDraft = result.draft;
 
     return {

@@ -162,7 +162,7 @@ For code changes, include a line-count review of hand-written non-test code file
 
 If any hand-written non-test code file exceeds its threshold, or if a changed non-test file is close enough that the next related feature is likely to push it over the limit, recommend a concrete refactor, file split, helper extraction, stylesheet split, or library addition. Do not implement that follow-up without explicit user approval.
 
-For frontend-visible code changes, also run a browser smoke pass with the local `agent-browser` skill. Capture and inspect screenshots across desktop, narrow desktop or tablet, and mobile viewports, and record videos when changed behavior involves animation or a multi-step visible workflow. Apply the UX quality bar in `DESIGN.md`, including alignment, spacing, internal padding, button placement, text fit, disabled states, and responsive composition.
+For frontend-visible code changes, also run a browser smoke pass with the local `agent-browser` skill. Capture and inspect screenshots across desktop, narrow desktop or tablet, and mobile viewports. Apply the UX quality bar in `DESIGN.md`, including alignment, spacing, internal padding, button placement, text fit, disabled states, and responsive composition.
 
 For documentation-only changes to this file or other Markdown files, at minimum run:
 
