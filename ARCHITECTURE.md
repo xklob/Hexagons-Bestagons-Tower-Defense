@@ -71,7 +71,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `tests/` - Vitest behavior and coverage checks for public flows and key internals, plus Playwright browser workflow coverage under `tests/e2e/`.
 - `plans/` - Durable ExecPlans for substantial work.
 - `scripts/stitch-mockups.mjs` and `scripts/stitch-mockups/` - Contributor tooling for Google Stitch UI mockup generation, local reference artifact copying, reference style extraction, and plan-scoped mockup indexes.
-- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery, screenshot UX review, clarification, and pre-implementation UI mockup generation; these guide contributors and do not participate in runtime gameplay.
+- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery, screenshot UX review, clarification, ExecPlan pressure-testing, and pre-implementation UI mockup generation; these guide contributors and do not participate in runtime gameplay.
 - `CODESTYLE.md` - Code formatting, file-size, naming, commenting, and code-file documentation standards.
 
 ## Main Flows
@@ -229,7 +229,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ## Boundaries & External Dependencies
 
-The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser frontend adds `pixi.js` as its runtime rendering dependency and uses standard DOM APIs for command controls. Vite, Vitest, Vitest's V8 coverage provider, Playwright, Happy DOM, TypeScript, `@google/stitch-sdk`, Cheerio, and css-tree are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` and scripts under `scripts/` are contributor tooling, not application dependencies; they define how agents should capture browser evidence, review screenshots, and generate pre-implementation UI mockups without changing the runtime architecture.
+The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser frontend adds `pixi.js` as its runtime rendering dependency and uses standard DOM APIs for command controls. Vite, Vitest, Vitest's V8 coverage provider, Playwright, Happy DOM, TypeScript, `@google/stitch-sdk`, Cheerio, and css-tree are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` and scripts under `scripts/` are contributor tooling, not application dependencies; they define how agents should challenge ExecPlan scope, capture browser evidence, review screenshots, and generate pre-implementation UI mockups without changing the runtime architecture.
 
 Frontend code should depend on public commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay. Direct imports from `src/backend/simulation` are reserved for focused tests or future backend refactors.
 

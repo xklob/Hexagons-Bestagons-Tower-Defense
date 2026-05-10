@@ -93,7 +93,7 @@ The frontend opens on a simple main-menu setup hub over the generated default sp
 
 ### Agent Runtime Defaults
 
-`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model. Repo-local agent skills under `.agents/skills/` provide contributor workflow support: `agent-browser` points agents to the installed browser automation workflow, `review-ui-screenshots` defines the systematic UI screenshot review expected after frontend-visible changes, `ask-questions-if-underspecified` supports high-risk clarification before implementation, and `ui-mockups` defines the pre-implementation workflow for generating selectable UI mockup options for substantial frontend presentation work.
+`Core`: `.codex/config.toml` configures trusted Codex sessions for this repository with `gpt-5.5` as the default model. Repo-local agent skills under `.agents/skills/` provide contributor workflow support: `agent-browser` points agents to the installed browser automation workflow, `review-ui-screenshots` defines the systematic UI screenshot review expected after frontend-visible changes, `ask-questions-if-underspecified` supports high-risk clarification before implementation, `grill-me` pressure-tests ExecPlan scope and milestones before approval, and `ui-mockups` defines the pre-implementation workflow for generating selectable UI mockup options for substantial frontend presentation work.
 
 ### UI Mockup Workflow
 
@@ -104,6 +104,8 @@ The frontend opens on a simple main-menu setup hub over the generated default sp
 ### Validate the Simulation
 
 A contributor installs dependencies with `npm install`, runs `npm run validate`, and expects typechecking, tests, package build, and frontend build to pass. For ExecPlan-driven code changes, the contributor also runs `npm run coverage` before and after implementation to compare Vitest coverage for TypeScript source and add tests if coverage drops significantly. The workflow ends with proof that both the TypeScript simulation package and browser frontend are healthy.
+
+A contributor creating or materially revising an ExecPlan invokes `.agents/skills/grill-me/SKILL.md` after repository discovery and before milestone approval. The workflow asks only plan-shaping questions that the repository cannot already answer, recommends a concrete answer for each, and records resolved decisions in the ExecPlan so implementation starts from challenged scope instead of implicit assumptions.
 
 ### Run a Headless Scenario
 

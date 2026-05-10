@@ -43,7 +43,7 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 ├── assets/            # Static frontend assets, including checked-in authored and campaign map JSON.
 ├── dev/               # Local development helpers used by tooling such as Vite.
 ├── scripts/           # Contributor utilities, including Stitch UI mockup generation.
-├── .agents/skills/    # Repo-local agent workflows for browser review, clarification, and UI mockups.
+├── .agents/skills/    # Repo-local agent workflows for browser review, clarification, ExecPlan pressure-testing, and UI mockups.
 ├── index.html         # Vite entry point for the browser frontend.
 └── *.md               # Root control documents.
 ```
@@ -169,6 +169,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
+- Use the local `grill-me` skill while creating, revising, or materially expanding ExecPlans so milestone scope, validation, durable-doc updates, and risks are challenged before approval.
 - Use the local `ui-mockups` skill before substantial UI additions, UI refactors, major responsive/layout changes, or design-direction choices. Save options under `plans/<plan-stem>/mockups/`, present them to the user, and record the selected direction before implementation.
 - Use the local `agent-browser` skill for browser screenshots when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation, then use `review-ui-screenshots` for the deliberate screenshot inspection pass.
 
