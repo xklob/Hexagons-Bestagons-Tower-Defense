@@ -170,7 +170,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
 - Use the local `ui-mockups` skill before substantial UI additions, UI refactors, major responsive/layout changes, or design-direction choices. Save options under `plans/<plan-stem>/mockups/`, present them to the user, and record the selected direction before implementation.
-- Use the local `agent-browser` skill for browser screenshots and videos when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation, then use `review-ui-screenshots` for the deliberate screenshot inspection pass.
+- Use the local `agent-browser` skill for browser screenshots when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation, then use `review-ui-screenshots` for the deliberate screenshot inspection pass.
 
 ## Validation
 
@@ -190,7 +190,7 @@ npm run coverage
 
 Record the before/after line, function, branch, and statement percentages in the plan. A significant unexplained drop means the plan needs more tests before it is complete. When an ExecPlan is coverage-sensitive, run `npm run coverage:check` and expect all grouped gates to pass at 90% or higher.
 
-Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture desktop, narrow desktop or tablet, and mobile screenshots, then use `review-ui-screenshots` to inspect the artifacts section by section. Record videos for multi-step visible workflows when an ExecPlan covers the work.
+Frontend-visible changes also need a browser smoke pass. Start `npm run dev`, use `agent-browser` to capture desktop, narrow desktop or tablet, and mobile screenshots, then use `review-ui-screenshots` to inspect the artifacts section by section.
 
 The Playwright frontend tests use a read-only `?edhbTest=1` bridge to inspect snapshots and translate canvas tile ids to click coordinates. Tests must still perform actions through visible DOM buttons and canvas clicks, not by mutating the bridge.
 

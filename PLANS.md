@@ -21,7 +21,6 @@ A plan-specific artifact directory should use the ExecPlan filename without `.md
 
     plans/04-balance-panel/mockups/
     plans/04-balance-panel/screenshots/
-    plans/04-balance-panel/videos/
 
 ## Authoring Workflow
 
@@ -119,19 +118,17 @@ Record the chosen or hybrid mockup direction in `Decision Log`, `Plan of Work`, 
 
 For any runnable visual target, capture before/after evidence with the repo-local `agent-browser` skill and inspect screenshots with the repo-local `review-ui-screenshots` skill.
 
-Before implementation edits, start the unchanged app and capture representative screenshots and videos of the current behavior. Save artifacts under the plan directory, for example:
+Before implementation edits, start the unchanged app and capture representative screenshots of the current behavior. Save artifacts under the plan directory, for example:
 
     plans/04-balance-panel/screenshots/before-implementation-1.png
-    plans/04-balance-panel/videos/before-implementation-1.webm
 
-After implementation, repeat the captures at the same interaction points and viewport sizes. Include desktop, narrow desktop or tablet, and mobile when responsive behavior is relevant. Save matching after artifacts, for example:
+After implementation, repeat the screenshot captures at the same interaction points and viewport sizes. Include desktop, narrow desktop or tablet, and mobile when responsive behavior is relevant. Save matching after artifacts, for example:
 
     plans/04-balance-panel/screenshots/after-implementation-1.png
-    plans/04-balance-panel/videos/after-implementation-1.webm
 
 If implementation already started before baseline capture, use a clean checkout or detached worktree when practical. If that is impossible, record the limitation in `Surprises & Discoveries` and `Decision Log`.
 
-Mockups and browser evidence are different. Mockups choose a visual direction before implementation. Screenshots and videos prove what the implemented app actually does. A plan that uses mockups still needs before/after browser evidence when a runnable UI exists.
+Mockups and browser evidence are different. Mockups choose a visual direction before implementation. Screenshots prove what the implemented app actually does. A plan that uses mockups still needs before/after browser evidence when a runnable UI exists.
 
 ### Screenshot Review Quality Bar
 
@@ -196,7 +193,7 @@ Use this skeleton unless the task clearly requires an additional section. Keep t
     - [ ] (YYYY-MM-DD HH:MMZ) Initial context reviewed; milestone approval pending.
     - [ ] Milestones approved by user; approval recorded in `Decision Log`.
     - [ ] Baseline coverage captured, if code changes are in scope.
-    - [ ] Baseline UI screenshots/videos captured, if frontend-visible behavior is in scope.
+    - [ ] Baseline UI screenshots captured, if frontend-visible behavior is in scope.
     - [ ] Implementation milestone work completed.
     - [ ] Final validation, coverage comparison, line-count review, and retrospective completed.
 
@@ -262,7 +259,7 @@ Use this skeleton unless the task clearly requires an additional section. Keep t
 
     ## Artifacts and Notes
 
-    List important artifact paths, short transcripts, concise diffs, screenshots, videos, coverage summaries, or logs that prove progress. Keep examples focused.
+    List important artifact paths, short transcripts, concise diffs, screenshots, coverage summaries, or logs that prove progress. Keep examples focused.
 
     ## Interfaces and Dependencies
 

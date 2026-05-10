@@ -73,13 +73,13 @@ Playwright frontend workflow tests may use the read-only `?edhbTest=1` browser b
 
 ## Browser and Visual Validation
 
-Use the local `agent-browser` skill for browser interaction, screenshots, and video whenever work changes `src/frontend/`, `index.html`, `vite.config.ts`, browser-visible styling, rendered documentation, or backend snapshot fields that can affect frontend layout or presentation. Before running browser commands, load its current workflow with `agent-browser skills get core`.
+Use the local `agent-browser` skill for browser interaction and screenshots whenever work changes `src/frontend/`, `index.html`, `vite.config.ts`, browser-visible styling, rendered documentation, or backend snapshot fields that can affect frontend layout or presentation. Before running browser commands, load its current workflow with `agent-browser skills get core`.
 
 For UI changes, start the Vite dev server with `npm run dev`, capture several screenshots across desktop, tablet/narrow desktop, and mobile-sized viewports, then use the local `review-ui-screenshots` skill for a deliberate inspection pass. Inspect for regressions, awkward spacing, overlaps, clipping, unreadable text, missing states, and small quality-of-life issues. Also exercise important interactive states such as selected tiles, disabled buttons, active waves, notices, and any newly changed workflow.
 
 Apply the UX quality bar from `DESIGN.md` during that inspection. Do not stop at "nothing overlaps"; check every screenshot section by section, including board state, command panels, setup controls, tower/action panels, targeting controls, notices, and responsive rearrangements. Verify whether controls are centered or intentionally aligned, whether buttons have enough padding from panel borders, whether repeated spacing feels consistent, whether disabled states still read as controls, and whether the interface would pass a professional product-design review.
 
-For ExecPlan-driven frontend work, make baseline capture an explicit first implementation step before changing frontend-visible code. Save before screenshots under the plan artifact directory, using paths such as `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png`, and record before videos for visible workflows under a sibling `videos/` directory, using names such as `before-implementation-1.webm`. After implementation, repeat the same interaction points and viewport sizes with paths such as `plans/06-pixi-canvas-hud/screenshots/after-implementation-1.png` and `after-implementation-1.webm`. If work has already started, capture the baseline from a clean checkout, detached worktree, or other reproducible pre-change source when practical; if that is impossible, document the limitation in the ExecPlan. List the exact before and after artifact paths in the ExecPlan, compare them with `review-ui-screenshots` before calling the plan complete, and fix any visible regressions or obvious UX issues that the comparison reveals.
+For ExecPlan-driven frontend work, make baseline capture an explicit first implementation step before changing frontend-visible code. Save before screenshots under the plan artifact directory, using paths such as `plans/06-pixi-canvas-hud/screenshots/before-implementation-1.png`. After implementation, repeat the same interaction points and viewport sizes with paths such as `plans/06-pixi-canvas-hud/screenshots/after-implementation-1.png`. If work has already started, capture the baseline from a clean checkout, detached worktree, or other reproducible pre-change source when practical; if that is impossible, document the limitation in the ExecPlan. List the exact before and after screenshot paths in the ExecPlan, compare them with `review-ui-screenshots` before calling the plan complete, and fix any visible regressions or obvious UX issues that the comparison reveals.
 
 ## UI Mockups and Stitch
 
@@ -109,4 +109,4 @@ Pull requests should explain:
 - Why it changed
 - How it was validated
 
-Include screenshots when a change affects rendered output or documentation presentation. Include video evidence when a change affects visible frontend workflows, animation, or multi-step browser interactions.
+Include screenshots when a change affects rendered output or documentation presentation.

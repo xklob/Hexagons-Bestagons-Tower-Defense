@@ -1,6 +1,6 @@
 ---
 name: review-ui-screenshots
-description: Perform a deliberate screenshot-based UI/UX review after browser-visible changes, visual regression checks, rendered UI quality checks, or screenshot evidence review. Use after screenshots or videos have been captured for EDHB UI work, especially Pixi canvas HUD, board, setup, tower/action panel, targeting, notice, editor, and responsive layout changes.
+description: Perform a deliberate screenshot-based UI/UX review after browser-visible changes, visual regression checks, rendered UI quality checks, or screenshot evidence review. Use after screenshots have been captured for EDHB UI work, especially Pixi canvas HUD, board, setup, tower/action panel, targeting, notice, editor, and responsive layout changes.
 ---
 
 # Review UI Screenshots
@@ -9,7 +9,7 @@ Use this skill after `agent-browser` or another browser workflow has produced sc
 
 ## Required Inputs
 
-- The screenshot and video artifact paths.
+- The screenshot artifact paths.
 - The viewport size for each artifact.
 - The interaction state shown in each artifact, such as setup, selected tile, selected tower, targeting controls, invalid command notice, active wave, paused run, map editor, disabled controls, or mobile layout.
 - The intended change, so old behavior is not mistaken for a regression.
