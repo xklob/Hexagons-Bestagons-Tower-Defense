@@ -22,9 +22,9 @@ The user-visible proof is direct: current process docs require screenshots but n
 - [x] (2026-05-10T01:34Z) Captured baseline screenshots for current Campaign instant-start behavior and editor invalid-erase behavior.
 - [x] (2026-05-10T01:36Z) Fixed issue 91 by removing active video/`.webm` capture instructions from current contributor docs and the screenshot-review skill.
 - [x] (2026-05-10T01:38Z) Fixed issue 93 so Campaign level launches begin paused, with focused frontend app coverage.
-- [ ] Fix issue 94 so invalid editor erases roll back instead of poisoning the draft, with focused tests, then commit that fix.
-- [ ] Run final coverage, `npm run coverage:check`, browser screenshot review, line-count review, `npm run validate`, and `git diff --check`.
-- [ ] Push the branch and open a draft PR with all three commits.
+- [x] (2026-05-10T01:41Z) Fixed issue 94 so invalid editor erases roll back instead of poisoning the draft, with focused editor workflow coverage.
+- [x] (2026-05-10T01:48Z) Ran final coverage, `npm run coverage:check`, browser screenshot review, line-count review, `npm run validate`, and `git diff --check`.
+- [x] (2026-05-10T01:49Z) Pushed `codex/issues-91-93-94` and opened draft PR #96 with all three commits.
 
 
 ## Surprises & Discoveries
@@ -43,6 +43,10 @@ The user-visible proof is direct: current process docs require screenshots but n
   Evidence: `rg -n "video|webm|videos" AGENTS.md PLANS.md README.md CODESTYLE.md .agents/skills/review-ui-screenshots/SKILL.md PRODUCT.md ARCHITECTURE.md DESIGN.md ROADMAP.md` exited with no matches.
 - Observation: The Campaign pause fix could stay in `FrontendGameApp.launchCampaignLevel` without changing `RunController` or simulation wave scheduling.
   Evidence: `enqueueAndStep` already uses `RunController.applyQueuedCommands()` while paused, and focused tests prove the Campaign run is `running` at tick 0 with no enemies until Resume.
+- Observation: The editor rollback fix can reject any rebuild-triggering candidate draft that fails backend authored-map validation while still allowing later valid edits from the previous valid draft.
+  Evidence: `SetupController.applyEditorTool` now validates candidate drafts before assignment, the setup hub renders validation text in the editor panel, and the frontend app test rejects an invalid erase, then successfully erases a different valid tile and starts the edited map.
+- Observation: The final line-count review found two changed non-test frontend files close to the 600-line preference, though neither exceeds it.
+  Evidence: `wc -l` reported `src/frontend/gameApp.ts` at 594 lines and `src/frontend/setupController.ts` at 597 lines.
 
 
 ## Decision Log
@@ -60,7 +64,11 @@ The user-visible proof is direct: current process docs require screenshots but n
 
 ## Outcomes & Retrospective
 
-Pending. Record the final behavior, validation results, coverage comparison, line-count review, screenshot review, PR URL, and any follow-up recommendations here before marking the plan complete.
+Issues 91, 93, and 94 are implemented in three separate commits and published in draft PR #96. Current contributor docs and the repo-local screenshot review skill no longer instruct agents to capture videos or `.webm` files. Campaign levels now start in gameplay paused at tick 0 with no enemies spawned, while normal New Game starts still run immediately. Invalid editor erases now validate the candidate draft before committing it, keep the previous valid map when validation fails, display the validation message in the editor panel, and allow later valid editor actions.
+
+Final coverage comparison versus the baseline stayed within the plan threshold: statements 95.44% to 95.45%, branches 90.62% to 90.59%, functions 98.71% to 98.71%, and lines 95.32% to 95.33%. `npm run coverage:check`, `npm run validate`, and `git diff --check` passed.
+
+Line-count follow-up recommendation: `src/frontend/setupController.ts` is 597 lines and `src/frontend/gameApp.ts` is 594 lines, both close to the 600-line non-test source preference. Do not split them in this issue-fix PR. For the next related frontend setup or app-coordinator feature, plan an approved extraction of focused setup/editor action helpers from `SetupController` and app launch/return helpers from `FrontendGameApp`.
 
 
 ## Context and Orientation
@@ -188,7 +196,19 @@ If browser capture fails, record the blocker in `Surprises & Discoveries` and ke
 - Issue 91 process-doc verification: `rg -n "video|webm|videos" AGENTS.md PLANS.md README.md CODESTYLE.md .agents/skills/review-ui-screenshots/SKILL.md PRODUCT.md ARCHITECTURE.md DESIGN.md ROADMAP.md` returned no matches.
 - Documentation whitespace check: `git diff --check` passed after the issue 91 edits.
 - Issue 93 focused test: `npm run test:unit -- tests/frontendGameApp.test.ts` passed 1 test file and 13 tests after adding paused Campaign start coverage.
-- PR URL pending.
+- Issue 94 focused test: `npm run test:unit -- tests/frontendGameApp.test.ts tests/frontendHelpers.test.ts tests/setupHub.test.ts` passed 3 test files and 30 tests after adding invalid-erase rollback and visible editor validation coverage.
+- After screenshot paths:
+  - `plans/33-campaign-editor-qol-fixes/screenshots/after-campaign-paused-start-desktop.png`
+  - `plans/33-campaign-editor-qol-fixes/screenshots/after-campaign-paused-start-narrow.png`
+  - `plans/33-campaign-editor-qol-fixes/screenshots/after-campaign-paused-start-mobile.png`
+  - `plans/33-campaign-editor-qol-fixes/screenshots/after-editor-invalid-erase-recovery-desktop.png`
+- Screenshot UX review: `plans/33-campaign-editor-qol-fixes/screenshot-ux-review.md` found no blocking regressions after adding visible editor validation text.
+- Final coverage: `npm run coverage` passed 17 test files and 186 tests with statements 95.45%, branches 90.59%, functions 98.71%, lines 95.33%.
+- Coverage gate: `npm run coverage:check` passed with `src/frontend` at lines 95.31%, functions 98.56%, branches 90.03%; `src/backend` at lines 95.35%, functions 99.06%, branches 91.56%; aggregate `src` at lines 95.33%, functions 98.71%, branches 90.59%.
+- Full validation: `npm run validate` passed typecheck, 17 Vitest files / 186 tests, 12 tooling tests, 7 Playwright tests, package build, and frontend build.
+- Final line-count review: `src/frontend/gameApp.ts` 594, `src/frontend/setupController.ts` 597, `src/frontend/setupHub.ts` 442, `tests/frontendGameApp.test.ts` 723, `tests/setupHub.test.ts` 329. Test file length is exempt. Recommend a future approved split for the two near-limit frontend source files; do not include that refactor in this PR.
+- Final whitespace/doc check: `git diff --check` passed.
+- Draft PR: https://github.com/xklob/EDHB/pull/96
 
 
 ## Interfaces and Dependencies
@@ -202,3 +222,4 @@ If browser capture fails, record the blocker in `Surprises & Discoveries` and ke
 ## Revision Notes
 
 - 2026-05-10: Initial plan created for GitHub issues 91, 93, and 94 after issue and code inspection.
+- 2026-05-10: Updated with final validation evidence, screenshot review, coverage comparison, and line-count recommendation before PR publication.

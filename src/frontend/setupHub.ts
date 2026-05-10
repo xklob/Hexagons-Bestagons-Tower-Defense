@@ -346,6 +346,7 @@ export class SetupHub implements Renderer<CommandShellRenderState> {
           createButton(setup.activeEditorTool === tool ? "is-active" : "", labelEditorTool(tool), "editor-tool", setup.unlocked, false, { editorTool: tool })
         )
       ),
+      ...(setup.validationMessage ? [createText("p", setup.validationMessage, "setup-menu-notice")] : []),
       this.createJsonUtilityGrid(
         setup.projectWriteAvailable,
         setup.unlocked,

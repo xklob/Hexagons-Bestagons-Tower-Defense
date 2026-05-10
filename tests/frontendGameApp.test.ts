@@ -398,14 +398,40 @@ describe("FrontendGameApp coordinator", () => {
     expect(harness.frontend.readTestState().latestNotice).toBe("Saved Level 2 campaign map.");
   });
 
-  it("restores a ready setup preview after campaign when the editor draft is invalid", async () => {
+  it("rejects invalid editor erases without poisoning later editor actions", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.editCampaignLevel("campaign-level-01");
+    harness.setupHub.callbacks.chooseEditorTool("add");
+    clickEditorCoord(harness, 0, 1);
+    expect(harness.frontend.readTestState().latestNotice).toBe("Added 0,1");
+
+    harness.setupHub.callbacks.chooseEditorTool("erase");
+
+    harness.clickTile("0,0");
+    const afterInvalidErase = harness.frontend.readTestState();
+    expect(afterInvalidErase.latestNotice).toMatch(/walkable entrance-to-goal path/);
+    expect(afterInvalidErase.setup.setupValidationMessage).toMatch(/walkable entrance-to-goal path/);
+    expect(afterInvalidErase.snapshot.board.tiles.some((tile) => tile.id === "0,0")).toBe(true);
+    expect(afterInvalidErase.snapshot.board.tiles.some((tile) => tile.id === "0,1")).toBe(true);
+
+    harness.clickTile("0,1");
+    const afterValidErase = harness.frontend.readTestState();
+    expect(afterValidErase.latestNotice).toBe("Erased 0,1");
+    expect(afterValidErase.setup.setupValidationMessage).toBeNull();
+    expect(afterValidErase.snapshot.board.tiles.some((tile) => tile.id === "0,1")).toBe(false);
+
+    harness.setupHub.callbacks.startRun();
+    expect(harness.frontend.readTestState().screen).toBe("gameplay");
+    expect(harness.frontend.readTestState().snapshot.status).toBe("running");
+  });
+
+  it("restores a ready setup preview after returning from campaign", async () => {
     const harness = createHarness();
 
     await harness.frontend.initialize();
     harness.setupHub.callbacks.chooseSetupMode("edit");
-    harness.setupHub.callbacks.chooseEditorTool("erase");
-    harness.clickTile("-1,0");
-    expect(harness.frontend.readTestState().setup.setupValidationMessage).toMatch(/Authored map/);
 
     harness.setupHub.callbacks.startCampaignLevel("campaign-level-01");
     expect(harness.frontend.readTestState().snapshot.campaign?.levelId).toBe("campaign-level-01");
@@ -417,7 +443,7 @@ describe("FrontendGameApp coordinator", () => {
     expect(state.snapshot.status).toBe("ready");
     expect(state.snapshot.campaign).toBeNull();
     expect(state.setup.isUnlocked).toBe(true);
-    expect(state.latestNotice).toMatch(/Authored map/);
+    expect(state.setup.setupMode).toBe("edit");
   });
 
   it("routes terminal overlay actions for retry, next campaign level, and menus", async () => {
@@ -544,6 +570,14 @@ function advanceRunningFrames(harness: AppHarness, frameCount: number): void {
   for (let frame = 0; frame < frameCount; frame += 1) {
     harness.tick(17);
   }
+}
+
+function clickEditorCoord(harness: AppHarness, q: number, r: number): void {
+  const tileSize = harness.frontend.readTestState().snapshot.board.tileRadius;
+  harness.clickPoint({
+    x: tileSize * Math.sqrt(3) * (q + r / 2),
+    y: tileSize * 1.5 * r
+  });
 }
 
 function forceTerminalStatus(harness: AppHarness, status: Extract<RunSnapshot["status"], "won" | "lost">): void {

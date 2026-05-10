@@ -144,7 +144,8 @@ describe("setup hub DOM routes", () => {
       selectedAuthoredMapSourceLabel: "Project map",
       authoredCatalogCount: 1,
       editorSourceLabel: "Level 1 Campaign map",
-      isEditingCampaignMap: true
+      isEditingCampaignMap: true,
+      setupValidationMessage: "Authored map must contain a walkable entrance-to-goal path."
     };
 
     hub.render(makeRenderState(controller, setupOverrides));
@@ -160,8 +161,11 @@ describe("setup hub DOM routes", () => {
     click("button[data-action='hub-panel'][data-panel='menu']");
     hub.render(makeRenderState(controller, setupOverrides));
     click("button[data-action='hub-panel'][data-panel='editor']");
+    hub.render(makeRenderState(controller, { ...setupOverrides, setupValidationMessage: null }));
+    expect(root.textContent).not.toContain("walkable entrance-to-goal path");
     hub.render(makeRenderState(controller, setupOverrides));
     expect(root.querySelector<HTMLButtonElement>("#setup-hub.is-editor button[data-action='delete-map']")?.disabled).toBe(true);
+    expect(root.textContent).toContain("walkable entrance-to-goal path");
     click("button[data-action='save-campaign-map']");
     click("button[data-action='editor-tool'][data-editor-tool='goal']");
 
