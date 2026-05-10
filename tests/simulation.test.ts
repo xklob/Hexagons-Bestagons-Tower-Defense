@@ -410,9 +410,9 @@ describe("hex pathing and tower builds", () => {
       attackKind: "bullet",
       cost: 10,
       range: 125,
-      fireRate: 1.5,
+      fireRate: 0.75,
       damage: 12,
-      projectileSpeed: 260,
+      projectileSpeed: 130,
       projectileRadius: 4,
       projectileMaxAge: 10,
       projectileTurnRate: null,
@@ -420,9 +420,20 @@ describe("hex pathing and tower builds", () => {
     });
     expect(run.getSnapshot().towerCatalog.find((tower) => tower.towerType === "missile")).toMatchObject({
       attackKind: "missile",
-      projectileSpeed: 140,
+      projectileSpeed: 70,
       projectileTurnRate: 4,
       splashRadius: 44
+    });
+    expect(run.getSnapshot().towerCatalog.find((tower) => tower.towerType === "laser")).toMatchObject({
+      attackKind: "laser",
+      fireRate: 0.45
+    });
+    expect(Object.fromEntries(Object.entries(DEFAULT_GAME_CONTENT.enemies).map(([enemyType, enemy]) => [enemyType, enemy.speed]))).toEqual({
+      drone: 21,
+      fast: 36,
+      shielded: 16,
+      support: 17,
+      boss: 12
     });
 
     run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "content-tower" });
@@ -435,10 +446,10 @@ describe("hex pathing and tower builds", () => {
       maxLevel: 5,
       totalInvested: 10,
       range: 125,
-      fireRate: 1.5,
-      effectiveFireRate: 1.5,
+      fireRate: 0.75,
+      effectiveFireRate: 0.75,
       damage: 12,
-      projectileSpeed: 260,
+      projectileSpeed: 130,
       projectileRadius: 4,
       projectileMaxAge: 10,
       projectileTurnRate: null,
@@ -452,8 +463,8 @@ describe("hex pathing and tower builds", () => {
         level: 2,
         cost: 15,
         range: 135,
-        fireRate: 2.1,
-        effectiveFireRate: 2.1,
+        fireRate: 1.05,
+        effectiveFireRate: 1.05,
         damage: 16,
         fireRateMultiplier: null
       }
@@ -506,11 +517,11 @@ describe("hex pathing and tower builds", () => {
     expect(basicTower).toMatchObject({
       tileId: "-1,0",
       range: 125,
-      fireRate: 1.5,
+      fireRate: 0.75,
       damage: 12,
       fireRateMultiplier: null
     });
-    expect(basicTower?.effectiveFireRate).toBeCloseTo(1.5 * 1.35);
+    expect(basicTower?.effectiveFireRate).toBeCloseTo(0.75 * 1.35);
     expect(boostTower).toMatchObject({
       tileId: "0,-1",
       attackKind: "boost",
@@ -538,7 +549,7 @@ describe("hex pathing and tower builds", () => {
         level: 2,
         cost: 15,
         range: 135,
-        fireRate: 2.1,
+        fireRate: 1.05,
         damage: 16
       }
     });
@@ -553,8 +564,8 @@ describe("hex pathing and tower builds", () => {
       level: 2,
       totalInvested: 25,
       range: 135,
-      fireRate: 2.1,
-      effectiveFireRate: 2.1,
+      fireRate: 1.05,
+      effectiveFireRate: 1.05,
       damage: 16,
       sellRefund: 12,
       upgradeCost: 25,
@@ -563,8 +574,8 @@ describe("hex pathing and tower builds", () => {
         level: 3,
         cost: 25,
         range: 145,
-        fireRate: 2.85,
-        effectiveFireRate: 2.85,
+        fireRate: 1.43,
+        effectiveFireRate: 1.43,
         damage: 20
       }
     });
@@ -600,7 +611,7 @@ describe("hex pathing and tower builds", () => {
       level: 5,
       totalInvested: 150,
       range: 173,
-      fireRate: 5.25,
+      fireRate: 2.63,
       damage: 34,
       sellRefund: 75,
       upgradeCost: null,
@@ -767,7 +778,7 @@ describe("hex pathing and tower builds", () => {
 
     const before = run.getSnapshot();
     const boostTowerId = before.towers.find((tower) => tower.towerType === "boost")?.id ?? "";
-    expect(before.towers.find((tower) => tower.towerType === "basic")?.effectiveFireRate).toBeCloseTo(1.5 * 1.35);
+    expect(before.towers.find((tower) => tower.towerType === "basic")?.effectiveFireRate).toBeCloseTo(0.75 * 1.35);
 
     run.enqueueCommand({ type: "upgradeTower", towerId: boostTowerId, commandId: "boost-upgrade" });
     run.tick();
@@ -783,7 +794,7 @@ describe("hex pathing and tower builds", () => {
       damage: null,
       fireRateMultiplier: 1.49
     });
-    expect(boostedBasic?.effectiveFireRate).toBeCloseTo(1.5 * 1.49);
+    expect(boostedBasic?.effectiveFireRate).toBeCloseTo(0.75 * 1.49);
   });
 
   it("builds every initial tower type and spends their typed costs", () => {
@@ -841,7 +852,7 @@ describe("hex pathing and tower builds", () => {
     expect(afterBuild.towers[0]?.tileId).toBe("-1,0");
     expect(afterBuild.enemies[0]?.route).not.toContain("-1,0");
 
-    for (let i = 0; i < 180; i += 1) {
+    for (let i = 0; i < 360; i += 1) {
       run.tick();
     }
 
@@ -1179,7 +1190,7 @@ describe("wave content library", () => {
 
     expect(enemy).toBeDefined();
     expect(enemy?.currentTileId).toBe(state.board.entranceTileId);
-    expect(enemy?.position.x).toBeCloseTo((entrance?.center.x ?? 0) + 4.2, 5);
+    expect(enemy?.position.x).toBeCloseTo((entrance?.center.x ?? 0) + 2.1, 5);
   });
 
   it("does not win after wave one when later waves remain", () => {
@@ -1512,7 +1523,7 @@ describe("projectile steering", () => {
     run.tick();
     expect(run.getSnapshot().towers[0]).toMatchObject({
       towerType: "missile",
-      projectileSpeed: 140,
+      projectileSpeed: 70,
       projectileTurnRate: 4,
       splashRadius: 44
     });
