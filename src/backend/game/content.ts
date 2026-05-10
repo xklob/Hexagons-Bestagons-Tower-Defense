@@ -18,6 +18,8 @@ import type {
 
 /** Global pace multiplier for v1 content values that make the run feel less frantic. */
 const GAME_SPEED_MULTIPLIER = 0.5;
+/** Wave spawn intervals are authored at the old dense cadence, then widened for readability. */
+export const ENEMY_SPAWN_SPACING_MULTIPLIER = 3;
 
 /** Static board content shared by generated maps. */
 export interface BoardContentDefinition {
@@ -84,12 +86,17 @@ function group(
   enemyCount: number,
   spawnInterval: number
 ): WaveSpawnGroupDefinition {
-  return { enemyType, enemyCount, spawnInterval };
+  return { enemyType, enemyCount, spawnInterval: spaceEnemySpawnInterval(spawnInterval) };
 }
 
 /** Halves per-second gameplay rates while keeping 60 Hz tick timing unchanged. */
 function slowPace(value: number): number {
   return value * GAME_SPEED_MULTIPLIER;
+}
+
+/** Applies the global enemy spacing multiplier without exposing floating-point noise. */
+export function spaceEnemySpawnInterval(spawnInterval: number): number {
+  return Number((spawnInterval * ENEMY_SPAWN_SPACING_MULTIPLIER).toFixed(2));
 }
 
 /** Builds one authored wave with a standard delay after the first wave. */

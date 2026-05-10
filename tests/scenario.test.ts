@@ -16,7 +16,7 @@ describe("scenario replay runner", () => {
     const result = runScenario(basicWinScenario());
 
     expect(result.name).toBe("basic win");
-    expect(result.trace).toHaveLength(601);
+    expect(result.trace).toHaveLength(1501);
     expect(result.trace[0]).toMatchObject({
       atTick: 0,
       snapshotTick: 1,
@@ -110,7 +110,7 @@ describe("scenario replay runner", () => {
   it("records deterministic wave progression through auto-advanced waves", () => {
     const scenario: ScenarioDefinition = {
       name: "two fast leak waves",
-      ticks: 1200,
+      ticks: 3600,
       commands: [{ atTick: 0, command: { type: "startRun", commandId: "run" } }],
       createInitialState: () => createFastLeakState(2, 1000)
     };
@@ -150,7 +150,7 @@ describe("scenario replay runner", () => {
 function basicWinScenario(): ScenarioDefinition {
   return {
     name: "basic win",
-    ticks: 601,
+    ticks: 1501,
     commands: [{ atTick: 0, command: { type: "startRun", commandId: "run" } }],
     createInitialState: () => createFastLeakState(1, 1000)
   };

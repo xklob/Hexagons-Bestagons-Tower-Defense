@@ -69,7 +69,7 @@ The product helps contributors run and validate deterministic tower-defense scen
 
 ### Wave Content Library
 
-`Core`: Default content includes twenty typed wave definitions in `src/backend/game/content.ts`. Waves are authored as ordered spawn groups so one wave can mix enemy types with per-group counts and spawn intervals. The default run includes boss waves on waves 5, 10, 15, and 20 with 3, 5, 7, and 10 bosses respectively. A `startRun` command starts the sequence once; wave 1 begins immediately, and later waves advance automatically after the prior wave has spawned and cleared. Each run now owns its wave definition list, so campaign runs can use per-level wave content while normal New Game runs keep the default sequence.
+`Core`: Default content includes twenty typed wave definitions in `src/backend/game/content.ts`. Waves are authored as ordered spawn groups so one wave can mix enemy types with per-group counts and spawn intervals. Enemy spawn intervals are globally tripled from the original dense authored cadence so normal and Campaign waves have clearer spacing. The default run includes boss waves on waves 5, 10, 15, and 20 with 3, 5, 7, and 10 bosses respectively. A `startRun` command starts the sequence once; wave 1 begins immediately, and later waves advance automatically after the prior wave has spawned and cleared. Each run now owns its wave definition list, so campaign runs can use per-level wave content while normal New Game runs keep the default sequence.
 
 ### Campaign Levels
 

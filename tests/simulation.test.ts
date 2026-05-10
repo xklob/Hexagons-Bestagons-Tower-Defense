@@ -18,7 +18,7 @@ import {
   findPath,
   normalizeMapGenerationSettings
 } from "../src/index.js";
-import { DEFAULT_GAME_CONTENT, getWaveEnemyCount } from "../src/backend/game/content.js";
+import { DEFAULT_GAME_CONTENT, ENEMY_SPAWN_SPACING_MULTIPLIER, getWaveEnemyCount } from "../src/backend/game/content.js";
 import { createDefaultTowerTargeting } from "../src/backend/game/towerTargeting.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
 import { calculateProjectileAim } from "../src/backend/simulation/projectileAiming.js";
@@ -874,6 +874,7 @@ describe("hex pathing and tower builds", () => {
     run.tick();
 
     const afterBuild = run.getSnapshot();
+    const reroutedEnemyId = afterBuild.enemies[0]?.id;
     expect(afterBuild.notices).toEqual([]);
     expect(afterBuild.towers[0]?.tileId).toBe("-1,0");
     expect(afterBuild.enemies[0]?.route).not.toContain("-1,0");
@@ -883,8 +884,9 @@ describe("hex pathing and tower builds", () => {
     }
 
     const afterMovement = run.getSnapshot();
-    expect(afterMovement.enemies[0]?.currentTileId).not.toBe("-2,0");
-    expect(afterMovement.enemies[0]?.route).not.toContain("-1,0");
+    const reroutedEnemy = afterMovement.enemies.find((enemy) => enemy.id === reroutedEnemyId);
+    expect(reroutedEnemy === undefined || reroutedEnemy.currentTileId !== "-2,0").toBe(true);
+    expect(afterMovement.enemies.every((enemy) => !enemy.route.includes("-1,0"))).toBe(true);
   });
 
   it("keeps active enemies moving forward after a mid-edge reroute", () => {
@@ -1038,6 +1040,10 @@ describe("wave content library", () => {
       expect(wave.spawnGroups.every((spawnGroup) => spawnGroup.enemyCount > 0)).toBe(true);
     }
 
+    expect(ENEMY_SPAWN_SPACING_MULTIPLIER).toBe(3);
+    expect(DEFAULT_GAME_CONTENT.waves[0]?.spawnGroups[0]?.spawnInterval).toBe(2.25);
+    expect(DEFAULT_GAME_CONTENT.waves[19]?.spawnGroups.at(-1)?.spawnInterval).toBe(0.66);
+
     const bossCounts = DEFAULT_GAME_CONTENT.waves.map((wave) =>
       wave.spawnGroups
         .filter((spawnGroup) => spawnGroup.enemyType === "boss")
@@ -1107,7 +1113,7 @@ describe("wave content library", () => {
       progressRatio: 0.1
     });
 
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "won",
@@ -1140,7 +1146,7 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(2));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "running",
@@ -1167,7 +1173,7 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(2, 10));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "lost",
@@ -1223,7 +1229,7 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(2));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "running",
@@ -1238,10 +1244,10 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(20));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     for (let wave = 2; wave <= 20; wave += 1) {
-      run.tick(30);
+      run.tick(120);
     }
 
     expect(run.getSnapshot()).toMatchObject({

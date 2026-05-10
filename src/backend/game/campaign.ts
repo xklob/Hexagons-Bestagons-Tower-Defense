@@ -8,6 +8,7 @@
  */
 
 import { createGameStateFromAuthoredMap } from "./createDefaultGameState.js";
+import { spaceEnemySpawnInterval } from "./content.js";
 import type { AuthoredMapDefinition, CampaignRunState, EnemyTypeId, GameState } from "./types.js";
 import type { WaveDefinition, WaveSpawnGroupDefinition } from "./content.js";
 
@@ -117,7 +118,7 @@ function pushCampaignGroup(
     groups.push({
       enemyType,
       enemyCount,
-      spawnInterval
+      spawnInterval: spaceEnemySpawnInterval(spawnInterval)
     });
   }
 

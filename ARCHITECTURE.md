@@ -127,7 +127,7 @@ External callers enqueue commands. The backend simulation consumes those command
 1. A `startRun` command moves the run out of setup and schedules the first authored wave from the run's own wave definition list.
 2. `src/backend/simulation/waves.ts` advances the current wave timer during the ordered simulation tick using `GameState.waves`.
 3. Wave 1 starts immediately; later waves wait for their authored delay after the previous wave has spawned and all active enemies have cleared.
-4. Each wave contains ordered spawn groups. A group names one enemy type, count, and spawn interval. Groups spawn sequentially with no extra inter-group delay.
+4. Each wave contains ordered spawn groups. A group names one enemy type, count, and spawn interval. Shared content helpers triple authored spawn intervals before runs use them, so normal and Campaign waves keep the same wider enemy spacing rule. Groups spawn sequentially with no extra inter-group delay.
 5. Spawned enemies use the board path that is current at spawn time.
 6. The run reaches `won` only after all authored waves are complete and no active enemies remain.
 
