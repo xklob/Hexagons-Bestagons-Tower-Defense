@@ -30,7 +30,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/simulation/combat.ts` - Tower cooldowns, projectile creation, projectile movement, projectile collision, damage, rewards, combat-effect aging, and entity cleanup.
 - `src/backend/simulation/projectileAiming.ts` - Route-aware initial aim calculation for bullet launches and missile launch direction before homing steering begins.
 - `src/backend/simulation/projectileSteering.ts` - Per-tick homing missile target retention, closest-target re-acquisition, targetless loiter rotation, and velocity steering before projectile movement.
-- `src/backend/simulation/targeting.ts` - Active enemy filtering and target selection for each placed attacking tower's targeting mode.
+- `src/backend/simulation/targeting.ts` - Active enemy filtering and target selection for each placed attacking tower's targeting mode, including board-wide laser targeting.
 - `src/backend/simulation/entities.ts` - Shared active-enemy checks and deterministic entity id allocation.
 - `src/backend/simulation/notices.ts` - Shared structured simulation notice construction.
 - `src/backend/simulation/runStatus.ts` - Coarse win/loss lifecycle updates after ordered systems complete.
@@ -42,7 +42,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `src/backend/math/` - Small vector and hex-coordinate helpers.
 - `src/frontend/main.ts` - Thin browser startup entry point that initializes Pixi inside the DOM battlefield region and hands the shell and setup-hub roots to the frontend app coordinator.
 - `src/frontend/gameApp.ts` - Frontend coordinator that owns the browser `RunController`, setup/gameplay screen state, campaign start/completion/rerun routing, fixed-step ticker, canvas pointer routing, selected tile/tower state, setup-controller wiring, and Pixi/DOM renderer calls.
-- `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and combat effects.
+- `src/frontend/boardRenderer.ts` - Pixi board renderer for cells, paths, selection highlights, towers, finite tower ranges, enemy bodies, enemy shield bars, support aura rings, projectiles, and board-clipped combat effects.
 - `src/frontend/particleEffectRenderer.ts` - Pixi particle renderer that turns snapshot combat effects into deterministic `ParticleContainer` bursts without mutating gameplay state.
 - `src/frontend/setupHub.ts` - DOM setup-hub renderer that owns the centered first-screen menu, Campaign panel entry, generated settings panel with snapshot-backed map preview, authored-map panel, editor panel, and setup utility actions before gameplay starts.
 - `src/frontend/campaignController.ts`, `src/frontend/campaignClient.ts`, and `src/frontend/campaignProgress.ts` - Browser-local Campaign catalog loading, authored-map validation, level-card view state, campaign run creation, and localStorage progress.
@@ -71,7 +71,7 @@ External callers enqueue commands. The backend simulation consumes those command
 - `tests/` - Vitest behavior and coverage checks for public flows and key internals, plus Playwright browser workflow coverage under `tests/e2e/`.
 - `plans/` - Durable ExecPlans for substantial work.
 - `scripts/stitch-mockups.mjs` and `scripts/stitch-mockups/` - Contributor tooling for Google Stitch UI mockup generation, local reference artifact copying, reference style extraction, and plan-scoped mockup indexes.
-- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery, screenshot UX review, clarification, and pre-implementation UI mockup generation; these guide contributors and do not participate in runtime gameplay.
+- `.agents/skills/` - Repo-local agent workflow skills for browser automation discovery, screenshot UX review, clarification, ExecPlan pressure-testing, and pre-implementation UI mockup generation; these guide contributors and do not participate in runtime gameplay.
 - `CODESTYLE.md` - Code formatting, file-size, naming, commenting, and code-file documentation standards.
 
 ## Main Flows
@@ -127,7 +127,7 @@ External callers enqueue commands. The backend simulation consumes those command
 1. A `startRun` command moves the run out of setup and schedules the first authored wave from the run's own wave definition list.
 2. `src/backend/simulation/waves.ts` advances the current wave timer during the ordered simulation tick using `GameState.waves`.
 3. Wave 1 starts immediately; later waves wait for their authored delay after the previous wave has spawned and all active enemies have cleared.
-4. Each wave contains ordered spawn groups. A group names one enemy type, count, and spawn interval. Groups spawn sequentially with no extra inter-group delay.
+4. Each wave contains ordered spawn groups. A group names one enemy type, count, and spawn interval. Shared content helpers triple authored spawn intervals before runs use them, so normal and Campaign waves keep the same wider enemy spacing rule. Groups spawn sequentially with no extra inter-group delay.
 5. Spawned enemies use the board path that is current at spawn time.
 6. The run reaches `won` only after all authored waves are complete and no active enemies remain.
 
@@ -229,7 +229,7 @@ External callers enqueue commands. The backend simulation consumes those command
 
 ## Boundaries & External Dependencies
 
-The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser frontend adds `pixi.js` as its runtime rendering dependency and uses standard DOM APIs for command controls. Vite, Vitest, Vitest's V8 coverage provider, Playwright, Happy DOM, TypeScript, `@google/stitch-sdk`, Cheerio, and css-tree are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` and scripts under `scripts/` are contributor tooling, not application dependencies; they define how agents should capture browser evidence, review screenshots, and generate pre-implementation UI mockups without changing the runtime architecture.
+The backend runtime dependency is TypeScript output running on modern Node or a JavaScript host. The browser frontend adds `pixi.js` as its runtime rendering dependency and uses standard DOM APIs for command controls. Vite, Vitest, Vitest's V8 coverage provider, Playwright, Happy DOM, TypeScript, `@google/stitch-sdk`, Cheerio, and css-tree are development dependencies. The authored-map project save/delete API exists only inside the local Vite dev server; it is not a production persistence layer or gameplay server. Repo-local skills under `.agents/skills/` and scripts under `scripts/` are contributor tooling, not application dependencies; they define how agents should challenge ExecPlan scope, capture browser evidence, review screenshots, and generate pre-implementation UI mockups without changing the runtime architecture.
 
 Frontend code should depend on public commands and snapshots. It should not import mutable simulation state or reach into systems to drive gameplay. Direct imports from `src/backend/simulation` are reserved for focused tests or future backend refactors.
 

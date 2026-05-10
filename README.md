@@ -20,12 +20,12 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 - Moves enemies along computed paths.
 - Spawns five enemy types: drones, fast enemies, shielded enemies, support enemies, and bosses.
 - Applies innate shields plus stackable support-shield auras that protect nearby non-support enemies.
-- Runs distinct tower combat: basic bullets, piercing laser beams, missile splash explosions, boost fire-rate auras, enemy death and shield-break effects, and per-tower targeting modes for attacking towers.
+- Runs distinct tower combat: basic bullets, board-wide piercing laser beams that stop at the board edge, missile splash explosions, boost fire-rate auras, enemy death and shield-break effects, and per-tower targeting modes for attacking towers.
 - Applies damage, death cleanup, leak damage, and money rewards through ordered simulation systems.
-- Runs a typed twenty-wave mixed enemy sequence after one `startRun` command, with later waves advancing automatically after per-wave delays and boss waves at 5, 10, 15, and 20.
+- Runs a typed twenty-wave mixed enemy sequence after one `startRun` command, with tripled enemy spacing inside waves, later waves advancing automatically after per-wave delays, and boss waves at 5, 10, 15, and 20.
 - Produces read-only snapshots with board, wave percentage, tower catalog, placed tower, tower targeting, entity, combat-effect, and render-relevant stat data for tests, scenario tooling, and the browser frontend.
 - Runs named TypeScript scenarios with scheduled commands, compact per-tick traces, and final snapshots.
-- Serves a lightweight hybrid frontend branded as HexagonsBestagons that renders the top-down board, path, tower ranges, tower build previews, towers, enemies, projectiles, missile explosion neon spark particles, enemy death neon spark particles, shield-break neon spark particles, and combat effects in Pixi.js, while a centered DOM setup hub handles first-screen start, Campaign level select, Campaign map editing, generated map setup with a live map preview, project/session authored map selection, the pre-run custom map editor, project save/delete during local development, local-dev Campaign map save, and JSON copy/import. After start, DOM command panels handle pause/reset controls, win/loss overlay navigation, tower picking, selected-tile and selected-tower details, build/upgrade/sell actions, target-mode selection, campaign level status when applicable, wave status, resources, gameplay sidebar tabs, and responsive mobile navigation.
+- Serves a lightweight hybrid frontend branded as HexagonsBestagons that renders the top-down board, path, finite non-laser tower ranges, tower build previews, towers, enemies, projectiles, board-clipped laser beams, missile explosion neon spark particles, enemy death neon spark particles, shield-break neon spark particles, and combat effects in Pixi.js, while a centered DOM setup hub handles first-screen start, Campaign level select, Campaign map editing, generated map setup with a live map preview, project/session authored map selection, the pre-run custom map editor, project save/delete during local development, local-dev Campaign map save, and JSON copy/import. After start, DOM command panels handle pause/reset controls, win/loss overlay navigation, tower picking, selected-tile and selected-tower details, build/upgrade/sell actions, target-mode selection, campaign level status when applicable, wave status, resources, gameplay sidebar tabs, and responsive mobile navigation.
 
 ## Repository Layout
 
@@ -43,7 +43,7 @@ For substantial UI additions or refactors, use `.agents/skills/ui-mockups/SKILL.
 ├── assets/            # Static frontend assets, including checked-in authored and campaign map JSON.
 ├── dev/               # Local development helpers used by tooling such as Vite.
 ├── scripts/           # Contributor utilities, including Stitch UI mockup generation.
-├── .agents/skills/    # Repo-local agent workflows for browser review, clarification, and UI mockups.
+├── .agents/skills/    # Repo-local agent workflows for browser review, clarification, ExecPlan pressure-testing, and UI mockups.
 ├── index.html         # Vite entry point for the browser frontend.
 └── *.md               # Root control documents.
 ```
@@ -169,6 +169,7 @@ Scenario definitions run through the same public command and snapshot boundary a
 - Use `ARCHITECTURE.md` for backend/frontend boundaries, snapshot flow, and extension rules.
 - Update `PRODUCT.md`, `ROADMAP.md`, `DESIGN.md`, `ARCHITECTURE.md`, and `CODESTYLE.md` when changes affect their control-document scope.
 - Use ExecPlans in `plans/` for complex features or significant refactors.
+- Use the local `grill-me` skill while creating, revising, or materially expanding ExecPlans so milestone scope, validation, durable-doc updates, and risks are challenged before approval.
 - Use the local `ui-mockups` skill before substantial UI additions, UI refactors, major responsive/layout changes, or design-direction choices. Save options under `plans/<plan-stem>/mockups/`, present them to the user, and record the selected direction before implementation.
 - Use the local `agent-browser` skill for browser screenshots when UI work, rendered documentation, or frontend-visible snapshot changes need visual validation, then use `review-ui-screenshots` for the deliberate screenshot inspection pass.
 

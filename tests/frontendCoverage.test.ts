@@ -168,6 +168,10 @@ describe("command-shell formatter and element branches", () => {
       expect(buildTowerStatRows(tower, snapshot.board.tileRadius).map(([label]) => label)).toContain("Can Afford");
     }
 
+    expect(buildTowerStatRows(snapshot.towerCatalog.find((tower) => tower.attackKind === "laser")!, snapshot.board.tileRadius)).toContainEqual([
+      "Range",
+      "Board"
+    ]);
     expect(buildTowerStatRows({ ...snapshot.towerCatalog[0]!, projectileSpeed: null, projectileRadius: null, projectileMaxAge: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
     expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "laser")!, beamWidth: null }, snapshot.board.tileRadius).map(([, value]) => value)).toContain("-");
     expect(buildTowerStatRows({ ...snapshot.towerCatalog.find((tower) => tower.attackKind === "missile")!, projectileSpeed: null, projectileTurnRate: null, splashRadius: null, projectileMaxAge: null, canAfford: false }, snapshot.board.tileRadius).map(([, value]) => value)).toEqual(expect.arrayContaining(["-", "no"]));
@@ -197,6 +201,7 @@ describe("command-shell formatter and element branches", () => {
       expect(buildPlacedTowerStatRows(tower, true, snapshot.board.tileRadius).length).toBeGreaterThan(0);
       expect(buildPlacedTowerStatRows({ ...tower, nextUpgradePreview: null }, false, snapshot.board.tileRadius).length).toBeGreaterThan(0);
     }
+    expect(buildPlacedTowerStatRows(placedTowers[2]!, true, snapshot.board.tileRadius)).toContainEqual(["Range", "Board"]);
   });
 
   it("covers command-shell view-model status, fallback, and parser branches", () => {

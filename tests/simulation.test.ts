@@ -18,7 +18,7 @@ import {
   findPath,
   normalizeMapGenerationSettings
 } from "../src/index.js";
-import { DEFAULT_GAME_CONTENT, getWaveEnemyCount } from "../src/backend/game/content.js";
+import { DEFAULT_GAME_CONTENT, ENEMY_SPAWN_SPACING_MULTIPLIER, getWaveEnemyCount } from "../src/backend/game/content.js";
 import { createDefaultTowerTargeting } from "../src/backend/game/towerTargeting.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
 import { calculateProjectileAim } from "../src/backend/simulation/projectileAiming.js";
@@ -410,9 +410,9 @@ describe("hex pathing and tower builds", () => {
       attackKind: "bullet",
       cost: 10,
       range: 125,
-      fireRate: 1.5,
+      fireRate: 0.75,
       damage: 12,
-      projectileSpeed: 260,
+      projectileSpeed: 130,
       projectileRadius: 4,
       projectileMaxAge: 10,
       projectileTurnRate: null,
@@ -420,9 +420,20 @@ describe("hex pathing and tower builds", () => {
     });
     expect(run.getSnapshot().towerCatalog.find((tower) => tower.towerType === "missile")).toMatchObject({
       attackKind: "missile",
-      projectileSpeed: 140,
+      projectileSpeed: 70,
       projectileTurnRate: 4,
       splashRadius: 44
+    });
+    expect(run.getSnapshot().towerCatalog.find((tower) => tower.towerType === "laser")).toMatchObject({
+      attackKind: "laser",
+      fireRate: 0.45
+    });
+    expect(Object.fromEntries(Object.entries(DEFAULT_GAME_CONTENT.enemies).map(([enemyType, enemy]) => [enemyType, enemy.speed]))).toEqual({
+      drone: 21,
+      fast: 36,
+      shielded: 16,
+      support: 17,
+      boss: 12
     });
 
     run.enqueueCommand({ type: "buildTower", tileId: "-1,0", commandId: "content-tower" });
@@ -435,10 +446,10 @@ describe("hex pathing and tower builds", () => {
       maxLevel: 5,
       totalInvested: 10,
       range: 125,
-      fireRate: 1.5,
-      effectiveFireRate: 1.5,
+      fireRate: 0.75,
+      effectiveFireRate: 0.75,
       damage: 12,
-      projectileSpeed: 260,
+      projectileSpeed: 130,
       projectileRadius: 4,
       projectileMaxAge: 10,
       projectileTurnRate: null,
@@ -452,8 +463,8 @@ describe("hex pathing and tower builds", () => {
         level: 2,
         cost: 15,
         range: 135,
-        fireRate: 2.1,
-        effectiveFireRate: 2.1,
+        fireRate: 1.05,
+        effectiveFireRate: 1.05,
         damage: 16,
         fireRateMultiplier: null
       }
@@ -506,11 +517,11 @@ describe("hex pathing and tower builds", () => {
     expect(basicTower).toMatchObject({
       tileId: "-1,0",
       range: 125,
-      fireRate: 1.5,
+      fireRate: 0.75,
       damage: 12,
       fireRateMultiplier: null
     });
-    expect(basicTower?.effectiveFireRate).toBeCloseTo(1.5 * 1.35);
+    expect(basicTower?.effectiveFireRate).toBeCloseTo(0.75 * 1.35);
     expect(boostTower).toMatchObject({
       tileId: "0,-1",
       attackKind: "boost",
@@ -538,7 +549,7 @@ describe("hex pathing and tower builds", () => {
         level: 2,
         cost: 15,
         range: 135,
-        fireRate: 2.1,
+        fireRate: 1.05,
         damage: 16
       }
     });
@@ -553,8 +564,8 @@ describe("hex pathing and tower builds", () => {
       level: 2,
       totalInvested: 25,
       range: 135,
-      fireRate: 2.1,
-      effectiveFireRate: 2.1,
+      fireRate: 1.05,
+      effectiveFireRate: 1.05,
       damage: 16,
       sellRefund: 12,
       upgradeCost: 25,
@@ -563,8 +574,8 @@ describe("hex pathing and tower builds", () => {
         level: 3,
         cost: 25,
         range: 145,
-        fireRate: 2.85,
-        effectiveFireRate: 2.85,
+        fireRate: 1.43,
+        effectiveFireRate: 1.43,
         damage: 20
       }
     });
@@ -600,7 +611,7 @@ describe("hex pathing and tower builds", () => {
       level: 5,
       totalInvested: 150,
       range: 173,
-      fireRate: 5.25,
+      fireRate: 2.63,
       damage: 34,
       sellRefund: 75,
       upgradeCost: null,
@@ -756,6 +767,32 @@ describe("hex pathing and tower builds", () => {
     expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "enemy-in-range")?.hp).toBe(10);
   });
 
+  it("lets laser towers target across the board and clips beams at the board edge", () => {
+    // Lasers are board-wide, but the combat effect should remain bounded to the visible tileset.
+    const state = createGameState({ shape: "square", radius: 2 });
+    const towerTile = state.board.tiles["-2,0"];
+    const targetTile = state.board.tiles["2,0"];
+
+    if (!towerTile || !targetTile) {
+      throw new Error("Expected square laser test tiles.");
+    }
+
+    state.enemies = [makeEnemy("distant", { ...targetTile.center })];
+    state.towers = [makeTower("laser-map", "laser", { ...towerTile.center }, 1)];
+    state.wave.status = "complete";
+    const run = new RunController(state);
+
+    run.tick(FIXED_DT);
+
+    const laserEffect = run.getSnapshot().combatEffects.find((effect) => effect.effectType === "laser");
+    const maxBoardX = Math.max(...Object.values(state.board.tiles).map((tile) => tile.center.x)) + state.board.tileRadius;
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "distant")?.hp).toBe(10);
+    expect(laserEffect).toMatchObject({ start: towerTile.center });
+    expect(laserEffect?.end.x).toBeCloseTo(maxBoardX, 5);
+    expect(laserEffect?.end.y).toBeCloseTo(towerTile.center.y, 5);
+  });
+
   it("upgrades boost range and multiplier for nearby tower snapshots", () => {
     // Boost upgrades do not deal damage, but they should increase covered towers' actual fire rate.
     const run = new RunController();
@@ -767,7 +804,7 @@ describe("hex pathing and tower builds", () => {
 
     const before = run.getSnapshot();
     const boostTowerId = before.towers.find((tower) => tower.towerType === "boost")?.id ?? "";
-    expect(before.towers.find((tower) => tower.towerType === "basic")?.effectiveFireRate).toBeCloseTo(1.5 * 1.35);
+    expect(before.towers.find((tower) => tower.towerType === "basic")?.effectiveFireRate).toBeCloseTo(0.75 * 1.35);
 
     run.enqueueCommand({ type: "upgradeTower", towerId: boostTowerId, commandId: "boost-upgrade" });
     run.tick();
@@ -783,7 +820,7 @@ describe("hex pathing and tower builds", () => {
       damage: null,
       fireRateMultiplier: 1.49
     });
-    expect(boostedBasic?.effectiveFireRate).toBeCloseTo(1.5 * 1.49);
+    expect(boostedBasic?.effectiveFireRate).toBeCloseTo(0.75 * 1.49);
   });
 
   it("builds every initial tower type and spends their typed costs", () => {
@@ -837,17 +874,19 @@ describe("hex pathing and tower builds", () => {
     run.tick();
 
     const afterBuild = run.getSnapshot();
+    const reroutedEnemyId = afterBuild.enemies[0]?.id;
     expect(afterBuild.notices).toEqual([]);
     expect(afterBuild.towers[0]?.tileId).toBe("-1,0");
     expect(afterBuild.enemies[0]?.route).not.toContain("-1,0");
 
-    for (let i = 0; i < 180; i += 1) {
+    for (let i = 0; i < 360; i += 1) {
       run.tick();
     }
 
     const afterMovement = run.getSnapshot();
-    expect(afterMovement.enemies[0]?.currentTileId).not.toBe("-2,0");
-    expect(afterMovement.enemies[0]?.route).not.toContain("-1,0");
+    const reroutedEnemy = afterMovement.enemies.find((enemy) => enemy.id === reroutedEnemyId);
+    expect(reroutedEnemy === undefined || reroutedEnemy.currentTileId !== "-2,0").toBe(true);
+    expect(afterMovement.enemies.every((enemy) => !enemy.route.includes("-1,0"))).toBe(true);
   });
 
   it("keeps active enemies moving forward after a mid-edge reroute", () => {
@@ -1001,6 +1040,10 @@ describe("wave content library", () => {
       expect(wave.spawnGroups.every((spawnGroup) => spawnGroup.enemyCount > 0)).toBe(true);
     }
 
+    expect(ENEMY_SPAWN_SPACING_MULTIPLIER).toBe(3);
+    expect(DEFAULT_GAME_CONTENT.waves[0]?.spawnGroups[0]?.spawnInterval).toBe(2.25);
+    expect(DEFAULT_GAME_CONTENT.waves[19]?.spawnGroups.at(-1)?.spawnInterval).toBe(0.66);
+
     const bossCounts = DEFAULT_GAME_CONTENT.waves.map((wave) =>
       wave.spawnGroups
         .filter((spawnGroup) => spawnGroup.enemyType === "boss")
@@ -1070,7 +1113,7 @@ describe("wave content library", () => {
       progressRatio: 0.1
     });
 
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "won",
@@ -1103,7 +1146,7 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(2));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "running",
@@ -1130,7 +1173,7 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(2, 10));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "lost",
@@ -1179,14 +1222,14 @@ describe("wave content library", () => {
 
     expect(enemy).toBeDefined();
     expect(enemy?.currentTileId).toBe(state.board.entranceTileId);
-    expect(enemy?.position.x).toBeCloseTo((entrance?.center.x ?? 0) + 4.2, 5);
+    expect(enemy?.position.x).toBeCloseTo((entrance?.center.x ?? 0) + 2.1, 5);
   });
 
   it("does not win after wave one when later waves remain", () => {
     const run = new RunController(createFastLeakState(2));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     expect(run.getSnapshot()).toMatchObject({
       status: "running",
@@ -1201,10 +1244,10 @@ describe("wave content library", () => {
     const run = new RunController(createFastLeakState(20));
 
     run.enqueueCommand({ type: "startRun", commandId: "run" });
-    run.tick(10);
+    run.tick(30);
 
     for (let wave = 2; wave <= 20; wave += 1) {
-      run.tick(30);
+      run.tick(120);
     }
 
     expect(run.getSnapshot()).toMatchObject({
@@ -1512,7 +1555,7 @@ describe("projectile steering", () => {
     run.tick();
     expect(run.getSnapshot().towers[0]).toMatchObject({
       towerType: "missile",
-      projectileSpeed: 140,
+      projectileSpeed: 70,
       projectileTurnRate: 4,
       splashRadius: 44
     });

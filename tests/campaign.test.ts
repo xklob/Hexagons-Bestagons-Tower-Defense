@@ -58,6 +58,14 @@ describe("campaign content", () => {
     }
 
     expect(getWaveEnemyCount(CAMPAIGN_LEVELS[19]!.waves[19]!)).toBe(100);
+    expect(CAMPAIGN_LEVELS[0]!.waves[0]!.spawnGroups.at(-1)).toMatchObject({
+      enemyType: "drone",
+      spawnInterval: 1.71
+    });
+    expect(CAMPAIGN_LEVELS[19]!.waves[19]!.spawnGroups[0]).toMatchObject({
+      enemyType: "boss",
+      spawnInterval: 2.16
+    });
   });
 
   it("ships valid campaign map files that mirror the compiled catalog", async () => {

@@ -143,5 +143,5 @@ function getLevelIndex(towerType: TowerTypeId, level: number): number {
 function roundToDecimals(value: number, decimals: number): number {
   const factor = 10 ** decimals;
 
-  return Math.round(value * factor) / factor;
+  return Math.round((value + Number.EPSILON) * factor) / factor;
 }

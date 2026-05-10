@@ -16,6 +16,11 @@ import type {
   WaveId
 } from "./types.js";
 
+/** Global pace multiplier for v1 content values that make the run feel less frantic. */
+const GAME_SPEED_MULTIPLIER = 0.5;
+/** Wave spawn intervals are authored at the old dense cadence, then widened for readability. */
+export const ENEMY_SPAWN_SPACING_MULTIPLIER = 3;
+
 /** Static board content shared by generated maps. */
 export interface BoardContentDefinition {
   tileRadius: number;
@@ -81,7 +86,17 @@ function group(
   enemyCount: number,
   spawnInterval: number
 ): WaveSpawnGroupDefinition {
-  return { enemyType, enemyCount, spawnInterval };
+  return { enemyType, enemyCount, spawnInterval: spaceEnemySpawnInterval(spawnInterval) };
+}
+
+/** Halves per-second gameplay rates while keeping 60 Hz tick timing unchanged. */
+function slowPace(value: number): number {
+  return value * GAME_SPEED_MULTIPLIER;
+}
+
+/** Applies the global enemy spacing multiplier without exposing floating-point noise. */
+export function spaceEnemySpawnInterval(spawnInterval: number): number {
+  return Number((spawnInterval * ENEMY_SPAWN_SPACING_MULTIPLIER).toFixed(2));
 }
 
 /** Builds one authored wave with a standard delay after the first wave. */
@@ -133,11 +148,11 @@ export const DEFAULT_GAME_CONTENT = {
       towerType: "basic",
       cost: 10,
       range: 125,
-      fireRate: 1.5,
+      fireRate: slowPace(1.5),
       attack: {
         kind: "bullet",
         damage: 12,
-        projectileSpeed: 260,
+        projectileSpeed: slowPace(260),
         projectileRadius: 4,
         projectileMaxAge: 10
       }
@@ -146,7 +161,7 @@ export const DEFAULT_GAME_CONTENT = {
       towerType: "laser",
       cost: 25,
       range: 145,
-      fireRate: 0.9,
+      fireRate: slowPace(0.9),
       attack: {
         kind: "laser",
         damage: 8,
@@ -157,11 +172,11 @@ export const DEFAULT_GAME_CONTENT = {
       towerType: "missile",
       cost: 35,
       range: 170,
-      fireRate: 0.6,
+      fireRate: slowPace(0.6),
       attack: {
         kind: "missile",
         damage: 16,
-        projectileSpeed: 140,
+        projectileSpeed: slowPace(140),
         projectileRadius: 6,
         projectileMaxAge: 10,
         projectileTurnRate: 4,
@@ -192,7 +207,7 @@ export const DEFAULT_GAME_CONTENT = {
     drone: {
       enemyType: "drone",
       maxHp: 18,
-      speed: 42,
+      speed: slowPace(42),
       radius: 10,
       reward: 5,
       leakDamage: 1,
@@ -202,7 +217,7 @@ export const DEFAULT_GAME_CONTENT = {
     fast: {
       enemyType: "fast",
       maxHp: 10,
-      speed: 72,
+      speed: slowPace(72),
       radius: 8,
       reward: 6,
       leakDamage: 1,
@@ -212,7 +227,7 @@ export const DEFAULT_GAME_CONTENT = {
     shielded: {
       enemyType: "shielded",
       maxHp: 28,
-      speed: 32,
+      speed: slowPace(32),
       radius: 12,
       reward: 9,
       leakDamage: 2,
@@ -222,7 +237,7 @@ export const DEFAULT_GAME_CONTENT = {
     support: {
       enemyType: "support",
       maxHp: 24,
-      speed: 34,
+      speed: slowPace(34),
       radius: 11,
       reward: 8,
       leakDamage: 1,
@@ -235,7 +250,7 @@ export const DEFAULT_GAME_CONTENT = {
     boss: {
       enemyType: "boss",
       maxHp: 180,
-      speed: 24,
+      speed: slowPace(24),
       radius: 18,
       reward: 50,
       leakDamage: 5,

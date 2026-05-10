@@ -11,7 +11,8 @@ Use this file as the authority for authoring, revising, and implementing ExecPla
 3. **Deliver observable behavior.** The plan must explain what a user can do after the change, what command or workflow proves it, and what output or UI state confirms success.
 4. **Keep the plan alive.** Update `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` as work proceeds.
 5. **Resolve ordinary ambiguity inside the plan.** Do not stop for vague “next steps.” Ask the user only at explicit approval gates described here, or when a missing requirement blocks safe progress.
-6. **Commit to project standards.** Code-changing plans must include coverage comparison, code-style review, line-count review, and all relevant UI evidence gates.
+6. **Pressure-test new plans.** When creating, revising, or materially expanding an ExecPlan, use `.agents/skills/grill-me/SKILL.md` to challenge the proposed scope, milestones, risks, validation evidence, and doc updates before milestone approval.
+7. **Commit to project standards.** Code-changing plans must include coverage comparison, code-style review, line-count review, and all relevant UI evidence gates.
 
 ## File Location and Naming
 
@@ -28,11 +29,12 @@ When asked to create an ExecPlan:
 
 1. Read this file and any relevant repository files before writing the plan.
 2. Inspect the code and durable docs enough to understand the current system.
-3. Draft purpose, context, risks, and a scope-appropriate milestone list.
-4. **Present the milestone list to the user for approval before continuing.** Ask whether they accept the milestones or want them split, merged, expanded, reordered, or revised.
-5. If the user requests revisions, revise the milestone list and ask for explicit acceptance again.
-6. Do not continue into detailed implementation steps or code changes until the milestone set is explicitly approved.
-7. Record the approved milestone set and approval rationale in `Decision Log`, and record the approval checkpoint in `Progress`.
+3. Load `.agents/skills/grill-me/SKILL.md` and use it to pressure-test the proposal. Ask only questions that materially change the plan and that repository discovery cannot answer.
+4. Draft purpose, context, risks, and a scope-appropriate milestone list from the resolved decisions.
+5. **Present the milestone list to the user for approval before continuing.** Ask whether they accept the milestones or want them split, merged, expanded, reordered, or revised.
+6. If the user requests revisions, revise the milestone list and ask for explicit acceptance again.
+7. Do not continue into detailed implementation steps or code changes until the milestone set is explicitly approved.
+8. Record the approved milestone set and approval rationale in `Decision Log`, and record the approval checkpoint in `Progress`.
 
 This milestone approval gate is mandatory for newly authored ExecPlans. It is an explicit exception to the normal rule against asking the user for vague next steps.
 
