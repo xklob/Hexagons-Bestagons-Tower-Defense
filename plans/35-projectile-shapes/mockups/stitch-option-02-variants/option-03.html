@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aegis Tactical - Command Console</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "secondary-fixed-dim": "#ffb95f",
+                      "secondary-fixed": "#ffddb8",
+                      "error": "#ffb4ab",
+                      "tertiary-container": "#00a392",
+                      "primary": "#ffb2b7",
+                      "on-secondary-fixed": "#2a1700",
+                      "on-error-container": "#ffdad6",
+                      "on-primary-container": "#5b0017",
+                      "on-primary-fixed": "#40000d",
+                      "on-background": "#dbe3ef",
+                      "surface-variant": "#2e363e",
+                      "on-surface-variant": "#e3bdbf",
+                      "on-surface": "#dbe3ef",
+                      "tertiary-fixed": "#62fae3",
+                      "primary-fixed-dim": "#ffb2b7",
+                      "secondary-container": "#ee9800",
+                      "tertiary": "#3cddc7",
+                      "surface": "#0c141c",
+                      "primary-fixed": "#ffdadb",
+                      "surface-container-low": "#141c24",
+                      "on-error": "#690005",
+                      "surface-container": "#182029",
+                      "primary-container": "#ff516a",
+                      "outline": "#aa888a",
+                      "on-tertiary-container": "#00302a",
+                      "on-tertiary": "#003731",
+                      "surface-tint": "#ffb2b7",
+                      "surface-container-lowest": "#070f17",
+                      "secondary": "#ffb95f",
+                      "on-primary-fixed-variant": "#92002a",
+                      "on-secondary-container": "#5b3800",
+                      "inverse-surface": "#dbe3ef",
+                      "on-primary": "#67001b",
+                      "on-tertiary-fixed-variant": "#005047",
+                      "surface-bright": "#323a43",
+                      "on-secondary-fixed-variant": "#653e00",
+                      "surface-container-high": "#232b33",
+                      "error-container": "#93000a",
+                      "on-secondary": "#472a00",
+                      "surface-container-highest": "#2e363e",
+                      "inverse-on-surface": "#29313a",
+                      "background": "#0c141c",
+                      "tertiary-fixed-dim": "#3cddc7",
+                      "on-tertiary-fixed": "#00201c",
+                      "inverse-primary": "#bc0b3b",
+                      "outline-variant": "#5b4041",
+                      "surface-dim": "#0c141c",
+                      "board-bg": "#0a0f14",
+                      "panel-bg": "#11140f",
+                      "panel-border": "#1e293b",
+                      "threat-red": "#f43f5e",
+                      "exhaust-amber": "#f59e0b",
+                      "sensor-teal": "#2dd4bf"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "margin": "24px",
+                      "gutter": "16px",
+                      "container-max": "1440px",
+                      "unit": "4px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": [
+                              "Inter"
+                      ],
+                      "body-base": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "JetBrains Mono"
+                      ],
+                      "data-mono": [
+                              "JetBrains Mono"
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": [
+                              "28px",
+                              {
+                                      "lineHeight": "36px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-base": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.1em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+    </script>
+<style>
+        .grid-bg {
+            background-color: #0a0f14;
+            background-image:
+                linear-gradient(rgba(45, 212, 191, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 212, 191, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .diagonal-move {
+            transform: rotate(-45deg);
+        }
+
+        .glow-active {
+            box-shadow: 0 0 15px rgba(45, 212, 191, 0.4), inset 0 0 10px rgba(45, 212, 191, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-board-bg text-on-surface h-screen w-full overflow-hidden flex flex-col font-data-mono text-data-mono">
+<!-- Top Status Bar -->
+<header class="bg-panel-bg border-b border-sensor-teal/30 w-full flex justify-between items-center px-6 py-3 z-50 shadow-[0_4px_20px_rgba(45,212,191,0.1)]">
+<div class="flex items-center gap-6">
+<div class="font-label-caps tracking-widest text-sensor-teal font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+            COMMAND CONSOLE
+        </div>
+<div class="h-4 w-px bg-panel-border"></div>
+<div class="text-[10px] text-threat-red animate-pulse flex items-center gap-2">
+<span class="w-2 h-2 bg-threat-red rounded-full"></span>
+            HOSTILE MUNITIONS DETECTED
+        </div>
+</div>
+<div class="flex items-center gap-6 text-[10px] text-sensor-teal">
+<div>SYS.OP: NOMINAL</div>
+<div>UPLINK: SECURE</div>
+<div class="border border-sensor-teal/50 px-2 py-1 bg-sensor-teal/10">GRID: 34-X-99</div>
+</div>
+</header>
+<div class="flex flex-1 w-full h-full overflow-hidden">
+<!-- Sidebar: Active Munition Profiles -->
+<aside class="w-[280px] bg-panel-bg/80 border-r border-sensor-teal/20 h-full flex flex-col z-40">
+<div class="p-4 border-b border-sensor-teal/20 bg-sensor-teal/5">
+<h2 class="text-[12px] text-sensor-teal tracking-widest uppercase">Active Munition Profiles</h2>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-4">
+<!-- Thumbnail 1 -->
+<div class="border border-panel-border p-3 flex items-center gap-4 hover:border-sensor-teal/50 transition-colors cursor-pointer bg-[#0a0f14]">
+<div class="w-12 h-12 flex items-center justify-center relative bg-panel-bg border border-panel-border">
+<div class="relative diagonal-move scale-50">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<rect fill="#f43f5e" height="40" rx="10" width="20" x="5" y="10"></rect>
+<path d="M5,40 L0,45 L5,45 Z" fill="#11140f" stroke="#f43f5e" stroke-width="1"></path>
+<path d="M25,40 L30,45 L25,45 Z" fill="#11140f" stroke="#f43f5e" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<div>
+<div class="text-[10px] text-threat-red">VAR-1</div>
+<div class="text-[12px] text-on-surface-variant">Soft Capsule</div>
+</div>
+</div>
+<!-- Thumbnail 2 -->
+<div class="border border-panel-border p-3 flex items-center gap-4 hover:border-sensor-teal/50 transition-colors cursor-pointer bg-[#0a0f14]">
+<div class="w-12 h-12 flex items-center justify-center relative bg-panel-bg border border-panel-border">
+<div class="relative diagonal-move scale-50">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<path d="M15,5 L5,20 L5,45 L25,45 L25,20 Z" fill="#f43f5e"></path>
+<path d="M5,35 L-2,45 L5,45 Z" fill="#11140f" stroke="#f43f5e" stroke-width="1"></path>
+<path d="M25,35 L32,45 L25,45 Z" fill="#11140f" stroke="#f43f5e" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<div>
+<div class="text-[10px] text-threat-red">VAR-2</div>
+<div class="text-[12px] text-on-surface-variant">Pointed Nose</div>
+</div>
+</div>
+<!-- Thumbnail 5 (Active) -->
+<div class="border border-sensor-teal p-3 flex items-center gap-4 glow-active bg-sensor-teal/10 cursor-pointer">
+<div class="w-12 h-12 flex items-center justify-center relative bg-panel-bg border border-sensor-teal/50">
+<div class="relative diagonal-move scale-50">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<path d="M10,15 L10,45 L20,45 L20,15 Z" fill="#f43f5e"></path>
+<path d="M15,5 L10,15 L20,15 Z" fill="#2dd4bf"></path>
+<rect fill="#2dd4bf" height="15" width="4" x="13" y="20"></rect>
+<path d="M10,38 L5,45 L10,45 Z" fill="#11140f" stroke="#2dd4bf" stroke-width="1"></path>
+<path d="M20,38 L25,45 L20,45 Z" fill="#11140f" stroke="#2dd4bf" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<div>
+<div class="text-[10px] text-sensor-teal font-bold">VAR-5 (ACTIVE)</div>
+<div class="text-[12px] text-white">Sensor-Heavy</div>
+</div>
+</div>
+<!-- Thumbnail 3 -->
+<div class="border border-panel-border p-3 flex items-center gap-4 hover:border-sensor-teal/50 transition-colors cursor-pointer bg-[#0a0f14]">
+<div class="w-12 h-12 flex items-center justify-center relative bg-panel-bg border border-panel-border">
+<div class="relative diagonal-move scale-50">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<rect fill="#f43f5e" height="35" rx="2" width="14" x="8" y="10"></rect>
+<path d="M15,5 L8,10 L22,10 Z" fill="#f43f5e"></path>
+<path d="M8,40 L2,55 L8,45 Z" fill="#11140f" stroke="#f43f5e" stroke-width="1"></path>
+<path d="M22,40 L28,55 L22,45 Z" fill="#11140f" stroke="#f43f5e" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<div>
+<div class="text-[10px] text-threat-red">VAR-3</div>
+<div class="text-[12px] text-on-surface-variant">Split Fins</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area - Observation Viewport -->
+<main class="flex-1 relative overflow-hidden grid-bg flex items-center justify-center">
+<!-- Crosshairs and HUD markings -->
+<div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-20">
+<div class="w-full h-px bg-sensor-teal"></div>
+<div class="h-full w-px bg-sensor-teal absolute"></div>
+<div class="w-[600px] h-[600px] rounded-full border border-sensor-teal absolute"></div>
+<div class="w-[400px] h-[400px] rounded-full border border-sensor-teal border-dashed absolute"></div>
+</div>
+<!-- Central Target: Sensor-Heavy Variant -->
+<div class="relative z-20 flex flex-col items-center">
+<!-- Target Lock Bracket Top -->
+<div class="w-64 h-16 border-t-2 border-l-2 border-r-2 border-sensor-teal mb-8 relative">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 text-sensor-teal text-[14px] bg-board-bg px-2">TARGET_LOCKED</div>
+</div>
+<div class="w-[300px] h-[300px] flex items-center justify-center relative">
+<!-- Outer Scanning Ring -->
+<svg class="absolute inset-0 w-full h-full animate-[spin_10s_linear_infinite] opacity-50" viewbox="0 0 100 100">
+<circle cx="50" cy="50" fill="none" r="45" stroke="#2dd4bf" stroke-dasharray="10 20" stroke-width="0.5"></circle>
+</svg>
+<!-- Inner Guidance Ring -->
+<svg class="absolute inset-0 w-full h-full animate-[spin_4s_linear_infinite_reverse] opacity-80" viewbox="0 0 100 100">
+<circle cx="50" cy="50" fill="none" r="35" stroke="#2dd4bf" stroke-dasharray="4 8" stroke-width="1"></circle>
+</svg>
+<!-- Exhaust Trail -->
+<svg class="absolute bottom-10 right-10 opacity-80" height="120" viewbox="0 0 120 120" width="120">
+<line stroke="#f59e0b" stroke-dasharray="8 4" stroke-width="4" x1="0" x2="60" y1="0" y2="60"></line>
+<line opacity="0.6" stroke="#f43f5e" stroke-dasharray="4 6" stroke-width="2" x1="10" x2="50" y1="-10" y2="30"></line>
+</svg>
+<!-- Missile Vector (Enlarged) -->
+<div class="relative diagonal-move scale-[2.5]">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<path d="M10,15 L10,45 L20,45 L20,15 Z" fill="#f43f5e"></path>
+<path d="M15,5 L10,15 L20,15 Z" fill="#2dd4bf"></path>
+<rect fill="#2dd4bf" height="15" width="4" x="13" y="20"></rect>
+<path d="M10,38 L5,45 L10,45 Z" fill="#11140f" stroke="#2dd4bf" stroke-width="1"></path>
+<path d="M20,38 L25,45 L20,45 Z" fill="#11140f" stroke="#2dd4bf" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<!-- Target Lock Bracket Bottom -->
+<div class="w-64 h-16 border-b-2 border-l-2 border-r-2 border-sensor-teal mt-8 relative">
+<div class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-sensor-teal text-[12px] bg-board-bg px-2 flex items-center gap-2">
+<span class="w-2 h-2 bg-sensor-teal rounded-none"></span> TRACKING
+                </div>
+</div>
+</div>
+<!-- Telemetry Data Overlay (Right Side) -->
+<div class="absolute right-8 top-1/2 -translate-y-1/2 w-[240px] z-30 space-y-6">
+<div class="border border-sensor-teal/40 bg-panel-bg/90 p-4 relative before:content-[''] before:absolute before:left-[-6px] before:top-2 before:w-1 before:h-8 before:bg-sensor-teal">
+<div class="text-[10px] text-sensor-teal mb-1">PROFILE ID</div>
+<div class="text-[16px] text-white tracking-wider">VAR-5 SENSOR-HEAVY</div>
+</div>
+<div class="border border-sensor-teal/20 bg-panel-bg/90 p-4 space-y-3">
+<div>
+<div class="text-[10px] text-on-surface-variant flex justify-between"><span>VELOCITY</span> <span class="text-white">MACH 3.2</span></div>
+<div class="w-full bg-panel-border h-1 mt-1"><div class="w-[75%] h-full bg-exhaust-amber"></div></div>
+</div>
+<div>
+<div class="text-[10px] text-on-surface-variant flex justify-between"><span>ALTITUDE</span> <span class="text-white">12,500m</span></div>
+<div class="w-full bg-panel-border h-1 mt-1"><div class="w-[45%] h-full bg-sensor-teal"></div></div>
+</div>
+<div>
+<div class="text-[10px] text-on-surface-variant flex justify-between"><span>THREAT LEVEL</span> <span class="text-threat-red font-bold">CRITICAL</span></div>
+<div class="w-full bg-panel-border h-1 mt-1"><div class="w-[90%] h-full bg-threat-red"></div></div>
+</div>
+</div>
+<div class="border border-sensor-teal/40 bg-sensor-teal/5 p-4 text-[12px]">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-[16px] text-sensor-teal">radar</span>
+<span class="text-sensor-teal">Guidance: Active</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-sensor-teal">my_location</span>
+<span class="text-sensor-teal">Lock: Acquired</span>
+</div>
+</div>
+</div>
+<!-- Terminal Input Bottom Left -->
+<div class="absolute bottom-6 left-8 z-30">
+<div class="bg-panel-bg/90 border border-sensor-teal/30 px-4 py-3 flex items-center min-w-[300px]">
+<span class="text-sensor-teal mr-3">&gt;</span>
+<span class="text-white text-[12px]">INITIATE_COUNTERMEASURES</span>
+<span class="w-2 h-4 bg-sensor-teal animate-pulse ml-1"></span>
+</div>
+</div>
+</main>
+</div>
+</body></html>
