@@ -339,6 +339,17 @@ function toCombatEffectSnapshot(effect: GameState["combatEffects"][number]): Com
     };
   }
 
+  if (effect.effectType === "projectileImpact") {
+    return {
+      id: effect.id,
+      effectType: effect.effectType,
+      sourceTowerId: effect.sourceTowerId,
+      position: { ...effect.position },
+      radius: effect.radius,
+      progressRatio
+    };
+  }
+
   if (effect.effectType === "enemyDeath") {
     return {
       id: effect.id,

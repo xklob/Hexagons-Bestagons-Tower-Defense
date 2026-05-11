@@ -793,6 +793,7 @@ function makeCommandShellRenderState(snapshot: RunSnapshot): CommandShellRenderS
   return {
     snapshot,
     paused: false,
+    soundMuted: false,
     selectedTile: undefined,
     selectedTower: snapshot.towerCatalog[0],
     placedTower: undefined,

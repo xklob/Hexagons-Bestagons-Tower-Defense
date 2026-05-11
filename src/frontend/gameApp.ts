@@ -22,6 +22,7 @@ import { BoardRenderer } from "./boardRenderer.js";
 import { CommandShell } from "./commandShell.js";
 import { MAX_FRAME_CATCHUP_SECONDS } from "./constants.js";
 import { getCanvasPoint } from "./dom.js";
+import { FrontendAudioController } from "./audioController.js";
 import { formatNotice } from "./commandShellFormatters.js";
 import { CampaignController } from "./campaignController.js";
 import { CampaignMapEditorActions } from "./campaignMapEditorActions.js";
@@ -57,6 +58,7 @@ export class FrontendGameApp {
   private readonly boardRenderer: BoardRenderer;
   private readonly commandShell: CommandShell;
   private readonly setupHub: SetupHub;
+  private readonly audioController = new FrontendAudioController();
   private readonly campaignMapEditorActions: CampaignMapEditorActions;
   private controller = new RunController(createGameState({ ...DEFAULT_MAP_GENERATION_SETTINGS }));
   private snapshot = this.controller.getSnapshot();
@@ -96,6 +98,7 @@ export class FrontendGameApp {
     this.boardRenderer = new BoardRenderer(app.stage, app.screen);
     this.commandShell = new CommandShell(shellRoot, {
       togglePause: () => this.togglePause(),
+      toggleSound: () => this.toggleSound(),
       resetRun: () => this.resetRun(),
       retryRun: () => this.retryRun(),
       startNextCampaignLevel: () => this.startNextCampaignLevel(),
@@ -162,6 +165,7 @@ export class FrontendGameApp {
     }
 
     this.render();
+    this.audioController.attachUnlockListeners(window);
     this.app.canvas.addEventListener("pointerdown", this.handlePointerDownBound);
     this.app.canvas.addEventListener("dblclick", this.handleDoubleClickBound);
     window.addEventListener("resize", this.handleResizeBound);
@@ -177,6 +181,7 @@ export class FrontendGameApp {
     this.boardRenderer.destroy();
     this.commandShell.destroy();
     this.setupHub.destroy();
+    this.audioController.destroy();
   }
 
   /** Returns read-only state for browser workflow tests. */
@@ -184,6 +189,7 @@ export class FrontendGameApp {
     return {
       snapshot: this.snapshot,
       paused: this.paused,
+      soundMuted: this.audioController.isMuted(),
       screen: this.activeScreen,
       selectedTileId: this.selectedTileId,
       latestNotice: this.latestNotice,
@@ -231,6 +237,7 @@ export class FrontendGameApp {
     const renderState = {
       snapshot: this.snapshot,
       paused: this.paused,
+      soundMuted: this.audioController.isMuted(),
       selectedTile,
       selectedTower,
       placedTower,
@@ -249,6 +256,7 @@ export class FrontendGameApp {
     }
 
     this.latestLayout = layout;
+    this.audioController.render(this.snapshot);
 
     return layout;
   }
@@ -442,6 +450,12 @@ export class FrontendGameApp {
     }
 
     this.paused = !this.paused;
+    this.render();
+  }
+
+  /** Toggles presentation-only combat audio without changing simulation pause state. */
+  private toggleSound(): void {
+    this.audioController.toggleMuted();
     this.render();
   }
 

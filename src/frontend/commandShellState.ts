@@ -51,7 +51,9 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
       nextWave: formatNextWave(state),
       campaignLevel: state.snapshot.campaign?.levelLabel ?? null,
       notice: state.latestNotice,
-      pauseEnabled: state.snapshot.status === "running" || state.paused
+      pauseEnabled: state.snapshot.status === "running" || state.paused,
+      soundMuted: state.soundMuted,
+      soundLabel: state.soundMuted ? "Muted" : "Sound"
     },
     selected: buildSelectedModel(state),
     towerCards: state.snapshot.towerCatalog.map((tower) => buildTowerCard(tower, state.selectedTowerType, state.snapshot.board.tileRadius)),

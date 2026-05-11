@@ -242,6 +242,7 @@ function makeRenderState(controller: RunController, setupOverrides: Partial<Setu
   return {
     snapshot,
     paused: false,
+    soundMuted: false,
     selectedTile: undefined,
     selectedTower,
     placedTower: undefined,

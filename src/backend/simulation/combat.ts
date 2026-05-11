@@ -21,6 +21,7 @@ import { getEffectiveFireRate } from "../game/towerStats.js";
 import type { EnemyState, GameState, ProjectileState, ShieldBreakKind, TowerState, Vec2 } from "../game/types.js";
 
 const LASER_EFFECT_MAX_AGE = 0.18;
+const PROJECTILE_IMPACT_EFFECT_MAX_AGE = 0.16;
 const EXPLOSION_EFFECT_MAX_AGE = 0.24;
 const SHIELD_BREAK_EFFECT_MAX_AGE = 0.34;
 const ENEMY_DEATH_EFFECT_MAX_AGE = 0.42;
@@ -295,6 +296,7 @@ export function resolveProjectileCollisions(state: GameState): void {
       continue;
     }
 
+    addProjectileImpactEffect(state, projectile, bestHitPoint);
     // Damage is deferred so collision detection does not mutate enemy health mid-scan.
     state.damagePackets.push({
       sourceId: projectile.sourceTowerId,
@@ -302,6 +304,19 @@ export function resolveProjectileCollisions(state: GameState): void {
       amount: projectile.damage
     });
   }
+}
+
+/** Records a short impact event for non-missile projectiles before damage is applied. */
+function addProjectileImpactEffect(state: GameState, projectile: ProjectileState, position: ProjectileState["position"]): void {
+  state.combatEffects.push({
+    id: nextEntityId(state, "effect"),
+    effectType: "projectileImpact",
+    sourceTowerId: projectile.sourceTowerId,
+    position: copyVec2(position),
+    radius: projectile.radius * 2.4,
+    age: 0,
+    maxAge: PROJECTILE_IMPACT_EFFECT_MAX_AGE
+  });
 }
 
 /** Queues missile splash damage and records the explosion effect for snapshots. */

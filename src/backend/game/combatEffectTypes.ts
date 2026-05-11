@@ -4,14 +4,15 @@
  * Combat effects are short-lived visual records emitted by the authoritative
  * simulation and copied into snapshots for renderers. They never apply damage
  * or change game rules; they only describe where and how the frontend should
- * draw transient combat feedback such as laser beams, missile explosions,
- * enemy death bursts, and shield-break bursts.
+ * draw or otherwise present transient combat feedback such as laser beams,
+ * projectile impacts, missile explosions, enemy death bursts, and shield-break
+ * bursts.
  */
 
 import type { EnemyTypeId, EntityId, Vec2 } from "./types.js";
 
-/** Short-lived combat visual categories exposed to renderers. */
-export type CombatEffectKind = "laser" | "explosion" | "enemyDeath" | "shieldBreak";
+/** Short-lived combat feedback categories exposed to renderers and presentation layers. */
+export type CombatEffectKind = "laser" | "projectileImpact" | "explosion" | "enemyDeath" | "shieldBreak";
 
 /** Shield pool that was depleted by a damage packet. */
 export type ShieldBreakKind = "base" | "support";
@@ -32,6 +33,17 @@ export interface LaserCombatEffectState {
 export interface ExplosionCombatEffectState {
   id: EntityId;
   effectType: "explosion";
+  sourceTowerId: EntityId;
+  position: Vec2;
+  radius: number;
+  age: number;
+  maxAge: number;
+}
+
+/** Short-lived point effect produced when a non-missile projectile hits an enemy. */
+export interface ProjectileImpactCombatEffectState {
+  id: EntityId;
+  effectType: "projectileImpact";
   sourceTowerId: EntityId;
   position: Vec2;
   radius: number;
@@ -67,6 +79,7 @@ export interface ShieldBreakCombatEffectState {
 /** All transient combat effects that renderers may draw for feedback. */
 export type CombatEffectState =
   | LaserCombatEffectState
+  | ProjectileImpactCombatEffectState
   | ExplosionCombatEffectState
   | EnemyDeathCombatEffectState
   | ShieldBreakCombatEffectState;
@@ -86,6 +99,16 @@ export interface LaserCombatEffectSnapshot {
 export interface ExplosionCombatEffectSnapshot {
   id: EntityId;
   effectType: "explosion";
+  sourceTowerId: EntityId;
+  position: Vec2;
+  radius: number;
+  progressRatio: number;
+}
+
+/** Copy-safe point effect view exposed for rendering or sounding projectile impacts. */
+export interface ProjectileImpactCombatEffectSnapshot {
+  id: EntityId;
+  effectType: "projectileImpact";
   sourceTowerId: EntityId;
   position: Vec2;
   radius: number;
@@ -118,6 +141,7 @@ export interface ShieldBreakCombatEffectSnapshot {
 /** All transient combat effect snapshots available to renderers. */
 export type CombatEffectSnapshot =
   | LaserCombatEffectSnapshot
+  | ProjectileImpactCombatEffectSnapshot
   | ExplosionCombatEffectSnapshot
   | EnemyDeathCombatEffectSnapshot
   | ShieldBreakCombatEffectSnapshot;

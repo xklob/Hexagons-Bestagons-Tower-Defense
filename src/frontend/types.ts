@@ -82,6 +82,7 @@ export interface CampaignViewState {
 /** DOM command-shell callbacks that submit user intent back to `FrontendGameApp`. */
 export interface CommandShellCallbacks {
   togglePause(): void;
+  toggleSound(): void;
   resetRun(): void;
   retryRun(): void;
   startNextCampaignLevel(): void;
@@ -126,6 +127,7 @@ export type ActiveRunSource = "setup" | "campaign";
 export interface FrontendGameAppTestState {
   snapshot: RunSnapshot;
   paused: boolean;
+  soundMuted: boolean;
   screen: FrontendScreen;
   selectedTileId: TileId | null;
   latestNotice: string;
@@ -137,6 +139,7 @@ export interface FrontendGameAppTestState {
 export interface CommandShellRenderState {
   snapshot: RunSnapshot;
   paused: boolean;
+  soundMuted: boolean;
   selectedTile: BoardTileSnapshot | undefined;
   selectedTower: TowerCatalogEntrySnapshot | undefined;
   placedTower: RunSnapshot["towers"][number] | undefined;
@@ -226,6 +229,8 @@ export interface CommandShellViewModel {
     campaignLevel: string | null;
     notice: string;
     pauseEnabled: boolean;
+    soundMuted: boolean;
+    soundLabel: string;
   };
   selected: {
     kind: "none" | "tile" | "tower";
