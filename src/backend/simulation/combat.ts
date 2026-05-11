@@ -378,6 +378,8 @@ export function ageCombatEffects(state: GameState, dt: number): void {
  *
  * Damage is processed after all projectile collision checks, which keeps
  * collision scanning independent of enemy health mutations inside the same tick.
+ * A packet that starts against any active shield can break through shield
+ * layers, but its overflow stops before health so one shielded hit cannot kill.
  */
 export function applyDamage(state: GameState): void {
   // Capture support sources once so a support killed by one packet still protects allies for this tick.
@@ -390,20 +392,21 @@ export function applyDamage(state: GameState): void {
       continue;
     }
 
-    const supportShieldHpBefore = getActiveSupportShieldTotals(state.enemies, enemy).hp;
+    const supportShieldHpBefore = getActiveSupportShieldTotals(state.enemies, enemy, activeSupportIdsAtDamageStart).hp;
+    const baseShieldHpBefore = enemy.baseShieldHp;
+    const shieldProtectedAtPacketStart = supportShieldHpBefore > 0 || baseShieldHpBefore > 0;
     let remainingDamage = consumeActiveSupportShieldDamage(
       state.enemies,
       enemy,
       packet.amount,
       activeSupportIdsAtDamageStart
     );
-    const supportShieldHpAfter = getActiveSupportShieldTotals(state.enemies, enemy).hp;
+    const supportShieldHpAfter = getActiveSupportShieldTotals(state.enemies, enemy, activeSupportIdsAtDamageStart).hp;
 
     if (supportShieldHpBefore > 0 && supportShieldHpAfter === 0) {
       addShieldBreakEffect(state, packet.sourceId, enemy, "support");
     }
 
-    const baseShieldHpBefore = enemy.baseShieldHp;
     if (remainingDamage > 0 && enemy.baseShieldHp > 0) {
       const absorbed = Math.min(enemy.baseShieldHp, remainingDamage);
       enemy.baseShieldHp -= absorbed;
@@ -414,7 +417,8 @@ export function applyDamage(state: GameState): void {
       addShieldBreakEffect(state, packet.sourceId, enemy, "base");
     }
 
-    if (remainingDamage <= 0) {
+    if (remainingDamage <= 0 || shieldProtectedAtPacketStart) {
+      // Any shield present at packet start absorbs the whole hit, so overflow cannot damage health.
       continue;
     }
 

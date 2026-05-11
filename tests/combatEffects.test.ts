@@ -91,7 +91,7 @@ describe("semantic combat effects", () => {
     expect(bossEffect?.maxAge).toBeGreaterThan(regularEffect?.maxAge ?? 0);
   });
 
-  it("records innate shield-break effects when base shields are depleted", () => {
+  it("records innate shield-break effects when base shields absorb an oversized hit", () => {
     const state = createDefaultGameState();
     const enemy = makeEnemy(state, "shielded-target", "shielded", {
       baseShieldHp: 5,
@@ -99,7 +99,7 @@ describe("semantic combat effects", () => {
     });
 
     state.enemies.push(enemy);
-    state.damagePackets.push({ sourceId: "tower-laser", targetId: enemy.id, amount: 5 });
+    state.damagePackets.push({ sourceId: "tower-laser", targetId: enemy.id, amount: 50 });
 
     applyDamage(state);
 
@@ -114,9 +114,14 @@ describe("semantic combat effects", () => {
         enemyType: "shielded"
       })
     );
+
+    state.damagePackets.push({ sourceId: "tower-laser", targetId: enemy.id, amount: 6 });
+    applyDamage(state);
+
+    expect(buildSnapshot(state).enemies[0]).toMatchObject({ baseShieldHp: 0, hp: enemy.maxHp - 6 });
   });
 
-  it("records support shield-break effects when active support shields are depleted", () => {
+  it("records support shield-break effects when active support shields absorb an oversized hit", () => {
     const state = createDefaultGameState();
     const support = makeEnemy(state, "support-source", "support", { position: { x: 0, y: 0 } });
     const target = makeEnemy(state, "support-target", "drone", {
@@ -125,7 +130,7 @@ describe("semantic combat effects", () => {
     });
 
     state.enemies.push(support, target);
-    state.damagePackets.push({ sourceId: "tower-basic", targetId: target.id, amount: 4 });
+    state.damagePackets.push({ sourceId: "tower-basic", targetId: target.id, amount: 50 });
 
     applyDamage(state);
 

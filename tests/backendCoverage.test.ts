@@ -220,6 +220,11 @@ describe("backend combat and shield branch coverage", () => {
 
     state.damagePackets.push({ sourceId: "tower", targetId: target.id, amount: 100 });
     applyDamage(state);
+    expect(target.dead).toBe(false);
+    expect(target.hp).toBe(target.maxHp);
+
+    state.damagePackets.push({ sourceId: "tower", targetId: target.id, amount: 100 });
+    applyDamage(state);
     expect(target.dead).toBe(true);
     expect(state.pendingRewards).toContainEqual({ sourceId: "tower", amount: target.reward });
 
