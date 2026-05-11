@@ -6,6 +6,12 @@
       "sourceType": "github",
       "skillPath": "skills/agent-browser/SKILL.md",
       "computedHash": "c19a532a3777698b80b35270939a1dc559da451381971b3e1e78174d1ab54863"
+    },
+    "custom-icons-skill": {
+      "source": "jkc66/custom-icons-skill",
+      "sourceType": "github",
+      "skillPath": "skills/SKILL.md",
+      "computedHash": "99ef0a915387d1c0a0e238c81c3cda3e0950d292eb3b2a2eb60a07d52202c9e5"
     }
   }
 }
