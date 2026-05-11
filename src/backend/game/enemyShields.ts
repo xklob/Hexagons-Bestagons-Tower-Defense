@@ -3,8 +3,9 @@
  *
  * Support shields are source-linked aura stacks: a support enemy can grant one
  * bonus shield stack to each eligible nearby non-support enemy. Combat consumes
- * active stacks before innate shields, while snapshots aggregate the active
- * stack values so renderers can draw shield bars without owning gameplay rules.
+ * active stacks before innate shields and decides whether a shielded hit can
+ * continue into health, while snapshots aggregate the active stack values so
+ * renderers can draw shield bars without owning gameplay rules.
  */
 
 import { distanceSquared } from "../math/vector.js";

@@ -8,7 +8,7 @@
  */
 
 import { createGameStateFromAuthoredMap } from "./createDefaultGameState.js";
-import { spaceEnemySpawnInterval } from "./content.js";
+import { getWaveEnemyDurabilityMultiplier, spaceEnemySpawnInterval } from "./content.js";
 import type { AuthoredMapDefinition, CampaignRunState, EnemyTypeId, GameState } from "./types.js";
 import type { WaveDefinition, WaveSpawnGroupDefinition } from "./content.js";
 
@@ -75,6 +75,7 @@ function buildCampaignWave(levelNumber: number, waveNumber: number): WaveDefinit
     id: `campaign-level-${levelNumber.toString().padStart(2, "0")}-wave-${waveNumber.toString().padStart(2, "0")}`,
     label: `Wave ${waveNumber}`,
     startDelay: waveNumber === 1 ? 0 : 3,
+    enemyDurabilityMultiplier: getWaveEnemyDurabilityMultiplier(waveNumber),
     spawnGroups: buildCampaignWaveGroups(levelNumber, waveNumber)
   };
 }

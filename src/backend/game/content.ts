@@ -44,6 +44,8 @@ export interface WaveDefinition {
   id: WaveId;
   label: string;
   startDelay: number;
+  /** Multiplies health, innate shields, and support-shield grants for enemies spawned by this wave. */
+  enemyDurabilityMultiplier?: number;
   spawnGroups: readonly WaveSpawnGroupDefinition[];
 }
 
@@ -99,12 +101,18 @@ export function spaceEnemySpawnInterval(spawnInterval: number): number {
   return Number((spawnInterval * ENEMY_SPAWN_SPACING_MULTIPLIER).toFixed(2));
 }
 
+/** Returns the first-pass linear durability multiplier for a one-based wave number. */
+export function getWaveEnemyDurabilityMultiplier(waveNumber: number): number {
+  return waveNumber;
+}
+
 /** Builds one authored wave with a standard delay after the first wave. */
 function wave(index: number, spawnGroups: readonly WaveSpawnGroupDefinition[]): WaveDefinition {
   return {
     id: `wave-${index}`,
     label: `Wave ${index}`,
     startDelay: index === 1 ? 0 : 3,
+    enemyDurabilityMultiplier: getWaveEnemyDurabilityMultiplier(index),
     spawnGroups
   };
 }

@@ -18,7 +18,12 @@ import {
   findPath,
   normalizeMapGenerationSettings
 } from "../src/index.js";
-import { DEFAULT_GAME_CONTENT, ENEMY_SPAWN_SPACING_MULTIPLIER, getWaveEnemyCount } from "../src/backend/game/content.js";
+import {
+  DEFAULT_GAME_CONTENT,
+  ENEMY_SPAWN_SPACING_MULTIPLIER,
+  getWaveEnemyCount,
+  getWaveEnemyDurabilityMultiplier
+} from "../src/backend/game/content.js";
 import { createDefaultTowerTargeting } from "../src/backend/game/towerTargeting.js";
 import { Simulation } from "../src/backend/simulation/Simulation.js";
 import { calculateProjectileAim } from "../src/backend/simulation/projectileAiming.js";
@@ -1041,6 +1046,10 @@ describe("wave content library", () => {
     }
 
     expect(ENEMY_SPAWN_SPACING_MULTIPLIER).toBe(3);
+    expect(getWaveEnemyDurabilityMultiplier(20)).toBe(20);
+    expect(DEFAULT_GAME_CONTENT.waves.map((wave) => wave.enemyDurabilityMultiplier)).toEqual(
+      Array.from({ length: 20 }, (_, index) => index + 1)
+    );
     expect(DEFAULT_GAME_CONTENT.waves[0]?.spawnGroups[0]?.spawnInterval).toBe(2.25);
     expect(DEFAULT_GAME_CONTENT.waves[19]?.spawnGroups.at(-1)?.spawnInterval).toBe(0.66);
 
@@ -1095,6 +1104,51 @@ describe("wave content library", () => {
       spawnedEnemyCount: 1,
       clearedEnemyCount: 0,
       progressRatio: 0
+    });
+  });
+
+  it("spawns default wave enemies with wave-number durability scaling", () => {
+    const firstWaveRun = new RunController(createSpawningWaveState(0));
+    firstWaveRun.tick(0);
+
+    expect(firstWaveRun.getSnapshot().enemies[0]).toMatchObject({
+      enemyType: "drone",
+      hp: 18,
+      maxHp: 18,
+      baseShieldHp: 0,
+      baseShieldMax: 0
+    });
+
+    const fourthWaveRun = new RunController(createSpawningWaveState(3));
+    fourthWaveRun.tick(0);
+
+    expect(fourthWaveRun.getSnapshot().enemies[0]).toMatchObject({
+      enemyType: "shielded",
+      hp: 112,
+      maxHp: 112,
+      baseShieldHp: 96,
+      baseShieldMax: 96
+    });
+  });
+
+  it("uses scaled support enemies for support shield grants", () => {
+    const state = createSpawningWaveState(4);
+    const entrance = state.board.tiles[state.board.entranceTileId];
+
+    if (!entrance) {
+      throw new Error("Expected the default board to include its entrance tile.");
+    }
+
+    state.enemies.push(makeEnemy("drone-target", entrance.center));
+    const run = new RunController(state);
+
+    run.tick(0);
+
+    expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "drone-target")).toMatchObject({
+      hp: 18,
+      maxHp: 18,
+      bonusShieldHp: 60,
+      bonusShieldMax: 60
     });
   });
 
@@ -1294,7 +1348,7 @@ describe("enemy shield mechanics", () => {
     });
   });
 
-  it("consumes support shield before innate shield and health without recharging", () => {
+  it("consumes support and innate shields before stopping one hit from overflowing into health", () => {
     const state = createDefaultGameState();
     state.enemies = [
       makeEnemy("support", { x: 0, y: 0 }, "support"),
@@ -1303,23 +1357,29 @@ describe("enemy shield mechanics", () => {
     state.damagePackets.push({
       sourceId: "tower-test",
       targetId: "shielded-target",
-      amount: 40
+      amount: 100
     });
     const run = new RunController(state);
 
     run.tick(0);
 
     expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "shielded-target")).toMatchObject({
-      hp: 24,
+      hp: 28,
       baseShieldHp: 0,
       baseShieldMax: 24,
       bonusShieldHp: 0,
       bonusShieldMax: 12
     });
 
+    state.damagePackets.push({
+      sourceId: "tower-test",
+      targetId: "shielded-target",
+      amount: 5
+    });
     run.tick(0);
 
     expect(run.getSnapshot().enemies.find((enemy) => enemy.id === "shielded-target")).toMatchObject({
+      hp: 23,
       bonusShieldHp: 0,
       bonusShieldMax: 12
     });
@@ -1993,6 +2053,26 @@ function createFastLeakState(totalWaves: number, health = 1000): GameState {
   state.player.health = health;
   state.wave.totalWaves = totalWaves;
   state.board.currentPath = [state.board.entranceTileId];
+
+  return state;
+}
+
+/** Creates a run already positioned to spawn the first enemy of one default wave. */
+function createSpawningWaveState(waveIndex: number): GameState {
+  const state = createDefaultGameState();
+  const wave = DEFAULT_GAME_CONTENT.waves[waveIndex];
+
+  if (!wave) {
+    throw new Error(`Expected default wave ${waveIndex + 1} to exist.`);
+  }
+
+  state.status = "running";
+  state.wave.status = "spawning";
+  state.wave.currentWaveIndex = waveIndex;
+  state.wave.currentSpawnGroupIndex = 0;
+  state.wave.remainingEnemies = getWaveEnemyCount(wave);
+  state.wave.remainingGroupEnemies = wave.spawnGroups[0]?.enemyCount ?? 0;
+  state.wave.nextSpawnTimer = 0;
 
   return state;
 }

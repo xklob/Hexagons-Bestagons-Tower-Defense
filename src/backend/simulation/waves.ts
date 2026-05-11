@@ -11,7 +11,7 @@ import {
   getWaveEnemyCount,
   type WaveSpawnGroupDefinition
 } from "../game/content.js";
-import type { GameState } from "../game/types.js";
+import type { EnemySupportShieldState, GameState } from "../game/types.js";
 import type { WaveDefinition } from "../game/content.js";
 import { isActiveEnemy, type EntityAllocator } from "./entities.js";
 import { pushNotice } from "./notices.js";
@@ -82,7 +82,7 @@ export function advanceWaveSpawning(
   while (state.wave.remainingEnemies > 0 && state.wave.nextSpawnTimer <= 0) {
     const spawnGroup = getCurrentSpawnGroupOrThrow(state, wave);
 
-    spawnEnemy(state, spawnGroup, allocateEntityId);
+    spawnEnemy(state, spawnGroup, wave.enemyDurabilityMultiplier ?? 1, allocateEntityId);
     state.wave.remainingEnemies -= 1;
     state.wave.remainingGroupEnemies -= 1;
     advanceSpawnGroupIfNeeded(state, wave);
@@ -200,11 +200,14 @@ function advanceSpawnGroupIfNeeded(state: GameState, wave: WaveDefinition): void
 function spawnEnemy(
   state: GameState,
   spawnGroup: WaveSpawnGroupDefinition,
+  durabilityMultiplier: number,
   allocateEntityId: EntityAllocator
 ): void {
   const route = [...state.board.currentPath];
   const entrance = state.board.tiles[state.board.entranceTileId];
   const enemyDefinition = getEnemyDefinition(spawnGroup.enemyType);
+  const scaledMaxHp = scaleEnemyDurability(enemyDefinition.maxHp, durabilityMultiplier);
+  const scaledBaseShield = scaleEnemyDurability(enemyDefinition.baseShield, durabilityMultiplier);
 
   if (!entrance || route.length === 0) {
     // The default board should always have both, but focused tests may replace
@@ -220,17 +223,37 @@ function spawnEnemy(
     currentTileId: state.board.entranceTileId,
     route,
     routeIndex: 1,
-    hp: enemyDefinition.maxHp,
-    maxHp: enemyDefinition.maxHp,
+    hp: scaledMaxHp,
+    maxHp: scaledMaxHp,
     speed: enemyDefinition.speed,
     radius: enemyDefinition.radius,
     reward: enemyDefinition.reward,
     leakDamage: enemyDefinition.leakDamage,
-    baseShieldHp: enemyDefinition.baseShield,
-    baseShieldMax: enemyDefinition.baseShield,
+    baseShieldHp: scaledBaseShield,
+    baseShieldMax: scaledBaseShield,
     supportShieldGrants: [],
-    supportShield: enemyDefinition.supportShield === null ? null : { ...enemyDefinition.supportShield },
+    supportShield: scaleSupportShield(enemyDefinition.supportShield, durabilityMultiplier),
     dead: false,
     reachedGoal: false
   });
+}
+
+/** Applies the wave durability multiplier to one enemy durability value. */
+function scaleEnemyDurability(value: number, durabilityMultiplier: number): number {
+  return value * durabilityMultiplier;
+}
+
+/** Copies support aura data while scaling only the shield capacity it grants. */
+function scaleSupportShield(
+  supportShield: EnemySupportShieldState | null,
+  durabilityMultiplier: number
+): EnemySupportShieldState | null {
+  if (supportShield === null) {
+    return null;
+  }
+
+  return {
+    radius: supportShield.radius,
+    bonusShield: scaleEnemyDurability(supportShield.bonusShield, durabilityMultiplier)
+  };
 }

@@ -17,7 +17,7 @@ import {
   validateAuthoredMapCatalog,
   validateAuthoredMapDefinition
 } from "../src/index.js";
-import { getWaveEnemyCount } from "../src/backend/game/content.js";
+import { getWaveEnemyCount, getWaveEnemyDurabilityMultiplier } from "../src/backend/game/content.js";
 import {
   CampaignProgressStore,
   completeCampaignLevel,
@@ -55,6 +55,9 @@ describe("campaign content", () => {
       });
       expect(level.waves).toHaveLength(CAMPAIGN_WAVES_PER_LEVEL);
       expect(level.waves.every((wave) => getWaveEnemyCount(wave) >= 10)).toBe(true);
+      expect(level.waves.map((wave) => wave.enemyDurabilityMultiplier)).toEqual(
+        Array.from({ length: CAMPAIGN_WAVES_PER_LEVEL }, (_, waveIndex) => getWaveEnemyDurabilityMultiplier(waveIndex + 1))
+      );
     }
 
     expect(getWaveEnemyCount(CAMPAIGN_LEVELS[19]!.waves[19]!)).toBe(100);
