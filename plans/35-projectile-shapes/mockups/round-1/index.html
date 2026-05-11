@@ -1,0 +1,508 @@
+<!doctype html>
+<!--
+  Static issue #100 mockup review page.
+
+  This page compares missile projectile glyph directions before EDHB runtime
+  code changes. The SVGs are hand-authored so the selected direction can be
+  implemented with Pixi Graphics rather than introducing a bitmap asset
+  pipeline.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EDHB Missile Projectile Mockups</title>
+    <style>
+      :root {
+        color: #f8fafc;
+        background: #11140f;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --field: #11140f;
+        --panel: #18202f;
+        --panel-muted: #101820;
+        --grid: #586251;
+        --grid-muted: #343d34;
+        --path: #60a5fa;
+        --command: #2dd4bf;
+        --threat: #f43f5e;
+        --projectile: #f59e0b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        background:
+          linear-gradient(180deg, rgba(45, 212, 191, 0.08), transparent 360px),
+          radial-gradient(circle at 78% 12%, rgba(244, 63, 94, 0.12), transparent 300px),
+          var(--field);
+      }
+
+      main {
+        width: min(1500px, 100%);
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      header {
+        display: grid;
+        gap: 12px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.45rem, 2.4vw, 2.35rem);
+        line-height: 1.08;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        font-size: 0.98rem;
+        letter-spacing: 0;
+      }
+
+      p {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill {
+        border: 1px solid rgba(45, 212, 191, 0.32);
+        background: rgba(16, 24, 32, 0.82);
+        color: #dffdfa;
+        padding: 6px 9px;
+        font-size: 0.84rem;
+      }
+
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 12px;
+        padding: 16px 0 0;
+      }
+
+      .note {
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(16, 24, 32, 0.72);
+        padding: 12px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 16px;
+        padding: 22px 0;
+      }
+
+      .option {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        border: 1px solid rgba(45, 212, 191, 0.24);
+        background: rgba(8, 18, 21, 0.92);
+        padding: 12px;
+      }
+
+      .option-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .complexity {
+        color: var(--projectile);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+      }
+
+      .preview {
+        min-height: 178px;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background:
+          linear-gradient(30deg, rgba(88, 98, 81, 0.26) 1px, transparent 1px),
+          linear-gradient(150deg, rgba(88, 98, 81, 0.18) 1px, transparent 1px),
+          #0c120f;
+        background-size: 44px 44px;
+        overflow: hidden;
+      }
+
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .caption {
+        min-height: 4.6em;
+        font-size: 0.92rem;
+      }
+
+      .recommendation {
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+        color: var(--text);
+        font-size: 0.88rem;
+        padding-top: 10px;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      footer {
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+        color: var(--muted);
+        padding-top: 14px;
+        font-size: 0.86rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Missile Projectile Shape Options</h1>
+        <p>
+          Issue #100 needs Missile tower projectiles to read as missiles instead
+          of round bullets. These ten options progress from very simple to more
+          detailed while staying implementable with Pixi Graphics.
+        </p>
+        <div class="meta">
+          <span class="pill">Plan: 35-projectile-shapes</span>
+          <span class="pill">Options: 10</span>
+          <span class="pill">Target: Pixi projectile glyph</span>
+          <span class="pill">Basic bullet: visual shrink to 1/3 diameter</span>
+        </div>
+        <section class="notes" aria-label="Implementation notes">
+          <div class="note">
+            <h2>Scale Intent</h2>
+            <p class="small">Each missile is shown larger than gameplay scale for comparison. Implementation should fit the selected silhouette inside the live projectile radius and rotate it to travel direction.</p>
+          </div>
+          <div class="note">
+            <h2>Gameplay Boundary</h2>
+            <p class="small">Basic bullet shrink is planned as frontend drawing only. Backend collision radius, damage, splash, and homing behavior should stay unchanged unless explicitly approved.</p>
+          </div>
+          <div class="note">
+            <h2>Recommendation</h2>
+            <p class="small">Option 05 is the balanced default. Option 04 is safer on mobile. Option 09 gives the strongest neon missile read.</p>
+          </div>
+        </section>
+      </header>
+
+      <section class="grid" aria-label="Missile projectile mockup options">
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 01: Minimal Dart</h2>
+            <span class="complexity">1 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Minimal dart projectile">
+              <defs>
+                <filter id="glow-01" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M42 86 C78 70 116 70 154 86 C192 102 230 102 276 86" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="9 9" opacity="0.32" />
+              <g transform="translate(160 85) rotate(-10)" filter="url(#glow-01)">
+                <path d="M-35 -7 L30 0 L-35 7 L-18 0 Z" fill="#f43f5e" />
+                <path d="M-32 0 L-48 -4 L-44 0 L-48 4 Z" fill="#f59e0b" opacity="0.88" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A tiny pointed dart. Easiest to implement and least likely to clutter dense combat, but it reads closer to an arrow than a missile.</p>
+          <p class="recommendation">Choose this if mobile readability and very low visual noise matter most.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 02: Stubby Capsule</h2>
+            <span class="complexity">2 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Stubby capsule missile projectile">
+              <defs>
+                <filter id="glow-02" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3.2" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M46 88 C82 78 118 78 152 88 C194 100 232 98 274 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 10" opacity="0.3" />
+              <g transform="translate(162 84) rotate(-16)" filter="url(#glow-02)">
+                <path d="M-30 -11 L18 -11 Q34 -11 39 0 Q34 11 18 11 L-30 11 Q-39 11 -39 0 Q-39 -11 -30 -11 Z" fill="#f43f5e" />
+                <path d="M-38 -10 L-52 -21 L-45 -5 Z" fill="#f59e0b" />
+                <path d="M-38 10 L-52 21 L-45 5 Z" fill="#f59e0b" />
+                <circle cx="20" cy="0" r="4" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A compact rounded body with small fins. It reads as a projectile immediately, but the rounded body still echoes the current circular missile.</p>
+          <p class="recommendation">Good if the final shape should be soft and unobtrusive.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 03: Needle Missile</h2>
+            <span class="complexity">3 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Needle missile projectile">
+              <defs>
+                <filter id="glow-03" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M44 82 C92 106 128 106 162 88 C198 69 232 69 276 93" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 9" opacity="0.3" />
+              <g transform="translate(162 85) rotate(12)" filter="url(#glow-03)">
+                <path d="M-48 -5 L18 -8 L47 0 L18 8 L-48 5 Z" fill="#f43f5e" />
+                <path d="M-12 -8 L-26 -20 L-20 -6 Z" fill="#f59e0b" />
+                <path d="M-12 8 L-26 20 L-20 6 Z" fill="#f59e0b" />
+                <path d="M-44 0 L-62 -5 L-56 0 L-62 5 Z" fill="#f59e0b" opacity="0.82" />
+                <path d="M4 -5 L22 0 L4 5 Z" fill="#f8fafc" opacity="0.2" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A fast thin silhouette with a distinct point and small stabilizers. It should rotate cleanly during homing turns.</p>
+          <p class="recommendation">Choose this for a fast guided-shot feel.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 04: Classic Rocket</h2>
+            <span class="complexity">4 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Classic rocket missile projectile">
+              <defs>
+                <filter id="glow-04" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3.4" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M42 96 C78 74 117 72 154 86 C190 101 229 104 276 79" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 8" opacity="0.3" />
+              <g transform="translate(160 84) rotate(-12)" filter="url(#glow-04)">
+                <path d="M-32 -12 L18 -12 L42 0 L18 12 L-32 12 Z" fill="#f43f5e" />
+                <path d="M16 -12 L42 0 L16 12 Q23 0 16 -12 Z" fill="#f8fafc" opacity="0.18" />
+                <path d="M-18 -12 L-38 -27 L-32 -8 Z" fill="#f59e0b" />
+                <path d="M-18 12 L-38 27 L-32 8 Z" fill="#f59e0b" />
+                <path d="M-34 -7 L-50 0 L-34 7 Z" fill="#f59e0b" opacity="0.86" />
+                <circle cx="-6" cy="0" r="3.6" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A familiar rocket silhouette with nose, body, fins, and exhaust. It is readable even if internal detail is dropped at runtime.</p>
+          <p class="recommendation">Safest option for immediate missile recognition.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 05: Split-Fin Seeker</h2>
+            <span class="complexity">5 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Split-fin seeker missile projectile">
+              <defs>
+                <filter id="glow-05" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M44 86 C88 101 126 98 160 82 C196 65 229 69 276 90" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 9" opacity="0.32" />
+              <g transform="translate(162 84) rotate(8)" filter="url(#glow-05)">
+                <path d="M-36 -10 L18 -15 L47 0 L18 15 L-36 10 L-44 0 Z" fill="#f43f5e" />
+                <path d="M-8 -15 L-26 -31 L-20 -12 Z" fill="#f59e0b" />
+                <path d="M-8 15 L-26 31 L-20 12 Z" fill="#f59e0b" />
+                <path d="M-34 -8 L-55 -18 L-45 -3 Z" fill="#f59e0b" opacity="0.92" />
+                <path d="M-34 8 L-55 18 L-45 3 Z" fill="#f59e0b" opacity="0.92" />
+                <path d="M18 -9 L38 0 L18 9 L24 0 Z" fill="#f8fafc" opacity="0.16" />
+                <circle cx="5" cy="0" r="3.5" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A balanced guided-missile read: pointed nose, angled fins, and a compact body. It has identity without excessive detail.</p>
+          <p class="recommendation">Recommended default for this issue.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 06: Homing Arrowhead</h2>
+            <span class="complexity">6 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Homing arrowhead missile projectile">
+              <defs>
+                <filter id="glow-06" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3.6" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M42 102 C85 69 121 66 154 82 C193 101 229 108 276 74" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 8" opacity="0.32" />
+              <g transform="translate(160 84) rotate(-18)" filter="url(#glow-06)">
+                <path d="M-44 -13 L2 -18 L48 0 L2 18 L-44 13 L-28 0 Z" fill="#f43f5e" />
+                <path d="M-40 -13 L-61 -23 L-49 -4 Z" fill="#f59e0b" />
+                <path d="M-40 13 L-61 23 L-49 4 Z" fill="#f59e0b" />
+                <path d="M-30 -4 L-64 0 L-30 4 Z" fill="#f59e0b" opacity="0.66" />
+                <circle cx="-1" cy="0" r="7" fill="none" stroke="#2dd4bf" stroke-width="2" opacity="0.9" />
+                <circle cx="-1" cy="0" r="2.5" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A more stylized homing projectile with a target-sensor mark. The wide arrowhead emphasizes steering direction.</p>
+          <p class="recommendation">Good if homing behavior should be visually implied.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 07: Armored Mini</h2>
+            <span class="complexity">7 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Armored mini missile projectile">
+              <defs>
+                <filter id="glow-07" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3.7" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M44 83 C88 73 123 80 158 91 C197 103 234 101 276 82" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 9" opacity="0.32" />
+              <g transform="translate(162 86) rotate(-4)" filter="url(#glow-07)">
+                <path d="M-40 -14 L16 -16 L44 0 L16 16 L-40 14 L-50 0 Z" fill="#f43f5e" />
+                <path d="M-27 -12 L-12 -14 L-8 14 L-24 12 Z" fill="#18202f" opacity="0.5" />
+                <path d="M-5 -14 L11 -15 L14 15 L-2 14 Z" fill="#18202f" opacity="0.45" />
+                <path d="M-16 -16 L-35 -34 L-28 -11 Z" fill="#f59e0b" />
+                <path d="M-16 16 L-35 34 L-28 11 Z" fill="#f59e0b" />
+                <path d="M-43 -8 L-64 -16 L-52 -2 Z" fill="#f59e0b" opacity="0.9" />
+                <path d="M-43 8 L-64 16 L-52 2 Z" fill="#f59e0b" opacity="0.9" />
+                <path d="M16 -10 L38 0 L16 10 Z" fill="#f8fafc" opacity="0.18" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A heavier missile with segmented hull plates. It has strong identity, but some detail may disappear at the smallest scales.</p>
+          <p class="recommendation">Choose this if Missile towers should feel heavier and more expensive.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 08: Two-Stage Missile</h2>
+            <span class="complexity">8 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Two-stage missile projectile">
+              <defs>
+                <filter id="glow-08" x="-40%" y="-80%" width="180%" height="260%">
+                  <feGaussianBlur stdDeviation="3.8" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M42 93 C81 75 119 76 154 90 C193 106 232 104 278 76" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 8" opacity="0.32" />
+              <g transform="translate(160 85) rotate(-14)" filter="url(#glow-08)">
+                <path d="M-42 -13 L-8 -15 L-2 -9 L19 -12 L48 0 L19 12 L-2 9 L-8 15 L-42 13 L-54 0 Z" fill="#f43f5e" />
+                <path d="M-8 -15 L-2 -9 L-2 9 L-8 15 Z" fill="#f59e0b" opacity="0.92" />
+                <path d="M-26 -13 L-45 -32 L-38 -10 Z" fill="#f59e0b" />
+                <path d="M-26 13 L-45 32 L-38 10 Z" fill="#f59e0b" />
+                <path d="M-48 -7 L-70 0 L-48 7 Z" fill="#f59e0b" opacity="0.82" />
+                <circle cx="14" cy="0" r="3.4" fill="#2dd4bf" />
+                <path d="M18 -8 L41 0 L18 8 Z" fill="#f8fafc" opacity="0.14" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A warhead plus booster silhouette. It clearly says missile and could support future upgrade variants.</p>
+          <p class="recommendation">Good if the projectile should feel engineered rather than magical.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 09: Neon Guided</h2>
+            <span class="complexity">9 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Neon guided missile projectile">
+              <defs>
+                <filter id="glow-09" x="-45%" y="-85%" width="190%" height="270%">
+                  <feGaussianBlur stdDeviation="4.2" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M40 96 C82 69 123 69 156 84 C195 102 230 109 280 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 8" opacity="0.34" />
+              <g transform="translate(162 85) rotate(-16)" filter="url(#glow-09)">
+                <path d="M-42 -15 L12 -19 L51 0 L12 19 L-42 15 L-54 0 Z" fill="#f43f5e" />
+                <path d="M-34 -12 L-18 -15 L-12 15 L-29 12 Z" fill="#f59e0b" opacity="0.72" />
+                <path d="M1 -18 L11 -19 L16 18 L4 18 Z" fill="#f59e0b" opacity="0.72" />
+                <path d="M-15 -19 L-38 -39 L-29 -13 Z" fill="#f59e0b" />
+                <path d="M-15 19 L-38 39 L-29 13 Z" fill="#f59e0b" />
+                <path d="M-48 -8 L-80 -18 L-58 -2 Z" fill="#f59e0b" opacity="0.75" />
+                <path d="M-48 8 L-80 18 L-58 2 Z" fill="#f59e0b" opacity="0.75" />
+                <circle cx="3" cy="0" r="8" fill="none" stroke="#2dd4bf" stroke-width="2" />
+                <circle cx="3" cy="0" r="2.7" fill="#2dd4bf" />
+                <path d="M17 -10 L44 0 L17 10 Z" fill="#f8fafc" opacity="0.18" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">A neon strategy-game missile with guidance marks and stronger exhaust. Most expressive without becoming too busy.</p>
+          <p class="recommendation">Choose this if the missile should be visually exciting in motion.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h2>Option 10: Tactical Complex</h2>
+            <span class="complexity">10 / 10</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Complex tactical missile projectile">
+              <defs>
+                <filter id="glow-10" x="-45%" y="-85%" width="190%" height="270%">
+                  <feGaussianBlur stdDeviation="4.4" result="blur" />
+                  <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+              </defs>
+              <path d="M42 89 C80 71 116 72 151 86 C190 102 228 105 278 80" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="6 8" opacity="0.34" />
+              <g transform="translate(162 85) rotate(-10)" filter="url(#glow-10)">
+                <path d="M-48 -16 L-22 -19 L-8 -14 L16 -18 L52 0 L16 18 L-8 14 L-22 19 L-48 16 L-61 0 Z" fill="#f43f5e" />
+                <path d="M-43 -13 L-25 -16 L-20 16 L-39 13 Z" fill="#18202f" opacity="0.54" />
+                <path d="M-15 -15 L-2 -13 L2 13 L-11 15 Z" fill="#18202f" opacity="0.48" />
+                <path d="M8 -16 L16 -18 L23 14 L13 17 Z" fill="#f59e0b" opacity="0.62" />
+                <path d="M-28 -19 L-50 -42 L-39 -14 Z" fill="#f59e0b" />
+                <path d="M-28 19 L-50 42 L-39 14 Z" fill="#f59e0b" />
+                <path d="M-4 -15 L-26 -35 L-15 -13 Z" fill="#f59e0b" opacity="0.82" />
+                <path d="M-4 15 L-26 35 L-15 13 Z" fill="#f59e0b" opacity="0.82" />
+                <path d="M-54 -9 L-86 -22 L-63 -3 Z" fill="#f59e0b" opacity="0.72" />
+                <path d="M-54 9 L-86 22 L-63 3 Z" fill="#f59e0b" opacity="0.72" />
+                <circle cx="4" cy="0" r="8.2" fill="none" stroke="#2dd4bf" stroke-width="2" />
+                <circle cx="4" cy="0" r="2.8" fill="#2dd4bf" />
+                <path d="M19 -11 L46 0 L19 11 L27 0 Z" fill="#f8fafc" opacity="0.18" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">The most detailed tactical missile: layered hull, multiple fins, sensor ring, and exhaust. It may need simplification in code.</p>
+          <p class="recommendation">Choose this only if detail is worth a little more renderer complexity.</p>
+        </article>
+      </section>
+
+      <footer>
+        Select an option number or describe a hybrid. Runtime implementation will
+        happen after the selection is recorded in the ExecPlan.
+      </footer>
+    </main>
+  </body>
+</html>

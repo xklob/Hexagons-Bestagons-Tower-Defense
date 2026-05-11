@@ -18,6 +18,7 @@ import {
 } from "./constants.js";
 import { drawHex, toScreen, type BoardLayout } from "./lib.js";
 import { ParticleEffectRenderer } from "./particleEffectRenderer.js";
+import { drawProjectile } from "./projectileRenderer.js";
 import { drawTowerBody, drawTowerGhost } from "./towerRenderer.js";
 import type { BoardRenderState, Renderer } from "./types.js";
 
@@ -172,17 +173,7 @@ export class BoardRenderer implements Renderer<BoardRenderState> {
     }
 
     for (const projectile of currentSnapshot.projectiles) {
-      const previous = toScreen(projectile.previousPosition, layout);
-      const current = toScreen(projectile.position, layout);
-      const projectileColor = projectile.projectileType === "missile" ? COLORS.threat : COLORS.projectile;
-
-      this.entityLayer
-        .moveTo(previous.x, previous.y)
-        .lineTo(current.x, current.y)
-        .stroke({ color: projectileColor, alpha: 0.55, width: Math.max(2, layout.scale * 1.5) });
-      this.entityLayer
-        .circle(current.x, current.y, Math.max(3, projectile.radius * layout.scale))
-        .fill({ color: projectileColor });
+      drawProjectile(this.entityLayer, projectile, layout);
     }
 
     for (const effect of currentSnapshot.combatEffects) {

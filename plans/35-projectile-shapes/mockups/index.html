@@ -1,0 +1,502 @@
+<!doctype html>
+<!--
+  Static issue #100 second-round mockup review page.
+
+  The first round is preserved in `round-1/`. This page narrows the selected
+  Option 02 stubby-capsule direction into ten hand-authored SVG variants and
+  five Stitch-generated alternatives.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EDHB Option 2 Missile Variants</title>
+    <style>
+      :root {
+        color: #f8fafc;
+        background: #11140f;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --field: #11140f;
+        --panel: #18202f;
+        --grid: #586251;
+        --path: #60a5fa;
+        --command: #2dd4bf;
+        --threat: #f43f5e;
+        --projectile: #f59e0b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        background:
+          linear-gradient(180deg, rgba(45, 212, 191, 0.08), transparent 360px),
+          radial-gradient(circle at 82% 10%, rgba(244, 63, 94, 0.12), transparent 280px),
+          var(--field);
+      }
+
+      main {
+        width: min(1540px, 100%);
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      header {
+        display: grid;
+        gap: 12px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.45rem, 2.4vw, 2.35rem);
+        line-height: 1.08;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        margin-top: 22px;
+        font-size: clamp(1.1rem, 1.6vw, 1.45rem);
+        letter-spacing: 0;
+      }
+
+      h3 {
+        font-size: 0.98rem;
+        letter-spacing: 0;
+      }
+
+      p {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      a {
+        color: #6ff7e8;
+        text-decoration: none;
+      }
+
+      a:hover,
+      a:focus-visible {
+        color: var(--text);
+        text-decoration: underline;
+      }
+
+      .meta,
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill,
+      .links a {
+        border: 1px solid rgba(45, 212, 191, 0.32);
+        background: rgba(16, 24, 32, 0.82);
+        color: #dffdfa;
+        padding: 6px 9px;
+        font-size: 0.84rem;
+      }
+
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 12px;
+        padding-top: 8px;
+      }
+
+      .note {
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(16, 24, 32, 0.72);
+        padding: 12px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 16px;
+        padding: 16px 0;
+      }
+
+      .option {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        border: 1px solid rgba(45, 212, 191, 0.24);
+        background: rgba(8, 18, 21, 0.92);
+        padding: 12px;
+      }
+
+      .option-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .tag {
+        color: var(--projectile);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+      }
+
+      .preview {
+        min-height: 178px;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background:
+          linear-gradient(30deg, rgba(88, 98, 81, 0.26) 1px, transparent 1px),
+          linear-gradient(150deg, rgba(88, 98, 81, 0.18) 1px, transparent 1px),
+          #0c120f;
+        background-size: 44px 44px;
+        overflow: hidden;
+      }
+
+      .stitch-preview {
+        display: grid;
+        place-items: center;
+        min-height: 178px;
+        overflow: auto;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: #050909;
+      }
+
+      svg,
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .caption {
+        min-height: 4.6em;
+        font-size: 0.92rem;
+      }
+
+      .recommendation {
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+        color: var(--text);
+        font-size: 0.88rem;
+        padding-top: 10px;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      footer {
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+        color: var(--muted);
+        padding-top: 14px;
+        font-size: 0.86rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Option 2 Missile Projectile Variants</h1>
+        <p>
+          Round 2 narrows the selected stubby-capsule direction. Pick one
+          hand-authored variant, one Stitch variant, or describe a hybrid.
+        </p>
+        <div class="meta">
+          <span class="pill">Plan: 35-projectile-shapes</span>
+          <span class="pill">Round 2: Option 02 family</span>
+          <span class="pill">10 manual variants</span>
+          <span class="pill">5 Stitch variants</span>
+          <a class="pill" href="round-1/index.html">First-round page</a>
+        </div>
+        <section class="notes" aria-label="Implementation notes">
+          <div class="note">
+            <h3>Shape Target</h3>
+            <p class="small">Short rounded body, small fins, clear travel direction, warm exhaust, and enough missile detail to separate it from Basic bullets.</p>
+          </div>
+          <div class="note">
+            <h3>Runtime Fit</h3>
+            <p class="small">The selected variant should be drawable with Pixi Graphics, rotate to projectile travel, and stay legible at mobile gameplay scale.</p>
+          </div>
+          <div class="note">
+            <h3>Recommendation</h3>
+            <p class="small">2E and 2J are the strongest implementation candidates. 2A is safest if you want the quietest version.</p>
+          </div>
+        </section>
+      </header>
+
+      <h2>Hand-Authored Option 2 Variants</h2>
+      <section class="grid" aria-label="Hand-authored option 2 variants">
+        <article class="option">
+          <div class="option-head">
+            <h3>2A: Soft Capsule</h3>
+            <span class="tag">quietest</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Soft capsule missile">
+              <defs><filter id="m2a" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M44 88 C86 78 122 79 158 88 C194 97 230 98 276 80" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 10" opacity="0.3" />
+              <g transform="translate(162 84) rotate(-12)" filter="url(#m2a)">
+                <path d="M-30 -10 L18 -10 Q35 -10 40 0 Q35 10 18 10 L-30 10 Q-40 10 -40 0 Q-40 -10 -30 -10 Z" fill="#f43f5e" />
+                <path d="M-38 -8 L-52 -17 L-45 -4 Z" fill="#f59e0b" />
+                <path d="M-38 8 L-52 17 L-45 4 Z" fill="#f59e0b" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Closest to the original Option 2. Rounded and compact with minimal missile detail.</p>
+          <p class="recommendation">Best if subtlety matters most.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2B: Nose-Cone Capsule</h3>
+            <span class="tag">clear nose</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Nose-cone capsule missile">
+              <defs><filter id="m2b" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.1" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M42 91 C82 77 121 76 158 87 C197 99 232 100 278 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 10" opacity="0.31" />
+              <g transform="translate(162 84) rotate(-14)" filter="url(#m2b)">
+                <path d="M-34 -11 L19 -11 L42 0 L19 11 L-34 11 Q-42 10 -42 0 Q-42 -10 -34 -11 Z" fill="#f43f5e" />
+                <path d="M17 -10 L42 0 L17 10 Q24 0 17 -10 Z" fill="#f8fafc" opacity="0.17" />
+                <path d="M-38 -10 L-55 -20 L-46 -4 Z" fill="#f59e0b" />
+                <path d="M-38 10 L-55 20 L-46 4 Z" fill="#f59e0b" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Adds a sharper nose while keeping the stubby capsule mass.</p>
+          <p class="recommendation">Good all-around silhouette with low implementation risk.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2C: Micro-Fin Capsule</h3>
+            <span class="tag">mobile safe</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Micro-fin capsule missile">
+              <defs><filter id="m2c" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.1" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M44 84 C84 99 122 100 158 88 C196 75 235 76 276 92" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 9" opacity="0.3" />
+              <g transform="translate(162 85) rotate(9)" filter="url(#m2c)">
+                <path d="M-31 -10 L20 -10 Q36 -10 41 0 Q36 10 20 10 L-31 10 Q-41 10 -41 0 Q-41 -10 -31 -10 Z" fill="#f43f5e" />
+                <path d="M-12 -10 L-26 -20 L-21 -8 Z" fill="#f59e0b" />
+                <path d="M-12 10 L-26 20 L-21 8 Z" fill="#f59e0b" />
+                <path d="M-39 0 L-56 -5 L-51 0 L-56 5 Z" fill="#f59e0b" opacity="0.8" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">The body stays plain; the tiny top and bottom fins do most of the missile read.</p>
+          <p class="recommendation">Strong mobile candidate because it does not depend on internal detail.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2D: Split-Fin Capsule</h3>
+            <span class="tag">more missile</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Split-fin capsule missile">
+              <defs><filter id="m2d" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M42 92 C82 75 122 76 158 88 C196 101 232 101 278 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 9" opacity="0.31" />
+              <g transform="translate(162 84) rotate(-13)" filter="url(#m2d)">
+                <path d="M-32 -11 L18 -11 Q34 -11 40 0 Q34 11 18 11 L-32 11 Q-42 11 -42 0 Q-42 -11 -32 -11 Z" fill="#f43f5e" />
+                <path d="M-20 -11 L-38 -27 L-31 -8 Z" fill="#f59e0b" />
+                <path d="M-20 11 L-38 27 L-31 8 Z" fill="#f59e0b" />
+                <path d="M-40 -6 L-59 -13 L-49 -2 Z" fill="#f59e0b" opacity="0.9" />
+                <path d="M-40 6 L-59 13 L-49 2 Z" fill="#f59e0b" opacity="0.9" />
+                <circle cx="20" cy="0" r="3" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">More fin structure around the same capsule body. It reads more engineered.</p>
+          <p class="recommendation">Good if Option 2 needs a stronger missile silhouette.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2E: Guidance Dot</h3>
+            <span class="tag">recommended</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Guidance-dot capsule missile">
+              <defs><filter id="m2e" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M42 86 C84 99 123 98 159 85 C198 71 235 74 278 92" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 9" opacity="0.31" />
+              <g transform="translate(162 84) rotate(8)" filter="url(#m2e)">
+                <path d="M-34 -11 L19 -11 L42 0 L19 11 L-34 11 Q-43 11 -43 0 Q-43 -11 -34 -11 Z" fill="#f43f5e" />
+                <path d="M-17 -11 L-35 -26 L-29 -8 Z" fill="#f59e0b" />
+                <path d="M-17 11 L-35 26 L-29 8 Z" fill="#f59e0b" />
+                <path d="M-40 0 L-61 -6 L-54 0 L-61 6 Z" fill="#f59e0b" opacity="0.78" />
+                <circle cx="10" cy="0" r="6" fill="none" stroke="#2dd4bf" stroke-width="2" />
+                <circle cx="10" cy="0" r="2.4" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Keeps the capsule shape but adds a small homing sensor mark and modest fins.</p>
+          <p class="recommendation">Recommended if you want clear missile identity without much clutter.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2F: Amber Booster</h3>
+            <span class="tag">trail focused</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Amber booster capsule missile">
+              <defs><filter id="m2f" x="-45%" y="-85%" width="190%" height="270%"><feGaussianBlur stdDeviation="3.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M44 88 C84 78 122 79 158 88 C196 99 232 98 278 80" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 10" opacity="0.3" />
+              <g transform="translate(162 84) rotate(-12)" filter="url(#m2f)">
+                <path d="M-31 -10 L18 -10 Q35 -10 40 0 Q35 10 18 10 L-31 10 Q-41 10 -41 0 Q-41 -10 -31 -10 Z" fill="#f43f5e" />
+                <path d="M-38 -8 L-53 -18 L-45 -4 Z" fill="#f59e0b" />
+                <path d="M-38 8 L-53 18 L-45 4 Z" fill="#f59e0b" />
+                <path d="M-42 -5 L-78 -16 L-56 -2 Z" fill="#f59e0b" opacity="0.72" />
+                <path d="M-42 5 L-78 16 L-56 2 Z" fill="#f59e0b" opacity="0.72" />
+                <circle cx="21" cy="0" r="3.4" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Similar capsule body, but the exhaust becomes the strongest read.</p>
+          <p class="recommendation">Choose this if motion streaks should carry the missile identity.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2G: Side-Panel Capsule</h3>
+            <span class="tag">armored</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Side-panel capsule missile">
+              <defs><filter id="m2g" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M42 91 C82 76 120 77 158 88 C197 99 234 100 278 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 10" opacity="0.31" />
+              <g transform="translate(162 84) rotate(-12)" filter="url(#m2g)">
+                <path d="M-34 -12 L18 -12 Q36 -12 42 0 Q36 12 18 12 L-34 12 Q-44 12 -44 0 Q-44 -12 -34 -12 Z" fill="#f43f5e" />
+                <path d="M-22 -10 L-8 -11 L-4 11 L-19 10 Z" fill="#18202f" opacity="0.46" />
+                <path d="M2 -11 L15 -11 L19 11 L5 11 Z" fill="#18202f" opacity="0.42" />
+                <path d="M-39 -9 L-56 -20 L-47 -4 Z" fill="#f59e0b" />
+                <path d="M-39 9 L-56 20 L-47 4 Z" fill="#f59e0b" />
+                <circle cx="21" cy="0" r="3.2" fill="#2dd4bf" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Adds two side-panel marks that can be simplified into small Pixi polygons.</p>
+          <p class="recommendation">Good if the missile should feel a little heavier.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2H: Double-Fin Stubby</h3>
+            <span class="tag">strong fins</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Double-fin stubby missile">
+              <defs><filter id="m2h" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M42 86 C84 101 122 99 158 85 C198 70 236 75 278 92" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="7 9" opacity="0.32" />
+              <g transform="translate(162 84) rotate(9)" filter="url(#m2h)">
+                <path d="M-35 -11 L18 -11 L42 0 L18 11 L-35 11 Q-44 10 -44 0 Q-44 -10 -35 -11 Z" fill="#f43f5e" />
+                <path d="M-14 -11 L-35 -30 L-27 -8 Z" fill="#f59e0b" />
+                <path d="M-14 11 L-35 30 L-27 8 Z" fill="#f59e0b" />
+                <path d="M-39 -8 L-63 -18 L-50 -3 Z" fill="#f59e0b" opacity="0.86" />
+                <path d="M-39 8 L-63 18 L-50 3 Z" fill="#f59e0b" opacity="0.86" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Uses prominent rear fins while keeping a short capsule body.</p>
+          <p class="recommendation">Choose this if shape outline should matter more than color detail.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2I: Compact Seeker</h3>
+            <span class="tag">guided</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Compact seeker capsule missile">
+              <defs><filter id="m2i" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="3.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M44 94 C84 73 121 74 158 87 C197 101 234 102 278 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 8" opacity="0.32" />
+              <g transform="translate(162 84) rotate(-14)" filter="url(#m2i)">
+                <path d="M-36 -12 L15 -13 L43 0 L15 13 L-36 12 Q-45 10 -45 0 Q-45 -10 -36 -12 Z" fill="#f43f5e" />
+                <path d="M-18 -12 L-36 -28 L-30 -8 Z" fill="#f59e0b" />
+                <path d="M-18 12 L-36 28 L-30 8 Z" fill="#f59e0b" />
+                <path d="M-43 0 L-65 -6 L-58 0 L-65 6 Z" fill="#f59e0b" opacity="0.74" />
+                <circle cx="3" cy="0" r="7" fill="none" stroke="#2dd4bf" stroke-width="2" />
+                <circle cx="3" cy="0" r="2.5" fill="#2dd4bf" />
+                <path d="M17 -8 L39 0 L17 8 Z" fill="#f8fafc" opacity="0.16" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Nose cone plus sensor ring, but still short enough to stay in the Option 2 family.</p>
+          <p class="recommendation">Good if homing should be explicit in the glyph.</p>
+        </article>
+
+        <article class="option">
+          <div class="option-head">
+            <h3>2J: Polished Capsule</h3>
+            <span class="tag">recommended</span>
+          </div>
+          <div class="preview">
+            <svg viewBox="0 0 320 170" role="img" aria-label="Polished capsule missile">
+              <defs><filter id="m2j" x="-45%" y="-85%" width="190%" height="270%"><feGaussianBlur stdDeviation="3.8" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+              <path d="M42 90 C82 76 121 76 158 87 C198 99 234 100 278 78" fill="none" stroke="#60a5fa" stroke-width="3" stroke-dasharray="8 9" opacity="0.32" />
+              <g transform="translate(162 84) rotate(-12)" filter="url(#m2j)">
+                <path d="M-36 -12 L17 -13 L43 0 L17 13 L-36 12 Q-45 10 -45 0 Q-45 -10 -36 -12 Z" fill="#f43f5e" />
+                <path d="M-25 -10 L-8 -12 L-4 12 L-21 10 Z" fill="#18202f" opacity="0.38" />
+                <path d="M-18 -12 L-38 -30 L-31 -9 Z" fill="#f59e0b" />
+                <path d="M-18 12 L-38 30 L-31 9 Z" fill="#f59e0b" />
+                <path d="M-42 -6 L-67 -15 L-52 -2 Z" fill="#f59e0b" opacity="0.76" />
+                <path d="M-42 6 L-67 15 L-52 2 Z" fill="#f59e0b" opacity="0.76" />
+                <circle cx="8" cy="0" r="5.6" fill="none" stroke="#2dd4bf" stroke-width="2" />
+                <circle cx="8" cy="0" r="2.1" fill="#2dd4bf" />
+                <path d="M18 -9 L40 0 L18 9 Z" fill="#f8fafc" opacity="0.16" />
+              </g>
+            </svg>
+          </div>
+          <p class="caption">Combines the best Option 2 traits: compact body, clear nose, restrained sensor, fins, and exhaust.</p>
+          <p class="recommendation">Recommended if you want the most finished hand-authored capsule.</p>
+        </article>
+      </section>
+
+      <h2>Stitch-Generated Option 2 Variants</h2>
+      <section class="grid" aria-label="Stitch-generated option 2 variants">
+        <article class="option">
+          <div class="option-head"><h3>S1: Stitch Option 01</h3><span class="tag">generated</span></div>
+          <a class="stitch-preview" href="stitch-option-02-variants/option-01.png"><img src="stitch-option-02-variants/option-01.png" alt="Stitch option 01 screenshot" loading="lazy" /></a>
+          <div class="links"><a href="stitch-option-02-variants/option-01.html">HTML</a><a href="stitch-option-02-variants/option-01-notes.md">Notes</a></div>
+        </article>
+        <article class="option">
+          <div class="option-head"><h3>S2: Stitch Option 02</h3><span class="tag">generated</span></div>
+          <a class="stitch-preview" href="stitch-option-02-variants/option-02.png"><img src="stitch-option-02-variants/option-02.png" alt="Stitch option 02 screenshot" loading="lazy" /></a>
+          <div class="links"><a href="stitch-option-02-variants/option-02.html">HTML</a><a href="stitch-option-02-variants/option-02-notes.md">Notes</a></div>
+        </article>
+        <article class="option">
+          <div class="option-head"><h3>S3: Stitch Option 03</h3><span class="tag">generated</span></div>
+          <a class="stitch-preview" href="stitch-option-02-variants/option-03.png"><img src="stitch-option-02-variants/option-03.png" alt="Stitch option 03 screenshot" loading="lazy" /></a>
+          <div class="links"><a href="stitch-option-02-variants/option-03.html">HTML</a><a href="stitch-option-02-variants/option-03-notes.md">Notes</a></div>
+        </article>
+        <article class="option">
+          <div class="option-head"><h3>S4: Stitch Option 04</h3><span class="tag">generated</span></div>
+          <a class="stitch-preview" href="stitch-option-02-variants/option-04.png"><img src="stitch-option-02-variants/option-04.png" alt="Stitch option 04 screenshot" loading="lazy" /></a>
+          <div class="links"><a href="stitch-option-02-variants/option-04.html">HTML</a><a href="stitch-option-02-variants/option-04-notes.md">Notes</a></div>
+        </article>
+        <article class="option">
+          <div class="option-head"><h3>S5: Stitch Option 05</h3><span class="tag">generated</span></div>
+          <a class="stitch-preview" href="stitch-option-02-variants/option-05.png"><img src="stitch-option-02-variants/option-05.png" alt="Stitch option 05 screenshot" loading="lazy" /></a>
+          <div class="links"><a href="stitch-option-02-variants/option-05.html">HTML</a><a href="stitch-option-02-variants/option-05-notes.md">Notes</a></div>
+        </article>
+      </section>
+
+      <footer>
+        Select one of 2A-2J or S1-S5, or describe a hybrid. Runtime implementation will start only after that decision is recorded.
+      </footer>
+    </main>
+  </body>
+</html>
