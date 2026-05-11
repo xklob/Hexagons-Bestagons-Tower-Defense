@@ -263,11 +263,21 @@ export function drawCombatEffect(
     return;
   }
 
+  const center = toScreen(effect.position, layout);
+
+  if (effect.effectType === "projectileImpact") {
+    const radius = effect.radius * layout.scale * (0.5 + effect.progressRatio * 0.5);
+
+    graphics
+      .circle(center.x, center.y, Math.max(3, radius))
+      .stroke({ color: COLORS.projectile, alpha: 0.18 + alpha * 0.44, width: Math.max(1, layout.scale * 1.5) });
+    return;
+  }
+
   if (effect.effectType !== "explosion") {
     return;
   }
 
-  const center = toScreen(effect.position, layout);
   const radius = effect.radius * layout.scale * (0.35 + effect.progressRatio * 0.65);
 
   graphics

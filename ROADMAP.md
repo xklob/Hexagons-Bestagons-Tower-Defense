@@ -6,7 +6,7 @@
 
 EDHB is intended to become the deterministic simulation foundation for a feature-complete, polished, playable 2D hex tower-defense game in the browser on desktop and mobile. In its mature form, it should let designers and developers add towers, enemies, waves, status effects, upgrades, pathing rules, and UI surfaces without making the core rules unpredictable.
 
-The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. Pixi.js is the first battlefield renderer, and the command shell is DOM-based, but the simulation must stay command-driven and ordered so UI, audio, and debug tools respond to snapshots instead of owning game rules.
+The product should be worth choosing because the simulation is inspectable, replayable, and decoupled from rendering. Pixi.js is the first battlefield renderer, the command shell is DOM-based, and the first combat-audio pass is snapshot-driven, but the simulation must stay command-driven and ordered so UI, audio, and debug tools respond to snapshots instead of owning game rules.
 
 ## 2. Intended Users and End State
 
@@ -25,7 +25,7 @@ The product should be worth choosing because the simulation is inspectable, repl
 
 ## 4. Current Phase
 
-EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial campaign progression, initial tower-diversity, buildable-wall, initial enemy-diversity, basic tower-upgrades, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, campaign level progression, pathfinding, projectile, laser, missile, boost, wall conversion, shield, damage, economy, authored mixed-wave progression, upgrade balance, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
+EDHB is in the simulation foundation plus generated-map, custom-authored-map, initial campaign progression, initial tower-diversity, buildable-wall, initial enemy-diversity, basic tower-upgrades, procedural combat-audio feedback, and hybrid browser frontend phase. The current goal is to harden the backend loop, map generation, authored map validation, campaign level progression, pathfinding, projectile, laser, missile, boost, wall conversion, shield, damage, economy, authored mixed-wave progression, upgrade balance, audio-trigger snapshots, and snapshot contracts while growing the Pixi battlefield plus DOM command shell into a playable, polished desktop and mobile experience without letting frontend code own game rules.
 
 ## 5. Near-Term Priorities
 
@@ -39,7 +39,7 @@ EDHB is in the simulation foundation plus generated-map, custom-authored-map, in
 
 ## 6. Later Opportunities
 
-- Feature-complete browser play loop, responsive desktop/mobile UX polish, richer animation, audio, and expanded VFX.
+- Feature-complete browser play loop, responsive desktop/mobile UX polish, richer animation, configurable or authored audio, and expanded VFX.
 - Replay viewer or simulation debugger.
 - Production-grade content authoring workflows beyond the current local-dev authored map editor and project JSON catalog.
 - Data-file scenario, wave, tower, enemy, and content formats.

@@ -143,6 +143,14 @@ test("start, pause, resume, and reset are observable active-run workflows", asyn
   await expect(page.locator("#build-tray button[data-action='pause']")).toHaveCount(0);
   await expect(page.locator("#build-tray button[data-action='reset']")).toHaveCount(0);
   await expect(page.locator("#detail-rail button[data-action='setup-mode']:visible")).toHaveCount(0);
+  await expect(page.locator('button[data-action="sound"]:visible').first()).toHaveAttribute("title", "Sound");
+
+  await clickAction(page, "sound");
+  await expect.poll(async () => (await readState(page)).soundMuted).toBe(true);
+  await expect(page.locator('button[data-action="sound"]:visible').first()).toHaveAttribute("title", "Muted");
+
+  await clickAction(page, "sound");
+  await expect.poll(async () => (await readState(page)).soundMuted).toBe(false);
 
   await clickAction(page, "pause");
   await expect.poll(async () => (await readState(page)).paused).toBe(true);

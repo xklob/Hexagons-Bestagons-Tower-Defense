@@ -370,6 +370,40 @@
   border-radius: 50%;
 }
 
+.icon-sound::before {
+  position: absolute;
+  top: 6px;
+  left: 1px;
+  width: 5px;
+  height: 6px;
+  content: "";
+  background: currentColor;
+  box-shadow: 5px -3px 0 -1px currentColor, 5px 3px 0 -1px currentColor;
+}
+
+.icon-sound::after {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  width: 7px;
+  height: 10px;
+  content: "";
+  border: 2px solid currentColor;
+  border-left: 0;
+  border-radius: 0 12px 12px 0;
+}
+
+.top-action-button.is-active .icon-sound::after {
+  top: 8px;
+  right: 0;
+  width: 17px;
+  height: 2px;
+  border: 0;
+  border-radius: 0;
+  background: currentColor;
+  transform: rotate(-40deg);
+}
+
 .resource-strip {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

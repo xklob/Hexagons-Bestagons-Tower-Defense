@@ -36,11 +36,13 @@ describe("command shell DOM routes", () => {
     }));
 
     click("button[data-action='reset']");
+    click("button[data-action='sound']");
     click("button[data-action='tower'][data-tower-type='laser']");
     click("button[data-action='section'][data-section='build']");
     click("button[data-action='build']");
 
     expect(callbacks.resetRun).toHaveBeenCalledTimes(1);
+    expect(callbacks.toggleSound).toHaveBeenCalledTimes(1);
     expect(callbacks.chooseTowerType).toHaveBeenCalledWith("laser");
     expect(callbacks.buildSelectedTower).toHaveBeenCalledTimes(1);
     expect(document.querySelector("button[data-action='setup-mode']")).toBeNull();
@@ -412,6 +414,7 @@ describe("command shell DOM routes", () => {
         "reset",
         "section",
         "sell",
+        "sound",
         "target-mode",
         "tower",
         "upgrade"
@@ -440,6 +443,7 @@ function mountCommandShellDom(): HTMLElement {
 function createCallbacks(): CommandShellCallbacks {
   return {
     togglePause: vi.fn(),
+    toggleSound: vi.fn(),
     resetRun: vi.fn(),
     retryRun: vi.fn(),
     startNextCampaignLevel: vi.fn(),
@@ -488,6 +492,7 @@ function makeRenderState(
   return {
     snapshot,
     paused: false,
+    soundMuted: false,
     selectedTile,
     selectedTower,
     placedTower,

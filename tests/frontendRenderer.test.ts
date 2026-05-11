@@ -245,6 +245,7 @@ describe("board renderer", () => {
     drawEnemyBars(graphics as never, makeEnemy("shielded", { baseShieldHp: 5, baseShieldMax: 10, bonusShieldHp: 3, bonusShieldMax: 6 }), center, 12, layout);
     drawEnemyBars(graphics as never, makeEnemy("drone", { hp: -5, maxHp: 0 }), center, 12, layout);
     drawCombatEffect(graphics as never, { id: "laser-effect", effectType: "laser", sourceTowerId: "tower", start: { x: 0, y: 0 }, end: { x: 10, y: 20 }, width: 3, progressRatio: 0.25 }, layout);
+    drawCombatEffect(graphics as never, { id: "impact-effect", effectType: "projectileImpact", sourceTowerId: "tower", position: { x: 1, y: 2 }, radius: 5, progressRatio: 0.4 }, layout);
     drawCombatEffect(graphics as never, { id: "explosion-effect", effectType: "explosion", sourceTowerId: "tower", position: { x: 1, y: 2 }, radius: 12, progressRatio: 0.8 }, layout);
 
     expect(graphics.calls.map((call) => call.name)).toEqual(
@@ -570,6 +571,14 @@ function buildBusySnapshot(): RunSnapshot {
         end: { x: 20, y: 10 },
         width: 2,
         progressRatio: 0.4
+      },
+      {
+        id: "impact-effect",
+        effectType: "projectileImpact",
+        sourceTowerId: "tower-basic",
+        position: { x: 3, y: 6 },
+        radius: 5,
+        progressRatio: 0.1
       },
       {
         id: "explosion-effect",

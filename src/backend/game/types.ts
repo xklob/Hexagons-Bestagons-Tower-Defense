@@ -20,6 +20,8 @@ export type {
   ExplosionCombatEffectState,
   LaserCombatEffectSnapshot,
   LaserCombatEffectState,
+  ProjectileImpactCombatEffectSnapshot,
+  ProjectileImpactCombatEffectState,
   ShieldBreakCombatEffectSnapshot,
   ShieldBreakCombatEffectState,
   ShieldBreakKind

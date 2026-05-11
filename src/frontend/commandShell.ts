@@ -128,6 +128,11 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       return;
     }
 
+    if (action === "sound") {
+      this.callbacks.toggleSound();
+      return;
+    }
+
     if (action === "reset") {
       this.hideEndRunOverlay();
       this.callbacks.resetRun();
@@ -306,6 +311,13 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
           "icon-pause",
           viewModel.status.pauseEnabled,
           viewModel.status.pausedLabel === "Resume"
+        ),
+        createIconButton(
+          viewModel.status.soundLabel,
+          "sound",
+          "icon-sound",
+          true,
+          viewModel.status.soundMuted
         ),
         createIconButton("Reset", "reset", "icon-reset", true)
       ])
