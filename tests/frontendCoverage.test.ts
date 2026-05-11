@@ -616,7 +616,7 @@ describe("frontend test bridge", () => {
   it("registers only when the explicit query flag is present", () => {
     const snapshot = new RunController().getSnapshot();
     const app = {
-      readTestState: vi.fn(() => ({ snapshot, paused: false, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(snapshot) })),
+      readTestState: vi.fn(() => ({ snapshot, paused: false, gameSpeed: 1, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(snapshot) })),
       getTestTileScreenPoint: vi.fn(() => ({ x: 10, y: 20 }))
     };
 
@@ -634,7 +634,7 @@ describe("frontend test bridge", () => {
   it("returns cloned state so page scripts cannot mutate the live test snapshot", () => {
     const snapshot = new RunController().getSnapshot();
     const app = {
-      readTestState: vi.fn(() => ({ snapshot, paused: false, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(snapshot) })),
+      readTestState: vi.fn(() => ({ snapshot, paused: false, gameSpeed: 1, selectedTileId: null, latestNotice: "Ready", setup: new SetupController().getViewState(snapshot) })),
       getTestTileScreenPoint: vi.fn(() => ({ x: 10, y: 20 }))
     };
 
@@ -793,6 +793,7 @@ function makeCommandShellRenderState(snapshot: RunSnapshot): CommandShellRenderS
   return {
     snapshot,
     paused: false,
+    gameSpeed: 1,
     soundMuted: false,
     selectedTile: undefined,
     selectedTower: snapshot.towerCatalog[0],

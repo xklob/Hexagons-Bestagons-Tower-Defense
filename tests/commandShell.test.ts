@@ -37,15 +37,36 @@ describe("command shell DOM routes", () => {
 
     click("button[data-action='reset']");
     click("button[data-action='sound']");
+    click("button[data-action='speed'][data-speed='2']");
     click("button[data-action='tower'][data-tower-type='laser']");
     click("button[data-action='section'][data-section='build']");
     click("button[data-action='build']");
 
     expect(callbacks.resetRun).toHaveBeenCalledTimes(1);
     expect(callbacks.toggleSound).toHaveBeenCalledTimes(1);
+    expect(callbacks.chooseGameSpeed).toHaveBeenCalledWith(2);
     expect(callbacks.chooseTowerType).toHaveBeenCalledWith("laser");
     expect(callbacks.buildSelectedTower).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("button[data-action='speed'][data-speed='1']")?.classList.contains("is-active")).toBe(true);
     expect(document.querySelector("button[data-action='setup-mode']")).toBeNull();
+
+    shell.destroy();
+  });
+
+  it("renders tower cards with level-one tower drawings", () => {
+    const root = mountCommandShellDom();
+    const callbacks = createCallbacks();
+    const shell = new CommandShell(root, callbacks);
+    const controller = new RunController();
+
+    shell.render(makeRenderState(controller, null, "basic"));
+
+    expect(document.querySelectorAll(".tower-card svg.tower-glyph")).toHaveLength(5);
+    expect(document.querySelector(".tower-glyph.basic .tower-glyph-level-node")).not.toBeNull();
+    expect(document.querySelector(".tower-glyph.laser .tower-glyph-fang")).not.toBeNull();
+    expect(document.querySelector(".tower-glyph.missile .tower-glyph-corner-shield")).not.toBeNull();
+    expect(document.querySelector(".tower-glyph.boost .tower-glyph-corner-shield")).not.toBeNull();
+    expect(document.querySelector(".tower-glyph.wall .tower-glyph-wall-mark")).not.toBeNull();
 
     shell.destroy();
   });
@@ -370,6 +391,7 @@ describe("command shell DOM routes", () => {
     shell.render(makeRenderState(controller, null, "basic"));
     root.click();
     clickLoose(root, "section", { section: "bad" });
+    clickLoose(root, "speed", { speed: "bad" });
     clickLoose(root, "tower", { towerType: "bad" });
     clickLoose(root, "target-mode", { targetMode: "bad" });
     clickLoose(root, "unknown");
@@ -415,6 +437,7 @@ describe("command shell DOM routes", () => {
         "section",
         "sell",
         "sound",
+        "speed",
         "target-mode",
         "tower",
         "upgrade"
@@ -443,6 +466,7 @@ function mountCommandShellDom(): HTMLElement {
 function createCallbacks(): CommandShellCallbacks {
   return {
     togglePause: vi.fn(),
+    chooseGameSpeed: vi.fn(),
     toggleSound: vi.fn(),
     resetRun: vi.fn(),
     retryRun: vi.fn(),
@@ -492,6 +516,7 @@ function makeRenderState(
   return {
     snapshot,
     paused: false,
+    gameSpeed: 1,
     soundMuted: false,
     selectedTile,
     selectedTower,

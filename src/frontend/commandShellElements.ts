@@ -6,6 +6,8 @@
  */
 
 import type { MapShape, RegularTowerTypeId, TowerTargetMode, TowerTypeId } from "../index.js";
+import { GAME_SPEED_MULTIPLIERS, isGameSpeedMultiplier, type GameSpeedMultiplier } from "./gameSpeed.js";
+import { createTowerGlyph } from "./towerGlyph.js";
 import type {
   CommandShellSection,
   CommandShellStat,
@@ -92,10 +94,28 @@ export function createTowerCard(tower: CommandShellTowerCard, className: string)
   const classes = `${className}${tower.selected ? " is-selected" : ""}${tower.canAfford ? "" : " is-disabled"}`;
 
   return createButton(classes, tower.label, "tower", true, false, { towerType: tower.towerType }, [
-    element("span", `tower-glyph ${tower.towerType}`),
+    createTowerGlyph(tower),
     createText("strong", tower.label),
     createText("em", tower.cost)
   ]);
+}
+
+/** Creates the top-rail segmented speed selector. */
+export function createSpeedControl(activeSpeed: GameSpeedMultiplier): HTMLElement {
+  const group = element(
+    "div",
+    "speed-control",
+    GAME_SPEED_MULTIPLIERS.map((speed) => {
+      const button = createButton(speed === activeSpeed ? "is-active" : "", `${speed}x`, "speed", true, false, { speed: String(speed) });
+
+      button.setAttribute("aria-pressed", String(speed === activeSpeed));
+      return button;
+    })
+  );
+
+  group.setAttribute("aria-label", "Game speed");
+  group.setAttribute("role", "group");
+  return group;
 }
 
 export function createStatusGrid(viewModel: CommandShellViewModel): HTMLElement {
@@ -195,6 +215,12 @@ export function parseEditorTool(value: string | undefined): EditorTool | null {
 
 export function parseTowerType(value: string | undefined): TowerTypeId | null {
   return value === "basic" || value === "laser" || value === "missile" || value === "boost" || value === "wall" ? value : null;
+}
+
+export function parseGameSpeed(value: string | undefined): GameSpeedMultiplier | null {
+  const speed = Number(value);
+
+  return isGameSpeedMultiplier(speed) ? speed : null;
 }
 
 export function parseRegularTowerType(value: string | undefined): RegularTowerTypeId | null {

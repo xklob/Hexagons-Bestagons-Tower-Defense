@@ -21,6 +21,7 @@ import {
   createResource,
   createSectionTabs,
   createSelectedSection,
+  createSpeedControl,
   createStatsGrid,
   createStatusChip,
   createStatusGrid,
@@ -31,6 +32,7 @@ import {
   element,
   parseRegularTowerType,
   parseSection,
+  parseGameSpeed,
   parseTargetMode,
   parseTowerType
 } from "./commandShellElements.js";
@@ -125,6 +127,16 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
 
     if (action === "pause") {
       this.callbacks.togglePause();
+      return;
+    }
+
+    if (action === "speed") {
+      const speed = parseGameSpeed(button.dataset.speed);
+
+      if (speed) {
+        this.callbacks.chooseGameSpeed(speed);
+      }
+
       return;
     }
 
@@ -305,6 +317,7 @@ export class CommandShell implements Renderer<CommandShellRenderState> {
       createBrandLockup(),
       element("div", "top-actions", [
         createStatusChip("Status", viewModel.status.runStatus),
+        createSpeedControl(viewModel.status.gameSpeed),
         createIconButton(
           viewModel.status.pausedLabel,
           "pause",

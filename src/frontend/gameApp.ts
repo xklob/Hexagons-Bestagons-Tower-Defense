@@ -24,6 +24,7 @@ import { MAX_FRAME_CATCHUP_SECONDS } from "./constants.js";
 import { getCanvasPoint } from "./dom.js";
 import { FrontendAudioController } from "./audioController.js";
 import { formatNotice } from "./commandShellFormatters.js";
+import type { GameSpeedMultiplier } from "./gameSpeed.js";
 import { CampaignController } from "./campaignController.js";
 import { CampaignMapEditorActions } from "./campaignMapEditorActions.js";
 import { GameplayCommandActions } from "./gameplayCommandActions.js";
@@ -66,6 +67,7 @@ export class FrontendGameApp {
   private activeRunSource: ActiveRunSource = "setup";
   private selectedTileId: TileId | null = null;
   private paused = false;
+  private gameSpeed: GameSpeedMultiplier = 1;
   private accumulator = 0;
   private latestNotice = "Ready";
   private latestLayout!: BoardLayout;
@@ -98,6 +100,7 @@ export class FrontendGameApp {
     this.boardRenderer = new BoardRenderer(app.stage, app.screen);
     this.commandShell = new CommandShell(shellRoot, {
       togglePause: () => this.togglePause(),
+      chooseGameSpeed: (speed) => this.chooseGameSpeed(speed),
       toggleSound: () => this.toggleSound(),
       resetRun: () => this.resetRun(),
       retryRun: () => this.retryRun(),
@@ -189,6 +192,7 @@ export class FrontendGameApp {
     return {
       snapshot: this.snapshot,
       paused: this.paused,
+      gameSpeed: this.gameSpeed,
       soundMuted: this.audioController.isMuted(),
       screen: this.activeScreen,
       selectedTileId: this.selectedTileId,
@@ -237,6 +241,7 @@ export class FrontendGameApp {
     const renderState = {
       snapshot: this.snapshot,
       paused: this.paused,
+      gameSpeed: this.gameSpeed,
       soundMuted: this.audioController.isMuted(),
       selectedTile,
       selectedTower,
@@ -316,7 +321,8 @@ export class FrontendGameApp {
       return;
     }
 
-    this.accumulator = Math.min(this.accumulator + deltaMS / 1000, MAX_FRAME_CATCHUP_SECONDS);
+    const clampedFrameSeconds = Math.min(deltaMS / 1000, MAX_FRAME_CATCHUP_SECONDS);
+    this.accumulator += clampedFrameSeconds * this.gameSpeed;
 
     while (this.accumulator >= FIXED_DT) {
       this.controller.tick(FIXED_DT);
@@ -450,6 +456,11 @@ export class FrontendGameApp {
     }
 
     this.paused = !this.paused;
+    this.render();
+  }
+
+  private chooseGameSpeed(speed: GameSpeedMultiplier): void {
+    this.gameSpeed = speed;
     this.render();
   }
 
