@@ -166,6 +166,7 @@ import {
   drawEnemyBody,
   drawSupportAura
 } from "../src/frontend/boardRenderer.js";
+import { drawProjectile } from "../src/frontend/projectileRenderer.js";
 import {
   drawTowerBody,
   drawTowerGhost,
@@ -250,6 +251,62 @@ describe("board renderer", () => {
     expect(graphics.calls.map((call) => call.name)).toEqual(
       expect.arrayContaining(["poly", "roundRect", "circle", "moveTo", "lineTo", "rect", "stroke", "fill"])
     );
+  });
+
+  it("draws Basic bullets as smaller dots and Missile projectiles as a capsule glyph", () => {
+    const layout = { offsetX: 0, offsetY: 0, scale: 1, tileRadius: 28 };
+    const basicGraphics = new pixi.FakeGraphics();
+    const missileGraphics = new pixi.FakeGraphics();
+
+    drawProjectile(
+      basicGraphics as never,
+      makeProjectileSnapshot("bullet", { radius: 9, previousPosition: { x: 0, y: 0 }, position: { x: 9, y: 0 }, velocity: { x: 9, y: 0 } }),
+      layout
+    );
+    drawProjectile(
+      missileGraphics as never,
+      makeProjectileSnapshot("missile", { radius: 6, previousPosition: { x: 0, y: 0 }, position: { x: 18, y: 0 }, velocity: { x: 18, y: 0 } }),
+      layout
+    );
+
+    expect(getCircleRadii(basicGraphics.calls)).toContain(3);
+    expect(getStrokeOptions(basicGraphics.calls)).toContainEqual(expect.objectContaining({ color: COLORS.projectile }));
+    expect(missileGraphics.calls.filter((call) => call.name === "poly")).toHaveLength(4);
+    expect(getCircleRadii(missileGraphics.calls).every((radius) => radius < 6)).toBe(true);
+    expect(getFillOptions(missileGraphics.calls)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ color: COLORS.threat }),
+        expect.objectContaining({ color: COLORS.projectile })
+      ])
+    );
+  });
+
+  it("keeps Missile glyph drawing stable for zero-length snapshot movement segments", () => {
+    const layout = { offsetX: 0, offsetY: 0, scale: 1, tileRadius: 28 };
+    const velocityFallbackGraphics = new pixi.FakeGraphics();
+    const defaultFallbackGraphics = new pixi.FakeGraphics();
+
+    drawProjectile(
+      velocityFallbackGraphics as never,
+      makeProjectileSnapshot("missile", {
+        previousPosition: { x: 5, y: 5 },
+        position: { x: 5, y: 5 },
+        velocity: { x: 0, y: 12 }
+      }),
+      layout
+    );
+    drawProjectile(
+      defaultFallbackGraphics as never,
+      makeProjectileSnapshot("missile", {
+        previousPosition: { x: 5, y: 5 },
+        position: { x: 5, y: 5 },
+        velocity: { x: 0, y: 0 }
+      }),
+      layout
+    );
+
+    expect(velocityFallbackGraphics.calls.filter((call) => call.name === "poly")).toHaveLength(4);
+    expect(defaultFallbackGraphics.calls.filter((call) => call.name === "poly")).toHaveLength(4);
   });
 
   it("draws tower bodies and ghosts at blocker scale", () => {
@@ -619,6 +676,32 @@ function maxVisualExtent(
   }
 
   return maxExtent;
+}
+
+/** Builds the minimal projectile snapshot fields needed by projectile drawing tests. */
+function makeProjectileSnapshot(
+  projectileType: RunSnapshot["projectiles"][number]["projectileType"],
+  overrides: Partial<RunSnapshot["projectiles"][number]> = {}
+): RunSnapshot["projectiles"][number] {
+  return {
+    id: `${projectileType}-projectile`,
+    projectileType,
+    targetEnemyId: projectileType === "missile" ? "enemy-target" : null,
+    previousPosition: { x: 0, y: 0 },
+    position: { x: 1, y: 0 },
+    velocity: { x: 1, y: 0 },
+    radius: projectileType === "missile" ? 6 : 4,
+    splashRadius: projectileType === "missile" ? 44 : null,
+    destroyed: false,
+    ...overrides
+  };
+}
+
+/** Extracts radii from fake Pixi circle calls. */
+function getCircleRadii(calls: Array<{ name: string; args: unknown[] }>): number[] {
+  return calls
+    .filter((call) => call.name === "circle")
+    .map((call) => call.args[2] as number);
 }
 
 function distanceFromCenter(x: number, y: number, center: { x: number; y: number }): number {

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aegis Tactical - Munitions Catalog</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary": "#003731",
+                      "on-primary-fixed": "#40000d",
+                      "tertiary-fixed-dim": "#3cddc7",
+                      "inverse-surface": "#dbe3ef",
+                      "on-surface": "#dbe3ef",
+                      "tertiary": "#3cddc7",
+                      "secondary-fixed": "#ffddb8",
+                      "error-container": "#93000a",
+                      "on-secondary-fixed": "#2a1700",
+                      "surface-container-high": "#232b33",
+                      "primary-fixed": "#ffdadb",
+                      "on-tertiary-container": "#00302a",
+                      "on-secondary-fixed-variant": "#653e00",
+                      "surface-bright": "#323a43",
+                      "secondary": "#ffb95f",
+                      "surface": "#0c141c",
+                      "secondary-container": "#ee9800",
+                      "tertiary-container": "#00a392",
+                      "primary-container": "#ff516a",
+                      "surface-container-highest": "#2e363e",
+                      "inverse-on-surface": "#29313a",
+                      "surface-variant": "#2e363e",
+                      "on-tertiary-fixed-variant": "#005047",
+                      "tertiary-fixed": "#62fae3",
+                      "on-tertiary-fixed": "#00201c",
+                      "secondary-fixed-dim": "#ffb95f",
+                      "on-background": "#dbe3ef",
+                      "background": "#0c141c",
+                      "inverse-primary": "#bc0b3b",
+                      "surface-container-lowest": "#070f17",
+                      "primary": "#ffb2b7",
+                      "surface-container-low": "#141c24",
+                      "on-primary-container": "#5b0017",
+                      "on-primary-fixed-variant": "#92002a",
+                      "on-primary": "#67001b",
+                      "primary-fixed-dim": "#ffb2b7",
+                      "outline-variant": "#5b4041",
+                      "on-secondary-container": "#5b3800",
+                      "on-surface-variant": "#e3bdbf",
+                      "surface-tint": "#ffb2b7",
+                      "outline": "#aa888a",
+                      "surface-dim": "#0c141c",
+                      "on-error": "#690005",
+                      "surface-container": "#182029",
+                      "on-secondary": "#472a00",
+                      "on-error-container": "#ffdad6",
+                      "error": "#ffb4ab",
+                      "board-bg": "#0c141c",
+                      "panel-bg": "#141c24",
+                      "panel-border": "#2e363e",
+                      "threat-red": "#f43f5e",
+                      "exhaust-amber": "#f59e0b",
+                      "sensor-teal": "#2dd4bf"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "margin": "24px",
+                      "gutter": "16px",
+                      "container-max": "1440px",
+                      "unit": "4px"
+              },
+              "fontFamily": {
+                      "headline-lg-mobile": [
+                              "Inter"
+                      ],
+                      "body-base": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "JetBrains Mono"
+                      ],
+                      "data-mono": [
+                              "JetBrains Mono"
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg-mobile": [
+                              "28px",
+                              {
+                                      "lineHeight": "36px",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-base": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "display-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.1em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "data-mono": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+    </script>
+<style>
+        /* Custom Hex Grid Background Pattern */
+        .hex-grid-bg {
+            background-color: #0c141c;
+            background-image:
+                linear-gradient(30deg, #141c24 12%, transparent 12.5%, transparent 87%, #141c24 87.5%, #141c24),
+                linear-gradient(150deg, #141c24 12%, transparent 12.5%, transparent 87%, #141c24 87.5%, #141c24),
+                linear-gradient(30deg, #141c24 12%, transparent 12.5%, transparent 87%, #141c24 87.5%, #141c24),
+                linear-gradient(150deg, #141c24 12%, transparent 12.5%, transparent 87%, #141c24 87.5%, #141c24),
+                linear-gradient(60deg, #182029 25%, transparent 25.5%, transparent 75%, #182029 75%, #182029),
+                linear-gradient(60deg, #182029 25%, transparent 25.5%, transparent 75%, #182029 75%, #182029);
+            background-size: 80px 140px;
+            background-position: 0 0, 0 0, 40px 70px, 40px 70px, 0 0, 40px 70px;
+        }
+
+        .diagonal-move {
+            transform: rotate(-45deg);
+        }
+    </style>
+</head>
+<body class="bg-board-bg text-on-surface h-screen w-full overflow-hidden flex flex-col font-body-base text-body-base">
+<!-- TopAppBar -->
+<header class="bg-surface dark:bg-surface border-b border-outline-variant fixed top-0 w-full flex justify-between items-center px-margin py-2 z-50">
+<div class="font-label-caps text-label-caps tracking-widest text-primary font-bold">
+            Aegis Tactical
+        </div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-primary transition-colors scale-95 active:opacity-80">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors scale-95 active:opacity-80">
+<span class="material-symbols-outlined">help</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors scale-95 active:opacity-80">
+<span class="material-symbols-outlined">query_stats</span>
+</button>
+</div>
+</header>
+<div class="flex flex-1 pt-[56px] w-full h-full">
+<!-- High-Density Sidebar -->
+<nav class="bg-surface-container-low dark:bg-surface-container-low hidden md:flex flex-col h-full w-80 border-r border-outline-variant fixed left-0 z-40 top-[56px] overflow-y-auto">
+<div class="p-6 border-b border-outline-variant">
+<h2 class="font-headline-md text-headline-md text-primary mb-1">Munition Data</h2>
+<p class="font-data-mono text-data-mono text-on-surface-variant text-xs uppercase">Var-5 Selected</p>
+</div>
+<div class="flex flex-col p-6 w-full flex-1 gap-6">
+<div class="border border-sensor-teal bg-panel-bg p-4 relative">
+<div class="absolute -top-3 left-4 bg-surface-container-low px-2 font-data-mono text-[10px] text-sensor-teal uppercase">Telemetry</div>
+<div class="space-y-3 font-data-mono text-xs">
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">VELOCITY</span>
+<span class="text-on-surface">Mach 3.2</span>
+</div>
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">ALTITUDE</span>
+<span class="text-on-surface">45,000 ft</span>
+</div>
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">HEADING</span>
+<span class="text-on-surface">240° SW</span>
+</div>
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">TIME TO IMPACT</span>
+<span class="text-threat-red animate-pulse">00:42s</span>
+</div>
+</div>
+</div>
+<div class="border border-panel-border bg-panel-bg p-4 relative">
+<div class="absolute -top-3 left-4 bg-surface-container-low px-2 font-data-mono text-[10px] text-on-surface-variant uppercase">Specs</div>
+<div class="space-y-3 font-data-mono text-xs">
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">MASS</span>
+<span class="text-on-surface">450 kg</span>
+</div>
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">WARHEAD</span>
+<span class="text-on-surface">Kinetic</span>
+</div>
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">PROPULSION</span>
+<span class="text-on-surface">Solid Fuel</span>
+</div>
+<div class="flex justify-between border-b border-panel-border pb-1">
+<span class="text-on-surface-variant">GUIDANCE</span>
+<span class="text-sensor-teal">Active Radar</span>
+</div>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Area - The Tactical Board -->
+<main class="flex-1 md:ml-80 relative overflow-hidden hex-grid-bg flex flex-col items-center justify-center p-4">
+<!-- HUD Overlay Header -->
+<div class="absolute top-margin left-margin z-30">
+<div class="bg-panel-bg border border-panel-border px-4 py-2 flex items-center gap-2">
+<span class="w-2 h-2 bg-threat-red rounded-none animate-pulse"></span>
+<span class="font-label-caps text-label-caps text-threat-red">HOSTILE MUNITIONS DETECTED</span>
+</div>
+</div>
+<div class="absolute top-margin right-margin z-30">
+<div class="bg-panel-bg border border-panel-border px-4 py-2">
+<span class="font-data-mono text-data-mono text-sensor-teal">GRID: 34-X-99</span>
+</div>
+</div>
+<!-- Munitions Cards Grid Container -->
+<div class="grid grid-cols-2 md:grid-cols-3 gap-6 max-w-container-max z-20">
+<!-- Variant 1: Soft Capsule -->
+<div class="bg-panel-bg border border-panel-border w-[180px] h-[180px] flex flex-col items-center p-4 relative group hover:border-threat-red transition-colors duration-200">
+<div class="absolute top-0 right-0 bg-panel-border text-on-surface-variant font-label-caps text-[10px] px-2 py-1 leading-none">VAR-1</div>
+<div class="flex-1 w-full flex items-center justify-center relative">
+<!-- Exhaust Trail -->
+<svg class="absolute bottom-4 right-4 opacity-60" height="40" viewbox="0 0 40 40" width="40">
+<line stroke="#f59e0b" stroke-dasharray="4 2" stroke-width="2" x1="0" x2="20" y1="0" y2="20"></line>
+</svg>
+<!-- Missile Vector -->
+<div class="relative diagonal-move">
+<!-- Soft Capsule Body -->
+<svg height="60" viewbox="0 0 30 60" width="30">
+<rect fill="#f43f5e" height="40" rx="10" width="20" x="5" y="10"></rect>
+<!-- Tiny nub fins -->
+<path d="M5,40 L0,45 L5,45 Z" fill="#0c141c" stroke="#f43f5e" stroke-width="1"></path>
+<path d="M25,40 L30,45 L25,45 Z" fill="#0c141c" stroke="#f43f5e" stroke-width="1"></path>
+<circle cx="15" cy="15" fill="#2dd4bf" r="2"></circle>
+</svg>
+</div>
+</div>
+<div class="w-full border-t border-panel-border pt-3 text-center">
+<p class="font-data-mono text-xs text-on-surface-variant uppercase">Soft Capsule</p>
+</div>
+</div>
+<!-- Variant 2: Pointed Nose -->
+<div class="bg-panel-bg border border-panel-border w-[180px] h-[180px] flex flex-col items-center p-4 relative group hover:border-threat-red transition-colors duration-200">
+<div class="absolute top-0 right-0 bg-panel-border text-on-surface-variant font-label-caps text-[10px] px-2 py-1 leading-none">VAR-2</div>
+<div class="flex-1 w-full flex items-center justify-center relative">
+<!-- Exhaust Trail -->
+<svg class="absolute bottom-4 right-4 opacity-60" height="40" viewbox="0 0 40 40" width="40">
+<line stroke="#f59e0b" stroke-dasharray="4 2" stroke-width="2" x1="0" x2="20" y1="0" y2="20"></line>
+</svg>
+<!-- Missile Vector -->
+<div class="relative diagonal-move">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<!-- Pointed nose body -->
+<path d="M15,5 L5,20 L5,45 L25,45 L25,20 Z" fill="#f43f5e"></path>
+<!-- Standard Stabilizers -->
+<path d="M5,35 L-2,45 L5,45 Z" fill="#0c141c" stroke="#f43f5e" stroke-width="1"></path>
+<path d="M25,35 L32,45 L25,45 Z" fill="#0c141c" stroke="#f43f5e" stroke-width="1"></path>
+<rect fill="#2dd4bf" height="2" width="6" x="12" y="25"></rect>
+</svg>
+</div>
+</div>
+<div class="w-full border-t border-panel-border pt-3 text-center">
+<p class="font-data-mono text-xs text-on-surface-variant uppercase">Pointed Nose</p>
+</div>
+</div>
+<!-- Variant 3: Split Rear Fins -->
+<div class="bg-panel-bg border border-panel-border w-[180px] h-[180px] flex flex-col items-center p-4 relative group hover:border-threat-red transition-colors duration-200">
+<div class="absolute top-0 right-0 bg-panel-border text-on-surface-variant font-label-caps text-[10px] px-2 py-1 leading-none">VAR-3</div>
+<div class="flex-1 w-full flex items-center justify-center relative">
+<!-- Exhaust Trail -->
+<svg class="absolute bottom-4 right-4 opacity-60" height="40" viewbox="0 0 40 40" width="40">
+<line stroke="#f59e0b" stroke-dasharray="4 2" stroke-width="2" x1="0" x2="20" y1="0" y2="20"></line>
+</svg>
+<!-- Missile Vector -->
+<div class="relative diagonal-move">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<!-- Body -->
+<rect fill="#f43f5e" height="35" rx="2" width="14" x="8" y="10"></rect>
+<path d="M15,5 L8,10 L22,10 Z" fill="#f43f5e"></path>
+<!-- Forked tail fins -->
+<path d="M8,40 L2,55 L8,45 Z" fill="#0c141c" stroke="#f43f5e" stroke-width="1"></path>
+<path d="M22,40 L28,55 L22,45 Z" fill="#0c141c" stroke="#f43f5e" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<div class="w-full border-t border-panel-border pt-3 text-center">
+<p class="font-data-mono text-xs text-on-surface-variant uppercase">Split Fins</p>
+</div>
+</div>
+<!-- Variant 4: Armored Panels -->
+<div class="bg-panel-bg border border-panel-border w-[180px] h-[180px] flex flex-col items-center p-4 relative group hover:border-threat-red transition-colors duration-200">
+<div class="absolute top-0 right-0 bg-panel-border text-on-surface-variant font-label-caps text-[10px] px-2 py-1 leading-none">VAR-4</div>
+<div class="flex-1 w-full flex items-center justify-center relative">
+<!-- Exhaust Trail -->
+<svg class="absolute bottom-4 right-4 opacity-60" height="40" viewbox="0 0 40 40" width="40">
+<line stroke="#f59e0b" stroke-dasharray="4 2" stroke-width="2" x1="0" x2="20" y1="0" y2="20"></line>
+</svg>
+<!-- Missile Vector -->
+<div class="relative diagonal-move">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<!-- Wider Armored Body -->
+<rect fill="#f43f5e" height="40" rx="3" width="22" x="4" y="10"></rect>
+<!-- Plating details -->
+<line stroke="#0c141c" stroke-width="1" x1="4" x2="26" y1="20" y2="20"></line>
+<line stroke="#0c141c" stroke-width="1" x1="4" x2="26" y1="30" y2="30"></line>
+<line stroke="#0c141c" stroke-width="1" x1="4" x2="26" y1="40" y2="40"></line>
+<circle cx="15" cy="15" fill="#2dd4bf" r="1.5"></circle>
+</svg>
+</div>
+</div>
+<div class="w-full border-t border-panel-border pt-3 text-center">
+<p class="font-data-mono text-xs text-on-surface-variant uppercase">Armored</p>
+</div>
+</div>
+<!-- Variant 5: Sensor-Heavy -->
+<div class="bg-panel-bg border border-sensor-teal w-[180px] h-[180px] flex flex-col items-center p-4 relative group">
+<div class="absolute top-0 right-0 bg-sensor-teal text-background font-label-caps text-[10px] px-2 py-1 leading-none">VAR-5</div>
+<div class="flex-1 w-full flex items-center justify-center relative">
+<!-- Guidance Sensor Overlay -->
+<svg class="absolute inset-0 w-full h-full opacity-30" viewbox="0 0 100 100">
+<circle cx="50" cy="50" fill="none" r="35" stroke="#2dd4bf" stroke-dasharray="4 4" stroke-width="1"></circle>
+</svg>
+<!-- Exhaust Trail -->
+<svg class="absolute bottom-4 right-4 opacity-80" height="40" viewbox="0 0 40 40" width="40">
+<line stroke="#f59e0b" stroke-dasharray="4 2" stroke-width="3" x1="0" x2="20" y1="0" y2="20"></line>
+</svg>
+<!-- Missile Vector -->
+<div class="relative diagonal-move">
+<svg height="60" viewbox="0 0 30 60" width="30">
+<!-- Body -->
+<path d="M10,15 L10,45 L20,45 L20,15 Z" fill="#f43f5e"></path>
+<!-- Bright teal guidance lens nose -->
+<path d="M15,5 L10,15 L20,15 Z" fill="#2dd4bf"></path>
+<!-- Glowing markings -->
+<rect fill="#2dd4bf" height="15" width="4" x="13" y="20"></rect>
+<!-- Small fins -->
+<path d="M10,38 L5,45 L10,45 Z" fill="#0c141c" stroke="#2dd4bf" stroke-width="1"></path>
+<path d="M20,38 L25,45 L20,45 Z" fill="#0c141c" stroke="#2dd4bf" stroke-width="1"></path>
+</svg>
+</div>
+</div>
+<div class="w-full border-t border-sensor-teal/50 pt-3 text-center flex flex-col items-center">
+<p class="font-data-mono text-xs text-sensor-teal font-bold uppercase">Sensor-Heavy</p>
+</div>
+</div>
+</div>
+<!-- Contextual HUD Element - Input Terminal -->
+<div class="absolute bottom-margin left-margin z-30">
+<div class="bg-panel-bg border border-panel-border px-3 py-2 flex items-center min-w-[200px]">
+<span class="font-data-mono text-sensor-teal mr-2">&gt;</span>
+<span class="font-data-mono text-on-surface">ANALYZE_MUNITION</span>
+<span class="w-2 h-4 bg-on-surface animate-pulse ml-1"></span>
+</div>
+</div>
+</main>
+</div>
+<!-- BottomNavBar -->
+<nav class="bg-surface-container-lowest dark:bg-surface-container-lowest border-t border-outline-variant fixed bottom-0 w-full z-50 md:hidden flex justify-around items-center pb-safe">
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-none border-t-2 border-secondary p-2 active:scale-95 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined font-label-caps text-label-caps">grid_view</span>
+<span class="font-label-caps text-label-caps mt-1 text-[10px]">Tactical</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:bg-surface-variant active:scale-95 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined font-label-caps text-label-caps">add_moderator</span>
+<span class="font-label-caps text-label-caps mt-1 text-[10px]">Deploy</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:bg-surface-variant active:scale-95 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined font-label-caps text-label-caps">target</span>
+<span class="font-label-caps text-label-caps mt-1 text-[10px]">Strike</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant p-2 hover:bg-surface-variant active:scale-95 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined font-label-caps text-label-caps">analytics</span>
+<span class="font-label-caps text-label-caps mt-1 text-[10px]">Status</span>
+</a>
+</nav>
+</body></html>
