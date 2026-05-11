@@ -31,6 +31,7 @@ The player-visible result is clearer tower identity during combat: Basic bullets
 - [x] (2026-05-11 02:00Z) Runtime projectile rendering implemented in `src/frontend/projectileRenderer.ts` and wired through `src/frontend/boardRenderer.ts`; focused renderer tests and durable docs updated.
 - [x] (2026-05-11 02:05Z) Final coverage, coverage gates, validation, browser evidence, screenshot review, line-count review, and retrospective completed.
 - [x] (2026-05-11 02:24Z) User-requested follow-up changed the selected Missile projectile from a filled capsule to a hollow capsule with a thick glowing outline; focused tests, coverage gates, full validation, browser screenshots, and docs were refreshed.
+- [x] (2026-05-11 02:35Z) User-requested follow-up changed the Missile outline to roughly one third of the prior thickness and switched the outline color from red to hacker-green; focused tests, coverage gates, full validation, browser screenshots, and docs were refreshed.
 
 
 ## Surprises & Discoveries
@@ -60,16 +61,19 @@ The player-visible result is clearer tower identity during combat: Basic bullets
   Rationale: The user liked Option 02 and requested ten variants in the same style plus five additional Stitch variants before implementation.
   Date/Author: 2026-05-11 / user and Codex
 - Decision: Implement second-round Option 2A, Soft Capsule.
-  Rationale: The user chose 2A after reviewing the narrowed Option 02 variants. This is the quietest capsule variant: short rounded threat-red body, tiny amber rear fins/exhaust, no sensor dot, and minimal detail for mobile readability.
+  Rationale: The user chose 2A after reviewing the narrowed Option 02 variants. This is the quietest capsule variant: short rounded body, tiny rear fins/exhaust, no sensor dot, and minimal detail for mobile readability.
   Date/Author: 2026-05-11 / user
 - Decision: Preserve the 2A soft-capsule silhouette but make the Missile projectile hollow with a thick, slightly glowing outline.
   Rationale: The user requested a transparent middle after reviewing the first implementation. Layered Pixi strokes keep the projectile readable without filling the center or changing backend collision behavior.
+  Date/Author: 2026-05-11 / user and Codex
+- Decision: Reduce the hollow Missile outline thickness by about two thirds and use hacker-green instead of red.
+  Rationale: The first hollow outline read too thick and comical at gameplay scale. A thinner green outline keeps the transparent 2A silhouette while making the projectile less heavy on the board.
   Date/Author: 2026-05-11 / user and Codex
 
 
 ## Outcomes & Retrospective
 
-Implemented issue #100 as a frontend-only projectile presentation change. Basic bullet projectiles now render as much smaller amber dots with a tiny light rim, while preserving their backend collision radius and snapshot values. Missile projectiles now render as the selected 2A soft-capsule silhouette with a transparent center, thick threat-red outline, slight glow pass, tiny amber fin/exhaust outlines, and rotation along the projectile travel segment. Backend projectile collision, damage, splash, homing, and tower stats were not changed.
+Implemented issue #100 as a frontend-only projectile presentation change. Basic bullet projectiles now render as much smaller amber dots with a tiny light rim, while preserving their backend collision radius and snapshot values. Missile projectiles now render as the selected 2A soft-capsule silhouette with a transparent center, thin hacker-green outline, slight glow pass, matching green fin/exhaust outlines, and rotation along the projectile travel segment. Backend projectile collision, damage, splash, homing, and tower stats were not changed.
 
 The implementation ended up cleaner with a focused `src/frontend/projectileRenderer.ts` helper rather than growing `src/frontend/boardRenderer.ts`. `BoardRenderer` remains the board/entity coordinator, and projectile-specific shape math now lives in one small renderer module covered by Vitest.
 
@@ -125,7 +129,7 @@ Milestone 5 validates and completes. Run final `npm run coverage`, compare again
 
 ## Plan of Work
 
-The user selected second-round Option 2A, Soft Capsule. Implement the missile glyph as a short rounded threat-red capsule with tiny amber rear fins/exhaust and no sensor dot. Keep the implementation minimal enough that the projectile still reads clearly on mobile and in dense combat. Then capture coverage and browser baselines before editing runtime files.
+The user selected second-round Option 2A, Soft Capsule, then requested a transparent center, thinner outline, and hacker-green color after reviewing implementation screenshots. The implemented missile glyph is a short rounded hollow capsule with thin hacker-green outline strokes, a subtle green glow pass, small matching fin/exhaust outlines, and no sensor dot. Keep the implementation minimal enough that the projectile still reads clearly on mobile and in dense combat.
 
 Implementation should start from `src/frontend/boardRenderer.ts`. The current `drawEntities` loop should stop treating all projectiles as circles. A small helper can compute projectile heading from `previousPosition` to `position`, and another helper can draw the selected missile glyph around the current screen position. Basic bullets should keep the amber projectile color but use a smaller visible radius, likely `Math.max(1, projectile.radius * layout.scale / 3)`, so the diameter is about one third of the current `projectile.radius * layout.scale * 2` circle while still remaining visible at small viewport scales.
 
@@ -211,9 +215,9 @@ After screenshots:
 - `plans/35-projectile-shapes/screenshots/after-narrow-active-projectiles.png` at 900x760.
 - `plans/35-projectile-shapes/screenshots/after-mobile-active-projectiles.png` at 390x844.
 - `plans/35-projectile-shapes/screenshots/after-desktop-basic-projectile.png` at 1440x900, Basic-only run paused on a visible smaller Basic bullet.
-- `plans/35-projectile-shapes/screenshots/after-desktop-outlined-missile-projectile.png` at 1440x900, follow-up hollow-outline Missile projectile.
-- `plans/35-projectile-shapes/screenshots/after-narrow-outlined-missile-projectile.png` at 900x760, follow-up hollow-outline Missile projectile.
-- `plans/35-projectile-shapes/screenshots/after-mobile-outlined-missile-projectile.png` at 390x844, follow-up hollow-outline Missile projectile.
+- `plans/35-projectile-shapes/screenshots/after-desktop-outlined-missile-projectile.png` at 1440x900, follow-up thin hacker-green hollow-outline Missile projectile.
+- `plans/35-projectile-shapes/screenshots/after-narrow-outlined-missile-projectile.png` at 900x760, follow-up thin hacker-green hollow-outline Missile projectile.
+- `plans/35-projectile-shapes/screenshots/after-mobile-outlined-missile-projectile.png` at 390x844, follow-up thin hacker-green hollow-outline Missile projectile.
 
 Final coverage and gates:
 
@@ -254,20 +258,21 @@ Screenshot UX Review:
 
 - Artifacts reviewed: the three before screenshots, the filled-capsule after screenshots, `after-desktop-basic-projectile.png`, and the three follow-up hollow-outline screenshots.
 - Viewports and states inspected: desktop 1440x900 active run paused on Missile projectile; narrow 900x760 active run paused on Missile projectile; mobile 390x844 active run paused on Missile projectile; desktop 1440x900 Basic-only run paused on a Basic bullet.
-- Findings: no blocking projectile-rendering regressions. The follow-up Missile projectile now has a transparent center with a visibly thicker red outline and small amber outline details. The glyph remains compact and readable against the board on desktop, narrow, and mobile captures. The board path, enemy body, tower bodies, selected range ring, tower tray, notices, and command panels remain usable in the reviewed states.
-- Fixes made during review: added a light stroke around the smaller Basic bullet dot so the one-third-size visual remains visible; extracted projectile drawing to `src/frontend/projectileRenderer.ts`; added fallback-heading tests for zero-length projectile movement segments; changed the Missile glyph from filled geometry to layered outline strokes with a low-alpha glow pass; recaptured follow-up desktop, narrow, and mobile screenshots.
+- Findings: no blocking projectile-rendering regressions. The latest follow-up Missile projectile now has a transparent center with a much thinner hacker-green outline and a restrained green glow pass. The glyph no longer reads as a heavy red cartoon shape, and it remains compact and readable against the board on desktop, narrow, and mobile captures. The board path, enemy body, tower bodies, selected range ring, tower tray, notices, and command panels remain usable in the reviewed states.
+- Fixes made during review: added a light stroke around the smaller Basic bullet dot so the one-third-size visual remains visible; extracted projectile drawing to `src/frontend/projectileRenderer.ts`; added fallback-heading tests for zero-length projectile movement segments; changed the Missile glyph from filled geometry to layered outline strokes with a low-alpha glow pass; reduced the outline widths by about two thirds and switched all Missile projectile outline strokes to hacker-green; recaptured follow-up desktop, narrow, and mobile screenshots.
 - Deferred issues: the focused mobile projectile capture shows the selected tile/tower panel heading close to the board/panel boundary. This is outside the projectile renderer change and is deferred rather than widening this PR.
 
 Line-count review:
 
-    776 tests/frontendRenderer.test.ts
+    777 tests/frontendRenderer.test.ts
     502 plans/35-projectile-shapes/mockups/index.html
     416 src/frontend/boardRenderer.ts
-    285 plans/35-projectile-shapes.md
+    291 plans/35-projectile-shapes.md
     281 ARCHITECTURE.md
     226 src/frontend/projectileRenderer.ts
     212 README.md
     161 PRODUCT.md
+    76 src/frontend/constants.ts
 
 Tests were counted for visibility but are exempt from the 600-line preference. The changed hand-written non-test TypeScript files are below 600 lines, and the hand-written mockup HTML file is below the 2000-line preference. No line-count follow-up is recommended.
 
@@ -283,3 +288,4 @@ No new runtime dependency was added. The implementation depends only on Pixi `Gr
 - 2026-05-11: Added second-round Option 02 variants, including ten hand-authored SVG options and five Stitch-generated options.
 - 2026-05-11: Implemented Option 2A projectile rendering and completed validation.
 - 2026-05-11: Changed the Option 2A Missile projectile to a transparent-center, glowing outline treatment and refreshed validation evidence.
+- 2026-05-11: Reduced the hollow Missile outline thickness, switched it to hacker-green, and refreshed validation evidence.

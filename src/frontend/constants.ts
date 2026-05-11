@@ -20,6 +20,7 @@ export const COLORS = {
   command: 0x2dd4bf,
   commandHover: 0x5eead4,
   commandPressed: 0x14b8a6,
+  hackerGreen: 0x39ff14,
   threat: 0xf43f5e,
   enemyFast: 0xf97316,
   enemyShielded: 0x38bdf8,

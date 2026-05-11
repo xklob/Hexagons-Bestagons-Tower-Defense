@@ -72,49 +72,49 @@ function drawMissileProjectile(
   const finForward = -bodyLength * 0.16;
   const finTail = -bodyLength * 0.44;
   const finWidth = bodyRadius * 1.68;
-  const coreOutlineWidth = Math.max(1.8, bodyRadius * 0.52);
-  const glowOutlineWidth = coreOutlineWidth + Math.max(1.7, layout.scale * 1.6);
-  const finCoreWidth = Math.max(1.2, bodyRadius * 0.34);
-  const finGlowWidth = finCoreWidth + Math.max(1.2, layout.scale * 1.2);
+  const coreOutlineWidth = Math.max(0.6, bodyRadius * 0.17);
+  const glowOutlineWidth = coreOutlineWidth + Math.max(0.55, layout.scale * 0.55);
+  const finCoreWidth = Math.max(0.4, bodyRadius * 0.11);
+  const finGlowWidth = finCoreWidth + Math.max(0.4, layout.scale * 0.4);
 
   graphics
     .moveTo(previous.x, previous.y)
     .lineTo(current.x, current.y)
-    .stroke({ color: COLORS.threat, alpha: 0.3, width: Math.max(1.25, layout.scale * 1.15) });
+    .stroke({ color: COLORS.hackerGreen, alpha: 0.26, width: Math.max(0.7, layout.scale * 0.7) });
 
-  drawCapsuleOutline(graphics, current, direction, bodyStart, bodyEnd, bodyRadius, COLORS.threat, 0.22, glowOutlineWidth);
+  drawCapsuleOutline(graphics, current, direction, bodyStart, bodyEnd, bodyRadius, COLORS.hackerGreen, 0.24, glowOutlineWidth);
   drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: -bodyLength * 0.38, lateral: -bodyRadius * 0.48 },
     { forward: -bodyLength * 0.72, lateral: 0 },
     { forward: -bodyLength * 0.38, lateral: bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.2, finGlowWidth);
+  ], COLORS.hackerGreen, 0.18, finGlowWidth);
   drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: finForward, lateral: -bodyRadius * 0.92 },
     { forward: finTail, lateral: -finWidth },
     { forward: -bodyLength * 0.34, lateral: -bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.2, finGlowWidth);
+  ], COLORS.hackerGreen, 0.18, finGlowWidth);
   drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: finForward, lateral: bodyRadius * 0.92 },
     { forward: finTail, lateral: finWidth },
     { forward: -bodyLength * 0.34, lateral: bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.2, finGlowWidth);
+  ], COLORS.hackerGreen, 0.18, finGlowWidth);
 
-  drawCapsuleOutline(graphics, current, direction, bodyStart, bodyEnd, bodyRadius, COLORS.threat, 0.96, coreOutlineWidth);
+  drawCapsuleOutline(graphics, current, direction, bodyStart, bodyEnd, bodyRadius, COLORS.hackerGreen, 0.96, coreOutlineWidth);
   drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: -bodyLength * 0.38, lateral: -bodyRadius * 0.48 },
     { forward: -bodyLength * 0.72, lateral: 0 },
     { forward: -bodyLength * 0.38, lateral: bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.9, finCoreWidth);
+  ], COLORS.hackerGreen, 0.9, finCoreWidth);
   drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: finForward, lateral: -bodyRadius * 0.92 },
     { forward: finTail, lateral: -finWidth },
     { forward: -bodyLength * 0.34, lateral: -bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.94, finCoreWidth);
+  ], COLORS.hackerGreen, 0.94, finCoreWidth);
   drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: finForward, lateral: bodyRadius * 0.92 },
     { forward: finTail, lateral: finWidth },
     { forward: -bodyLength * 0.34, lateral: bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.94, finCoreWidth);
+  ], COLORS.hackerGreen, 0.94, finCoreWidth);
 }
 
 /** Finds the projectile's screen-space heading, falling back to velocity for zero-length segments. */

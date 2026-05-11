@@ -276,13 +276,14 @@ describe("board renderer", () => {
     expect(countCalls(missileGraphics.calls, "lineTo")).toBeGreaterThan(20);
     expect(getStrokeOptions(missileGraphics.calls)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ color: COLORS.threat, alpha: 0.22, width: expect.any(Number) }),
-        expect.objectContaining({ color: COLORS.threat, alpha: 0.96, width: expect.any(Number) }),
-        expect.objectContaining({ color: COLORS.projectile, alpha: 0.2, width: expect.any(Number) }),
-        expect.objectContaining({ color: COLORS.projectile, alpha: 0.94, width: expect.any(Number) })
+        expect.objectContaining({ color: COLORS.hackerGreen, alpha: 0.24, width: expect.any(Number) }),
+        expect.objectContaining({ color: COLORS.hackerGreen, alpha: 0.96, width: expect.any(Number) }),
+        expect.objectContaining({ color: COLORS.hackerGreen, alpha: 0.18, width: expect.any(Number) }),
+        expect.objectContaining({ color: COLORS.hackerGreen, alpha: 0.94, width: expect.any(Number) })
       ])
     );
-    expect(getStrokeOptions(missileGraphics.calls).some((options) => (options.width ?? 0) > 3.8)).toBe(true);
+    expect(getStrokeOptions(missileGraphics.calls).some((options) => (options.width ?? 0) > 1)).toBe(true);
+    expect(getStrokeOptions(missileGraphics.calls).every((options) => (options.width ?? 0) < 1.5)).toBe(true);
   });
 
   it("keeps Missile glyph drawing stable for zero-length snapshot movement segments", () => {
