@@ -314,6 +314,7 @@ function makeCommandShellState(
   return {
     snapshot,
     paused: false,
+    gameSpeed: 1,
     soundMuted: false,
     selectedTile,
     selectedTower,

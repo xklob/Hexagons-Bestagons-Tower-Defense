@@ -44,6 +44,7 @@ export function buildCommandShellViewModel(state: CommandShellRenderState): Comm
     status: {
       runStatus: formatRunStatus(state.snapshot.status, state.paused),
       pausedLabel: state.paused ? "Resume" : "Pause",
+      gameSpeed: state.gameSpeed,
       money: state.snapshot.money.toString(),
       lives: state.snapshot.health.toString(),
       wave: formatWaveLabel(state.snapshot.wave.currentWaveNumber, state.snapshot.wave.totalWaves),
@@ -269,6 +270,7 @@ export function buildTowerCard(
 ): CommandShellTowerCard {
   return {
     towerType: tower.towerType,
+    attackKind: tower.attackKind,
     label: formatTowerType(tower.towerType),
     cost: tower.cost.toString(),
     selected: tower.towerType === selectedTowerType,

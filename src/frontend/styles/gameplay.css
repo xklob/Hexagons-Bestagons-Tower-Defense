@@ -301,6 +301,31 @@
   color: var(--text-muted);
 }
 
+.speed-control {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(38px, 1fr));
+  min-width: 176px;
+  border: 1px solid var(--border-soft);
+  background: var(--border-soft);
+  gap: 1px;
+}
+
+.speed-control button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--gap-2);
+  background: var(--panel-soft);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.speed-control button.is-active {
+  color: var(--field-deep);
+  background: var(--cyan-strong);
+}
+
 .top-action-button,
 .tower-card {
   display: flex;

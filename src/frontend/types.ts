@@ -18,6 +18,7 @@ import type {
   TowerTargetMode,
   TowerTypeId
 } from "../index.js";
+import type { GameSpeedMultiplier } from "./gameSpeed.js";
 
 /** Minimal shared contract for stateful renderer classes. */
 export interface Renderer<TState> {
@@ -82,6 +83,7 @@ export interface CampaignViewState {
 /** DOM command-shell callbacks that submit user intent back to `FrontendGameApp`. */
 export interface CommandShellCallbacks {
   togglePause(): void;
+  chooseGameSpeed(speed: GameSpeedMultiplier): void;
   toggleSound(): void;
   resetRun(): void;
   retryRun(): void;
@@ -127,6 +129,7 @@ export type ActiveRunSource = "setup" | "campaign";
 export interface FrontendGameAppTestState {
   snapshot: RunSnapshot;
   paused: boolean;
+  gameSpeed: GameSpeedMultiplier;
   soundMuted: boolean;
   screen: FrontendScreen;
   selectedTileId: TileId | null;
@@ -139,6 +142,7 @@ export interface FrontendGameAppTestState {
 export interface CommandShellRenderState {
   snapshot: RunSnapshot;
   paused: boolean;
+  gameSpeed: GameSpeedMultiplier;
   soundMuted: boolean;
   selectedTile: BoardTileSnapshot | undefined;
   selectedTower: TowerCatalogEntrySnapshot | undefined;
@@ -167,6 +171,7 @@ export interface CommandShellAction {
 /** Presentation-ready tower catalog entry for build trays and build dialogs. */
 export interface CommandShellTowerCard {
   towerType: TowerTypeId;
+  attackKind: TowerCatalogEntrySnapshot["attackKind"];
   label: string;
   cost: string;
   selected: boolean;
@@ -221,6 +226,7 @@ export interface CommandShellViewModel {
   status: {
     runStatus: string;
     pausedLabel: string;
+    gameSpeed: GameSpeedMultiplier;
     money: string;
     lives: string;
     wave: string;

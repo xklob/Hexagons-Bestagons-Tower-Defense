@@ -143,7 +143,7 @@ describe("FrontendGameApp coordinator", () => {
 
     expect(harness.setupHub.renders.length).toBeGreaterThan(0);
     expect(harness.shell.renders.length).toBe(0);
-    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, screen: "setup", selectedTileId: null, latestNotice: "Loaded campaign levels." });
+    expect(harness.frontend.readTestState()).toMatchObject({ paused: false, gameSpeed: 1, screen: "setup", selectedTileId: null, latestNotice: "Loaded campaign levels." });
     expect(harness.frontend.getTestTileScreenPoint("-1,0")).toEqual(expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }));
     expect(harness.frontend.getTestTileScreenPoint("missing" as TileId)).toBeNull();
     expect(harness.frontend.readTestState().campaign.levels).toHaveLength(20);
@@ -180,6 +180,28 @@ describe("FrontendGameApp coordinator", () => {
     harness.shell.callbacks.resetRun();
     expect(harness.frontend.readTestState()).toMatchObject({ paused: false, screen: "setup", selectedTileId: null });
     expect(harness.frontend.readTestState().snapshot.status).toBe("ready");
+  });
+
+  it("applies selected game speed to browser fixed-step accumulation", async () => {
+    const harness = createHarness();
+
+    await harness.frontend.initialize();
+    harness.setupHub.callbacks.startRun();
+
+    harness.shell.callbacks.chooseGameSpeed(4);
+    expect(harness.frontend.readTestState().gameSpeed).toBe(4);
+    const fastStartTick = harness.frontend.readTestState().snapshot.tick;
+    harness.tick(100);
+    const fastTicks = harness.frontend.readTestState().snapshot.tick - fastStartTick;
+
+    harness.shell.callbacks.chooseGameSpeed(0.5);
+    expect(harness.frontend.readTestState().gameSpeed).toBe(0.5);
+    const slowStartTick = harness.frontend.readTestState().snapshot.tick;
+    harness.tick(100);
+    const slowTicks = harness.frontend.readTestState().snapshot.tick - slowStartTick;
+
+    expect(fastTicks).toBeGreaterThan(slowTicks);
+    expect(slowTicks).toBeGreaterThan(0);
   });
 
   it("builds while paused without advancing combat until resume", async () => {
