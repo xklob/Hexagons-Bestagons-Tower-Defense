@@ -253,7 +253,7 @@ describe("board renderer", () => {
     );
   });
 
-  it("draws Basic bullets as smaller dots and Missile projectiles as a capsule glyph", () => {
+  it("draws Basic bullets as smaller dots and Missile projectiles as a hollow glowing capsule glyph", () => {
     const layout = { offsetX: 0, offsetY: 0, scale: 1, tileRadius: 28 };
     const basicGraphics = new pixi.FakeGraphics();
     const missileGraphics = new pixi.FakeGraphics();
@@ -271,14 +271,18 @@ describe("board renderer", () => {
 
     expect(getCircleRadii(basicGraphics.calls)).toContain(3);
     expect(getStrokeOptions(basicGraphics.calls)).toContainEqual(expect.objectContaining({ color: COLORS.projectile }));
-    expect(missileGraphics.calls.filter((call) => call.name === "poly")).toHaveLength(4);
-    expect(getCircleRadii(missileGraphics.calls).every((radius) => radius < 6)).toBe(true);
-    expect(getFillOptions(missileGraphics.calls)).toEqual(
+    expect(getFillOptions(missileGraphics.calls)).toEqual([]);
+    expect(countCalls(missileGraphics.calls, "poly")).toBe(6);
+    expect(countCalls(missileGraphics.calls, "lineTo")).toBeGreaterThan(20);
+    expect(getStrokeOptions(missileGraphics.calls)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ color: COLORS.threat }),
-        expect.objectContaining({ color: COLORS.projectile })
+        expect.objectContaining({ color: COLORS.threat, alpha: 0.22, width: expect.any(Number) }),
+        expect.objectContaining({ color: COLORS.threat, alpha: 0.96, width: expect.any(Number) }),
+        expect.objectContaining({ color: COLORS.projectile, alpha: 0.2, width: expect.any(Number) }),
+        expect.objectContaining({ color: COLORS.projectile, alpha: 0.94, width: expect.any(Number) })
       ])
     );
+    expect(getStrokeOptions(missileGraphics.calls).some((options) => (options.width ?? 0) > 3.8)).toBe(true);
   });
 
   it("keeps Missile glyph drawing stable for zero-length snapshot movement segments", () => {
@@ -305,8 +309,8 @@ describe("board renderer", () => {
       layout
     );
 
-    expect(velocityFallbackGraphics.calls.filter((call) => call.name === "poly")).toHaveLength(4);
-    expect(defaultFallbackGraphics.calls.filter((call) => call.name === "poly")).toHaveLength(4);
+    expect(countCalls(velocityFallbackGraphics.calls, "poly")).toBe(6);
+    expect(countCalls(defaultFallbackGraphics.calls, "poly")).toBe(6);
   });
 
   it("draws tower bodies and ghosts at blocker scale", () => {
@@ -726,9 +730,9 @@ function getFillOptions(calls: Array<{ name: string; args: unknown[] }>): Array<
   return calls.filter((call) => call.name === "fill").map((call) => call.args[0] as { color: number; alpha?: number });
 }
 
-/** Extracts stroke style arguments so tests can assert tower outline accents. */
-function getStrokeOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number }> {
-  return calls.filter((call) => call.name === "stroke").map((call) => call.args[0] as { color: number; alpha?: number });
+/** Extracts stroke style arguments so tests can assert tower and projectile outline accents. */
+function getStrokeOptions(calls: Array<{ name: string; args: unknown[] }>): Array<{ color: number; alpha?: number; width?: number }> {
+  return calls.filter((call) => call.name === "stroke").map((call) => call.args[0] as { color: number; alpha?: number; width?: number });
 }
 
 function countCalls(calls: Array<{ name: string; args: unknown[] }>, name: string): number {

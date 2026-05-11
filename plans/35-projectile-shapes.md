@@ -30,6 +30,7 @@ The player-visible result is clearer tower identity during combat: Basic bullets
 - [x] (2026-05-11 01:54Z) Baseline browser screenshots captured before runtime source edits at desktop, narrow, and mobile viewports with active missile projectiles paused.
 - [x] (2026-05-11 02:00Z) Runtime projectile rendering implemented in `src/frontend/projectileRenderer.ts` and wired through `src/frontend/boardRenderer.ts`; focused renderer tests and durable docs updated.
 - [x] (2026-05-11 02:05Z) Final coverage, coverage gates, validation, browser evidence, screenshot review, line-count review, and retrospective completed.
+- [x] (2026-05-11 02:24Z) User-requested follow-up changed the selected Missile projectile from a filled capsule to a hollow capsule with a thick glowing outline; focused tests, coverage gates, full validation, browser screenshots, and docs were refreshed.
 
 
 ## Surprises & Discoveries
@@ -61,15 +62,18 @@ The player-visible result is clearer tower identity during combat: Basic bullets
 - Decision: Implement second-round Option 2A, Soft Capsule.
   Rationale: The user chose 2A after reviewing the narrowed Option 02 variants. This is the quietest capsule variant: short rounded threat-red body, tiny amber rear fins/exhaust, no sensor dot, and minimal detail for mobile readability.
   Date/Author: 2026-05-11 / user
+- Decision: Preserve the 2A soft-capsule silhouette but make the Missile projectile hollow with a thick, slightly glowing outline.
+  Rationale: The user requested a transparent middle after reviewing the first implementation. Layered Pixi strokes keep the projectile readable without filling the center or changing backend collision behavior.
+  Date/Author: 2026-05-11 / user and Codex
 
 
 ## Outcomes & Retrospective
 
-Implemented issue #100 as a frontend-only projectile presentation change. Basic bullet projectiles now render as much smaller amber dots with a tiny light rim, while preserving their backend collision radius and snapshot values. Missile projectiles now render as the selected 2A soft-capsule glyph with a short rounded threat-red body, tiny amber fins/exhaust, and rotation along the projectile travel segment. Backend projectile collision, damage, splash, homing, and tower stats were not changed.
+Implemented issue #100 as a frontend-only projectile presentation change. Basic bullet projectiles now render as much smaller amber dots with a tiny light rim, while preserving their backend collision radius and snapshot values. Missile projectiles now render as the selected 2A soft-capsule silhouette with a transparent center, thick threat-red outline, slight glow pass, tiny amber fin/exhaust outlines, and rotation along the projectile travel segment. Backend projectile collision, damage, splash, homing, and tower stats were not changed.
 
 The implementation ended up cleaner with a focused `src/frontend/projectileRenderer.ts` helper rather than growing `src/frontend/boardRenderer.ts`. `BoardRenderer` remains the board/entity coordinator, and projectile-specific shape math now lives in one small renderer module covered by Vitest.
 
-Validation passed with `npm run coverage:check`, `npm run validate`, and `git diff --check`. Final coverage improved slightly from the baseline and all grouped coverage gates remained above 90%. Screenshot review found no blocking visual regressions. No changed non-test code file exceeds the line-count preference.
+Validation passed with `npm run coverage:check`, `npm run validate`, and `git diff --check`. Final coverage improved slightly from the baseline and all grouped coverage gates remained above 90%. Screenshot review found no projectile-rendering blockers. No changed non-test code file exceeds the line-count preference.
 
 
 ## Context and Orientation
@@ -207,21 +211,24 @@ After screenshots:
 - `plans/35-projectile-shapes/screenshots/after-narrow-active-projectiles.png` at 900x760.
 - `plans/35-projectile-shapes/screenshots/after-mobile-active-projectiles.png` at 390x844.
 - `plans/35-projectile-shapes/screenshots/after-desktop-basic-projectile.png` at 1440x900, Basic-only run paused on a visible smaller Basic bullet.
+- `plans/35-projectile-shapes/screenshots/after-desktop-outlined-missile-projectile.png` at 1440x900, follow-up hollow-outline Missile projectile.
+- `plans/35-projectile-shapes/screenshots/after-narrow-outlined-missile-projectile.png` at 900x760, follow-up hollow-outline Missile projectile.
+- `plans/35-projectile-shapes/screenshots/after-mobile-outlined-missile-projectile.png` at 390x844, follow-up hollow-outline Missile projectile.
 
 Final coverage and gates:
 
     npm run coverage:check
     Test Files  17 passed (17)
     Tests  189 passed (189)
-    Statements   : 95.51% (3044/3187)
-    Branches     : 90.69% (1755/1935)
-    Functions    : 98.75% (714/723)
-    Lines        : 95.39% (2944/3086)
-    src/frontend: lines 95.41% (1932/2025), functions 98.60% (492/499), branches 90.21% (1106/1226)
+    Statements   : 95.51% (3067/3211)
+    Branches     : 90.65% (1756/1937)
+    Functions    : 98.75% (716/725)
+    Lines        : 95.39% (2965/3108)
+    src/frontend: lines 95.41% (1953/2047), functions 98.60% (494/501), branches 90.15% (1107/1228)
     src/backend: lines 95.36% (1006/1055), functions 99.11% (222/224), branches 91.54% (649/709)
-    src: lines 95.40% (2944/3086), functions 98.76% (714/723), branches 90.70% (1755/1935)
+    src: lines 95.40% (2965/3108), functions 98.76% (716/725), branches 90.66% (1756/1937)
 
-Coverage comparison result: no headline metric dropped from the baseline. Statements increased by 0.06 percentage points, branches increased by 0.08 percentage points, functions increased by 0.02 percentage points, and lines increased by 0.06 percentage points.
+Coverage comparison result: no headline metric dropped from the baseline. Statements increased by 0.06 percentage points, branches increased by 0.04 percentage points, functions increased by 0.02 percentage points, and lines increased by 0.06 percentage points.
 
 Focused renderer checks:
 
@@ -245,22 +252,22 @@ Whitespace check:
 
 Screenshot UX Review:
 
-- Artifacts reviewed: the three before screenshots, the three matching after screenshots, and `after-desktop-basic-projectile.png`.
+- Artifacts reviewed: the three before screenshots, the filled-capsule after screenshots, `after-desktop-basic-projectile.png`, and the three follow-up hollow-outline screenshots.
 - Viewports and states inspected: desktop 1440x900 active run paused on Missile projectile; narrow 900x760 active run paused on Missile projectile; mobile 390x844 active run paused on Missile projectile; desktop 1440x900 Basic-only run paused on a Basic bullet.
-- Findings: no blocking visible regressions. The selected 2A Missile projectile no longer reads as a round projectile and remains compact on desktop, narrow, and mobile. The board path, enemy body, tower bodies, range rings, selected-tower panel, tower tray, notices, and mobile command panel remain readable and unshifted. The Basic projectile is intentionally much smaller; the tiny light rim keeps it visible in the Basic-specific capture without making it look like a Missile.
-- Fixes made during review: added a light stroke around the smaller Basic bullet dot so the one-third-size visual remains visible; extracted projectile drawing to `src/frontend/projectileRenderer.ts`; added fallback-heading tests for zero-length projectile movement segments so coverage gates pass.
-- Deferred issues: None.
+- Findings: no blocking projectile-rendering regressions. The follow-up Missile projectile now has a transparent center with a visibly thicker red outline and small amber outline details. The glyph remains compact and readable against the board on desktop, narrow, and mobile captures. The board path, enemy body, tower bodies, selected range ring, tower tray, notices, and command panels remain usable in the reviewed states.
+- Fixes made during review: added a light stroke around the smaller Basic bullet dot so the one-third-size visual remains visible; extracted projectile drawing to `src/frontend/projectileRenderer.ts`; added fallback-heading tests for zero-length projectile movement segments; changed the Missile glyph from filled geometry to layered outline strokes with a low-alpha glow pass; recaptured follow-up desktop, narrow, and mobile screenshots.
+- Deferred issues: the focused mobile projectile capture shows the selected tile/tower panel heading close to the board/panel boundary. This is outside the projectile renderer change and is deferred rather than widening this PR.
 
 Line-count review:
 
-    772 tests/frontendRenderer.test.ts
+    776 tests/frontendRenderer.test.ts
     502 plans/35-projectile-shapes/mockups/index.html
     416 src/frontend/boardRenderer.ts
+    285 plans/35-projectile-shapes.md
     281 ARCHITECTURE.md
+    226 src/frontend/projectileRenderer.ts
     212 README.md
-    209 plans/35-projectile-shapes.md
     161 PRODUCT.md
-    160 src/frontend/projectileRenderer.ts
 
 Tests were counted for visibility but are exempt from the 600-line preference. The changed hand-written non-test TypeScript files are below 600 lines, and the hand-written mockup HTML file is below the 2000-line preference. No line-count follow-up is recommended.
 
@@ -275,3 +282,4 @@ No new runtime dependency was added. The implementation depends only on Pixi `Gr
 - 2026-05-11: Created the initial plan and pre-implementation mockup checkpoint for issue #100.
 - 2026-05-11: Added second-round Option 02 variants, including ten hand-authored SVG options and five Stitch-generated options.
 - 2026-05-11: Implemented Option 2A projectile rendering and completed validation.
+- 2026-05-11: Changed the Option 2A Missile projectile to a transparent-center, glowing outline treatment and refreshed validation evidence.

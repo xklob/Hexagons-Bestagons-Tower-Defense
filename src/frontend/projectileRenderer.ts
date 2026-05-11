@@ -18,6 +18,7 @@ const BASIC_PROJECTILE_VISIBLE_RADIUS_SCALE = 1 / 3;
 const MIN_BASIC_PROJECTILE_VISIBLE_RADIUS = 1.25;
 const MIN_MISSILE_BODY_RADIUS = 2.4;
 const MIN_MISSILE_BODY_LENGTH = 10;
+const MISSILE_CAPSULE_ARC_SEGMENTS = 5;
 
 /** Draws one live projectile from snapshot data without changing collision behavior. */
 export function drawProjectile(graphics: Graphics, projectile: ProjectileRenderSnapshot, layout: BoardLayout): void {
@@ -55,7 +56,7 @@ function drawBasicProjectile(
     .stroke({ color: COLORS.text, alpha: 0.42, width: Math.max(0.55, layout.scale * 0.35) });
 }
 
-/** Draws the selected 2A soft-capsule missile glyph rotated to the travel segment. */
+/** Draws the selected 2A missile glyph as a hollow glowing capsule rotated to the travel segment. */
 function drawMissileProjectile(
   graphics: Graphics,
   projectile: ProjectileRenderSnapshot,
@@ -66,46 +67,54 @@ function drawMissileProjectile(
   const direction = getProjectileDirection(projectile, previous, current);
   const bodyRadius = Math.max(MIN_MISSILE_BODY_RADIUS, projectile.radius * layout.scale * 0.72);
   const bodyLength = Math.max(MIN_MISSILE_BODY_LENGTH, bodyRadius * 3.35);
-  const noseCenter = orientedPoint(current, direction, bodyLength * 0.32, 0);
-  const tailCenter = orientedPoint(current, direction, -bodyLength * 0.32, 0);
   const bodyStart = -bodyLength * 0.32;
   const bodyEnd = bodyLength * 0.32;
   const finForward = -bodyLength * 0.16;
   const finTail = -bodyLength * 0.44;
   const finWidth = bodyRadius * 1.68;
+  const coreOutlineWidth = Math.max(1.8, bodyRadius * 0.52);
+  const glowOutlineWidth = coreOutlineWidth + Math.max(1.7, layout.scale * 1.6);
+  const finCoreWidth = Math.max(1.2, bodyRadius * 0.34);
+  const finGlowWidth = finCoreWidth + Math.max(1.2, layout.scale * 1.2);
 
   graphics
     .moveTo(previous.x, previous.y)
     .lineTo(current.x, current.y)
-    .stroke({ color: COLORS.threat, alpha: 0.38, width: Math.max(1.25, layout.scale * 1.15) });
+    .stroke({ color: COLORS.threat, alpha: 0.3, width: Math.max(1.25, layout.scale * 1.15) });
 
-  drawOrientedTriangle(graphics, current, direction, [
+  drawCapsuleOutline(graphics, current, direction, bodyStart, bodyEnd, bodyRadius, COLORS.threat, 0.22, glowOutlineWidth);
+  drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: -bodyLength * 0.38, lateral: -bodyRadius * 0.48 },
     { forward: -bodyLength * 0.72, lateral: 0 },
     { forward: -bodyLength * 0.38, lateral: bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.82);
-  drawOrientedTriangle(graphics, current, direction, [
+  ], COLORS.projectile, 0.2, finGlowWidth);
+  drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: finForward, lateral: -bodyRadius * 0.92 },
     { forward: finTail, lateral: -finWidth },
     { forward: -bodyLength * 0.34, lateral: -bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.95);
-  drawOrientedTriangle(graphics, current, direction, [
+  ], COLORS.projectile, 0.2, finGlowWidth);
+  drawOrientedTriangleOutline(graphics, current, direction, [
     { forward: finForward, lateral: bodyRadius * 0.92 },
     { forward: finTail, lateral: finWidth },
     { forward: -bodyLength * 0.34, lateral: bodyRadius * 0.48 }
-  ], COLORS.projectile, 0.95);
+  ], COLORS.projectile, 0.2, finGlowWidth);
 
-  graphics
-    .poly([
-      ...orientedPointToArray(current, direction, bodyStart, -bodyRadius),
-      ...orientedPointToArray(current, direction, bodyEnd, -bodyRadius),
-      ...orientedPointToArray(current, direction, bodyEnd, bodyRadius),
-      ...orientedPointToArray(current, direction, bodyStart, bodyRadius)
-    ])
-    .fill({ color: COLORS.threat })
-    .stroke({ color: COLORS.text, alpha: 0.32, width: Math.max(0.8, layout.scale * 0.7) });
-  graphics.circle(noseCenter.x, noseCenter.y, bodyRadius).fill({ color: COLORS.threat });
-  graphics.circle(tailCenter.x, tailCenter.y, bodyRadius).fill({ color: COLORS.threat });
+  drawCapsuleOutline(graphics, current, direction, bodyStart, bodyEnd, bodyRadius, COLORS.threat, 0.96, coreOutlineWidth);
+  drawOrientedTriangleOutline(graphics, current, direction, [
+    { forward: -bodyLength * 0.38, lateral: -bodyRadius * 0.48 },
+    { forward: -bodyLength * 0.72, lateral: 0 },
+    { forward: -bodyLength * 0.38, lateral: bodyRadius * 0.48 }
+  ], COLORS.projectile, 0.9, finCoreWidth);
+  drawOrientedTriangleOutline(graphics, current, direction, [
+    { forward: finForward, lateral: -bodyRadius * 0.92 },
+    { forward: finTail, lateral: -finWidth },
+    { forward: -bodyLength * 0.34, lateral: -bodyRadius * 0.48 }
+  ], COLORS.projectile, 0.94, finCoreWidth);
+  drawOrientedTriangleOutline(graphics, current, direction, [
+    { forward: finForward, lateral: bodyRadius * 0.92 },
+    { forward: finTail, lateral: finWidth },
+    { forward: -bodyLength * 0.34, lateral: bodyRadius * 0.48 }
+  ], COLORS.projectile, 0.94, finCoreWidth);
 }
 
 /** Finds the projectile's screen-space heading, falling back to velocity for zero-length segments. */
@@ -145,16 +154,73 @@ function orientedPointToArray(center: Vec2, direction: Vec2, forward: number, la
   return [point.x, point.y];
 }
 
-/** Draws one oriented triangle for the 2A missile's small fins and exhaust. */
-function drawOrientedTriangle(
+/** Draws the hollow 2A missile capsule outline, leaving its interior transparent. */
+function drawCapsuleOutline(
+  graphics: Graphics,
+  center: Vec2,
+  direction: Vec2,
+  bodyStart: number,
+  bodyEnd: number,
+  bodyRadius: number,
+  color: number,
+  alpha: number,
+  width: number
+): void {
+  const points = buildCapsuleOutlinePoints(center, direction, bodyStart, bodyEnd, bodyRadius);
+  const firstPoint = points[0];
+
+  if (!firstPoint) {
+    return;
+  }
+
+  graphics.moveTo(firstPoint.x, firstPoint.y);
+
+  for (const point of points.slice(1)) {
+    graphics.lineTo(point.x, point.y);
+  }
+
+  graphics.lineTo(firstPoint.x, firstPoint.y).stroke({ color, alpha, width });
+}
+
+/** Builds a screen-space polyline around the 2A missile capsule perimeter. */
+function buildCapsuleOutlinePoints(
+  center: Vec2,
+  direction: Vec2,
+  bodyStart: number,
+  bodyEnd: number,
+  bodyRadius: number
+): Vec2[] {
+  const points = [
+    orientedPoint(center, direction, bodyStart, -bodyRadius),
+    orientedPoint(center, direction, bodyEnd, -bodyRadius)
+  ];
+
+  for (let index = 1; index <= MISSILE_CAPSULE_ARC_SEGMENTS; index += 1) {
+    const theta = -Math.PI / 2 + (Math.PI * index) / MISSILE_CAPSULE_ARC_SEGMENTS;
+    points.push(orientedPoint(center, direction, bodyEnd + Math.cos(theta) * bodyRadius, Math.sin(theta) * bodyRadius));
+  }
+
+  points.push(orientedPoint(center, direction, bodyStart, bodyRadius));
+
+  for (let index = 1; index <= MISSILE_CAPSULE_ARC_SEGMENTS; index += 1) {
+    const theta = Math.PI / 2 + (Math.PI * index) / MISSILE_CAPSULE_ARC_SEGMENTS;
+    points.push(orientedPoint(center, direction, bodyStart + Math.cos(theta) * bodyRadius, Math.sin(theta) * bodyRadius));
+  }
+
+  return points;
+}
+
+/** Draws one hollow oriented triangle for the 2A missile's small fins and exhaust. */
+function drawOrientedTriangleOutline(
   graphics: Graphics,
   center: Vec2,
   direction: Vec2,
   points: Array<{ forward: number; lateral: number }>,
   color: number,
-  alpha: number
+  alpha: number,
+  width: number
 ): void {
   graphics
     .poly(points.flatMap((point) => orientedPointToArray(center, direction, point.forward, point.lateral)))
-    .fill({ color, alpha });
+    .stroke({ color, alpha, width });
 }
